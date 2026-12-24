@@ -130,4 +130,7 @@ for b in load("BrandMaster"):
 
 lines = ["\t".join((k[0], str(k[1]), k[2], k[3], " ".join(sorted(v)))) for k, v in sorted(rows.items(), key=lambda x: (x[0][0].lower(), x[0][1:]))]
 json.dump({"release": "2026-12-15", "ingredients": list(ing), "makers": list(mak), "rows": "\n".join(lines)}, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
+import hashlib, os
+digest = hashlib.sha256(open(out, "rb").read()).hexdigest()[:12]
+json.dump({"release": "2026-12-15", "version": digest}, open(os.path.join(os.path.dirname(out) or ".", "version.json"), "w"))
 print("rows", len(lines), "ingredients", len(ing), "makers", len(mak), "skipped", skipped)

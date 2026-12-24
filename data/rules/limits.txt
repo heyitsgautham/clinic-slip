@@ -4,7 +4,7 @@ IBUPROFEN | 3200mg | 3200mg | 4 | | ibuprofen | not exceed 3200 mg
 DICLOFENAC | 150mg | 225mg | 3 | | diclofenac sodium delayed-release | 100 to 150 mg/day|100 mg to 150 mg|150 mg/day
 NAPROXEN | 1500mg | 2250mg | 2 | | naproxen tablets | 1500 mg
 KETOROLAC | 40mg | 60mg | 4 | | ketorolac tromethamine | 40 mg
-MEFENAMIC ACID | 1250mg | 2000mg | 4 | | mefenamic acid | 250 mg every (6|six) hours
+MEFENAMIC ACID | 1500mg | 2250mg | 4 | | mefenamic acid | 250 mg every (6|six) hours
 PIROXICAM | 20mg | 40mg | 1 | | piroxicam | 20 mg given once|20 mg (once|per|daily)
 MELOXICAM | 15mg | 30mg | 1 | | meloxicam | maximum recommended daily oral dose[^.]{0,40}15 mg
 CELECOXIB | 400mg | 800mg | 2 | | celecoxib | 200 mg twice (daily|per day)

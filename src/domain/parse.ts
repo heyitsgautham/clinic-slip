@@ -72,6 +72,8 @@ export function perDay(t: Timing | null): number | null {
       return t.maxPerDay ?? null;
     case "once":
       return 1;
+    case "spaced":
+      return t.times / t.days;
   }
 }
 
@@ -99,7 +101,7 @@ function slotCounts(s: string, amount: number | null, units: boolean): { t: Timi
   const words = s.trim().split(" ").filter((w) => !/^\d/.test(w) || Number(w) <= most);
   const slotOf = (w: string) => SLOT_ORDER.find((k) => find(` ${w} `, SLOTS[k]));
   const isUnit = (w: string) => !!find(` ${w} `, UNIT_WORDS);
-  const skip = (w: string) => isUnit(w) || !!find(` ${w} `, "ko|me|mein|at|in|the|every|each|before|after|and|aur|ek|को|में|और|-|se|pehle|ke|ki|baad");
+  const skip = (w: string) => isUnit(w) || !!find(` ${w} `, "ko|me|mein|at|in|the|every|each|before|after|and|aur|ek|को|में|और|-|se|pehle|ke|ki|baad|roz|roj|rozana|daily|रोज|रोजाना|din|दिन|thinamum|dhinamum|தினமும்");
   const blocked = (w: string | undefined) => !!w && !!find(` ${w} `, `${TIMES}|${DAY}|days|dino|${WEEK}|weeks|${HOUR}|mg|mcg|ml|month|months|mahine`);
   const at: { slot: Slot; before: number | null; after: number | null }[] = [];
   words.forEach((w, i) => {
@@ -137,6 +139,89 @@ function slotCounts(s: string, amount: number | null, units: boolean): { t: Timi
 
 const TIMES_COUNT = new RegExp(`(?<= )(${N}) (?:${TIMES.split("|").map(fold).join("|")})(?= )`, "gu");
 
+const WEEKS = "weeks?|wks?|hafte|hafta|haftey|hafton|हफ्ते|हफ्ता|हफ्तों|सप्ताह|vaaram|vaarathukku|varathukku|vaarangalukku|vaarathula|வாரம்|வாரத்துக்கு|வாரத்திற்கு|வாரத்தில்|வாரங்களுக்கு";
+const MONTHS_LONG = "months?|mahine|mahina|maheene|maheena|mahino|महीने|महीना|महीनों|maasam|masam|maasathukku|masathukku|maadhathukku|madhathukku|maasathula|maathathukku|மாதம்|மாதத்துக்கு|மாதத்திற்கு|மாதத்தில்|மாசத்துக்கு|மாசம்|மாதங்களுக்கு";
+const DAYS_LONG = "days?|din|dino|dinon|दिन|दिनों|naal|naalaikku|naalaiku|naalukku|naatkalukku|நாள்|நாளைக்கு|நாளுக்கு|நாட்களுக்கு|நாளில்";
+/** "in", "every" and the like, before or between the two halves. */
+const IN = "me|mein|mai|में|la|in|per|a|an|every|har|har ek|हर|ku|kku|ke|के";
+const ORDINALS: [number, string][] = [[2, "dusre|doosre|दूसरे|second|2nd|other"], [3, "teesre|tisre|तीसरे|third|3rd|moonaavadhu"], [4, "chauthe|चौथे|fourth|4th"], [5, "paanchve|पांचवें|fifth|5th"], [7, "saatve|सातवें|seventh|7th"], [15, "pandrahve|पंद्रहवें|15th"]];
+const re = (body: string) => new RegExp(`(?<= )(?:${body.split("|").map(fold).join("|")})(?= )`, "u");
+const SPACED: { re: RegExp; days: number; per: "week" | "month" }[] = [
+  // "3 times a week", "3 days a week", "twice weekly"
+  // It needs "times", "days" or "a", because "do hafte" alone is two weeks.
+  { re: re(`(${N}) (?:${TIMES}|${DAYS_LONG}) (?:(?:${IN}|1) )*(?:${WEEKS}|weekly)|(${N}) (?:a|per) week`), days: 7, per: "week" },
+  // "hafte mein teen baar", "vaarathukku moonu murai", "hafte mein teen din"
+  { re: re(`(?:${WEEKS}) (?:(?:${IN}|sirf|only|bas) )*(${N}) (?:${TIMES}|${DAYS_LONG})`), days: 7, per: "week" },
+  { re: re(`(${N}) (?:(?:${TIMES}) )(?:(?:${IN}|1) )*(?:${MONTHS_LONG}|monthly)`), days: 30, per: "month" },
+  { re: re(`(?:${MONTHS_LONG}) (?:(?:${IN}|sirf|only|bas) )*(${N}) (?:${TIMES})`), days: 30, per: "month" },
+];
+
+const ONCE = `1 (?:${TIMES})`;
+/** "har 6 mahine", "do hafte mein ek baar", "once in 3 days", "every 15 days", "3 naalaikku 1 murai". */
+const GAPS = ([[1, DAYS_LONG, undefined], [7, WEEKS, "week"], [30, MONTHS_LONG, "month"]] as const).map(([size, words, per]) => ({
+  size, per,
+  res: [
+    re(`(?:${EVERY}|${ONCE} (?:in|every|per|each|har)(?: every)?) (${N}) (?:${words})`),
+    re(`(${N}) (?:${words}) (?:(?:${IN}|sirf|only|bas|baad) )*${ONCE}`),
+    re(`${ONCE} (?:har|हर|every) (${N}) (?:${words})`),
+  ],
+}));
+const PER_WEEK = `weekly|${ONCE} (?:a |per |in a |every |har )?(?:${WEEKS})|1 (?:a )?week|(?:${EVERY}) (?:${WEEKS})|(?:${WEEKS}) (?:me |mein |में )?${ONCE}|qweek|qwk`;
+const PER_MONTH = `monthly|(?:${EVERY}) (?:${MONTHS_LONG})|(?:${MONTHS_LONG}) ${ONCE}|${ONCE} (?:a |per |in a |every |har )?(?:${MONTHS_LONG})`;
+const spelled = (s: string) => s.replace(/ twice /g, " 2 times ").replace(/ thrice /g, " 3 times ").replace(/ once /g, " 1 times ");
+/** Takes out how often, so that "3 times a week" is never read as a one-week course. */
+function withoutRhythm(plainText: string): string {
+  let s = spelled(plainText);
+  for (const r of [...GAPS.flatMap((g) => g.res), ...SPACED.map((p) => p.re), re(PER_WEEK.replace("1 (?:a )?week|", "")), re(PER_MONTH)]) s = s.replace(r, "|");
+  return s;
+}
+
+/** Reads orders slower than daily. "unclear" when the words give a rhythm nobody orders. */
+function spacing(plainText: string): Timing | "unclear" | null {
+  const s = spelled(plainText);
+  for (const { size, per, res } of GAPS) {
+    const m = res.map((r) => r.exec(s)).find(Boolean);
+    if (!m) continue;
+    const n = Number(m[1]);
+    // "ek din mein ek baar" is once a day.
+    if (size === 1 && n === 1) continue;
+    // "7.5 hafte mein ek baar" is a strength of 7.5 and then once a week.
+    if (!Number.isInteger(n) || n < 1 || n > (size === 1 ? 90 : 12)) return spacing(s.replace(m[0], m[0].replace(` ${m[1]} `, " ").replace(new RegExp(`^${m[1]} `), "")));
+    return neat(1, n * size, per);
+  }
+  for (const p of SPACED) {
+    const m = p.re.exec(s);
+    if (!m) continue;
+    const n = Number(m[1] ?? m[2]);
+    if (!Number.isInteger(n) || n < 1 || n > (p.per === "week" ? 7 : 15)) return "unclear";
+    const on = p.per === "week" ? weekdaysIn(s) : [];
+    if (on.length > 1 && on.length !== n) return "unclear";
+    return neat(n, p.days, p.per, on);
+  }
+  // "five days, three times in it" is not an order anyone gives, so ask.
+  const odd = re(`([2-9]|[12]\\d|3[01]) (?:${DAYS_LONG}) (?:me|mein|में|in|la) ([2-9]) (?:${TIMES})`).exec(s);
+  if (odd) return "unclear";
+  for (const [n, words] of ORDINALS) if (n > 2 && re(`(?:${EVERY}) (?:${words}) (?:${DAYS_LONG})`).test(s)) return neat(1, n);
+  if (find(s, `fortnightly|(?:${EVERY}|${ONCE} a|${ONCE} in a) fortnight`)) return neat(1, 14, "week");
+  if (find(s, PER_MONTH)) return neat(1, 30, "month");
+  const on = weekdaysIn(s);
+  if (on.length > 1) return neat(on.length, 7, "week", on);
+  if (find(s, PER_WEEK)) return neat(1, 7, "week", on);
+  if (on.length === 1 && find(s, `(?:${EVERY}|on|only) (?:${WEEKDAYS})|(?:${WEEKDAYS}) (?:ko|को|only|andru|அன்று|கிழமை)`)) return neat(1, 7, "week", on);
+  return null;
+}
+const weekdaysIn = (s: string): string[] => {
+  const seen = s.trim().split(" ").flatMap((w) => Object.keys(WEEKDAY_EN).filter((d) => find(` ${w} `, WEEKDAY_EN[d].split(" ").join("|"))));
+  return Object.keys(WEEKDAY_EN).slice(1).concat("sunday").filter((d) => seen.includes(d)).map((d) => d[0].toUpperCase() + d.slice(1));
+};
+/** Once a week and every other day keep their own kinds, so one order has one shape. */
+function neat(times: number, days: number, per?: "week" | "month", on: string[] = []): Timing {
+  if (times === 1 && days === 7) return on.length === 1 ? { kind: "weekly", day: on[0] } : { kind: "weekly" };
+  if (times === 1 && days === 2) return { kind: "alternate" };
+  if (times === days) return { kind: "times", perDay: 1 };
+  return { kind: "spaced", times, days, ...(per ? { per } : {}), ...(on.length > 1 ? { on } : {}) };
+}
+
 const CHOICE_ONCE: Choice[] = [
   { label: "Once a day", value: "once a day" },
   { label: "Only once", value: "stat" },
@@ -157,30 +242,15 @@ export function parseTiming(text: string, opts: { eye?: boolean; amount?: number
   const cap = Number(limit?.[1] ?? limit?.[2] ?? 0);
   if (cap >= 1 && cap <= 8 && Number.isInteger(cap) && !p) return { value: { kind: "asNeeded", maxPerDay: cap } };
 
-  // Weekly comes before daily, because "2 times a week" must never read as twice a day.
-  const perWeek = find(s, `(${N}) (?:${TIMES}) (?:a |per |in a |in |every |har )?(?:${WEEK})|(?:${WEEK}) (?:me |mein |में |ku |la )?(?:sirf |only |bas )?(${N}) (?:${TIMES})`);
-  const day = find(s, `(?:${EVERY}|on|only) (?:${WEEKDAYS})|(?:${WEEKDAYS}) (?:ko|को|only|andru|கிழமை)|(?:once (?:a |per )?week|weekly|week|hafte) (?:on |ko |har |every )?(?:${WEEKDAYS})`);
-  const dayName = find(s, WEEKDAYS)?.[0];
-  const dayEn = dayName ? Object.keys(WEEKDAY_EN).find((d) => find(` ${dayName} `, WEEKDAY_EN[d].split(" ").join("|"))) : undefined;
-  let week = false;
-  const weekDays = find(s, `(?:${WEEK}) (?:me |mein |में |ku |la )(${N}) (?:${SPAN_WORDS})|(${N}) (?:days|day|din) (?:a|per|in a) week`);
-  const named = new Set(s.trim().split(" ").flatMap((w) => Object.keys(WEEKDAY_EN).filter((d) => find(` ${w} `, WEEKDAY_EN[d].split(" ").join("|"))))).size;
-  const often = Number(perWeek?.[1] ?? perWeek?.[2] ?? weekDays?.[1] ?? weekDays?.[2] ?? 0) || (named > 1 ? named : 0);
-  if (often > 1) return { value: null, question: `${often} times a week. This page can't show that yet. Write the days.` };
-  if (perWeek || day || find(s, `weekly|once (?:a |per |in a |every )?week|1 (?:a )?week|(?:${EVERY}) (?:${WEEK})|qweek|qwk`)) {
-    week = true;
-    got.push({ t: dayEn ? { kind: "weekly", day: dayEn[0].toUpperCase() + dayEn.slice(1) } : { kind: "weekly" }, from: "week" });
-  }
-  if (find(s, "monthly|once a month|every month|mahine (?:me|mein) 1 (?:baar|bar)|महीने में 1 बार")) return { value: null, question: "Once a month. Which date?" };
+  // Slower than daily comes first, because "2 times a week" must never read as twice a day.
+  const slow = spacing(s);
+  if (slow === "unclear") return { value: null, question: "How many times, in how many days?" };
+  if (slow) got.push({ t: slow, from: "week" });
+  const week = !!slow;
 
   if (find(s, `alternate days?|alternate day|every other day|every 2 days?|eod|qod|1 (?:${DAY}) (?:chhod|chod|chhor|chor|छोड|छोडकर|vittu|விட்டு)(?: ?(?:kar|ke|के|कर))?|har (?:dusre|doosre) din|हर दूसरे दिन|(?:chhod|chod) (?:kar|ke) 1 din`))
     got.push({ t: { kind: "alternate" }, from: "other" });
 
-  // "do din mein ek baar" is once in two days, never once a day.
-  const inDays = find(s, `(${N}) (?:days|day|din|दिन|naal|naalaikku|நாள்|நாளைக்கு) (?:me |mein |में |ku |la |in )?(?:sirf |only )?1 (?:${TIMES})|(?:${EVERY}|once in|once every) (${N}) (?:days|day|din|दिन|naal|naalaikku|நாளைக்கு)|1 (?:${TIMES}) in (${N}) days`);
-  const gap = Number(inDays?.[1] ?? inDays?.[2] ?? inDays?.[3] ?? 0);
-  if (gap > 2) return { value: null, question: `Once in ${gap} days. This page can't show that yet. Write the days.` };
-  if (gap === 2) return { value: { kind: "alternate" } };
   if (find(s, `(${N}) (?:-|to|se|or|ya) (${N}) (?:${HOUR})`)) return { value: null, question: "A range of hours heard. Which one?" };
 
   const every = find(s, `(?:${EVERY}) (${N}) (?:${HOUR})|(${N}) (?:hourly|hrly)|(${N}) (?:ghante|ghanton|घंटे) (?:me|mein|pe|par|ke|में|पर|के)|(${N}) (?:mani|மணி) (?:nerathukku|nerathirku|neram|நேரத்துக்கு|நேரத்திற்கு)`);
@@ -215,7 +285,7 @@ export function parseTiming(text: string, opts: { eye?: boolean; amount?: number
 
   if (find(s, "bbf|abf") && !slots && !p) got.push({ t: daily(1), from: "slots" });
   if (find(s, "stat|abhi|turant|immediately|right now|single dose|अभी|तुरंत|ippo|ippove|இப்போது|இப்போ|உடனே")) got.push({ t: { kind: "once" }, from: "other" });
-  const needed = find(s, "sos|prn|as needed|as required|if needed|if required|when needed|when required|only if needed|(?:zaroorat|zarurat|jarurat|jaroorat|zarurath) (?:ho|pade|padne|hone|par|lage)[a-z]*(?: .{0,6})?|जरूरत (?:हो|पडने|पडे|लगे|होने).{0,8}|thevai ?pattaal|theva ?patta|தேவைப்பட்டால்|தேவை பட்டால்");
+  const needed = find(s, "sos|prn|as needed|as required|if needed|if required|when needed|when required|only if needed|(?:hone par|ho to|ho tab|ho toh|hua to|होने पर|हो तो|हुआ तो|irundhal|irundha|vandhal|இருந்தால்|வந்தால்|if there is .{2,12})|(?:zaroorat|zarurat|jarurat|jaroorat|zarurath) (?:ho|pade|padne|hone|par|lage)[a-z]*(?: .{0,6})?|जरूरत (?:हो|पडने|पडे|लगे|होने).{0,8}|thevai ?pattaal|theva ?patta|தேவைப்பட்டால்|தேவை பட்டால்");
 
   const distinct = got.filter((g, i) => got.findIndex((h) => JSON.stringify(h.t) === JSON.stringify(g.t)) === i);
   // A plain "daily" beside something more exact adds nothing.
@@ -258,6 +328,12 @@ export function timingText(t: Timing): string {
       return t.day ? `Once a week, ${t.day}` : "Once a week";
     case "alternate":
       return "Every other day";
+    case "spaced": {
+      const often = COUNT[t.times] ?? `${t.times} times`;
+      const size = t.per === "week" ? 7 : t.per === "month" ? 30 : 1;
+      if (t.per && t.days === size) return `${often} a ${t.per}${t.on?.length ? `, ${t.on.join(", ")}` : ""}`;
+      return `${t.times === 1 ? "" : `${often} `}${t.times === 1 ? "Every" : "every"} ${t.days / size} ${t.per ?? "day"}s`;
+    }
     case "once":
       return "Once only, now";
     case "asNeeded":
@@ -286,7 +362,8 @@ export function parseQuantity(text: string, form?: string | null): Parsed<Amount
     const m = find(s, `(${N}) ?(?:${words})`);
     if (!m) continue;
     const value = Number(m[1]);
-    if (value <= 0) return none();
+    // "Dolo 650 tablet" is a strength and a form, not 650 tablets.
+    if (value <= 0 || (value > 10 && (unit === "tablet" || unit === "capsule"))) return none();
     if (unit === "spoon") {
       const big = find(s, "tablespoon|tablespoons|tbsp");
       const size = big ? 15 : 5;
@@ -301,7 +378,7 @@ export function parseQuantity(text: string, form?: string | null): Parsed<Amount
   if (apply) return { value: { value: 1, unit: "application" } };
   const bare = new RegExp(`(?<= )(${N})(?= )`).exec(s);
   const unit = form ? unitForForm(form) : null;
-  if (bare && Number(bare[1]) > 0 && unit && !find(s, `${bare[1]} (?:mg|mcg|${TIMES}|${DAY}|days|${WEEK}|${HOUR})`)) return { value: { value: Number(bare[1]), unit } };
+  if (bare && Number(bare[1]) > 0 && Number(bare[1]) <= (unit === "ml" ? 50 : MOST_AT_ONCE) && unit && !find(s, `${bare[1]} (?:mg|mcg|${TIMES}|${DAY}|days|${WEEK}|${HOUR})`)) return { value: { value: Number(bare[1]), unit } };
   return none();
 }
 
@@ -351,7 +428,7 @@ const SPAN: [number, string][] = [
 /** Days said as a length of treatment. "5 din baad" and "5 din se" are not lengths. */
 export function parseDuration(text: string): Parsed<Duration> {
   if (!text.trim()) return none();
-  const s = plain(text).replace(/ an? (?=week|month|year)/g, " 1 ");
+  const s = withoutRhythm(plain(text)).replace(/ an? (?=week|month|year)/g, " 1 ");
   const found: number[] = [];
   for (const [days, words] of SPAN) {
     const re = new RegExp(`(?<= )(${N}) (?:${words})(?= )(?! (?:baad|bad|later|ago|pehle|se|back|बाद|से|पहले|kazhichu|kalichu|piragu|apram|appuram|munnadi|aa|கழித்து|பிறகு|முன்|chhod|chod|chhodkar|vittu|chhor|old|ka |ki |me |mein |में |a week|per week|in a week))(?! (?:me |mein |में )?(?:${N}) (?:${TIMES}))`, "gu");

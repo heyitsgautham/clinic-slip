@@ -20,8 +20,8 @@ Happi D | Zydus | RABEPRAZOLE + DOMPERIDONE | cap =20+30
 Nexpro RD | Torrent | ESOMEPRAZOLE + DOMPERIDONE | cap =40+30
 Rantac | JB | RANITIDINE | tab 150 300
 Aciloc | Cadila | RANITIDINE | tab 150 300
-Gelusil | Pfizer | ALUMINIUM HYDROXIDE + MAGNESIUM HYDROXIDE + SIMETICONE | syr -; tab -
-Mucaine | Pfizer | ALUMINIUM HYDROXIDE + MAGNESIUM HYDROXIDE + OXETACAINE | syr -
+Gelusil | Pfizer | ALUMINIUM HYDROXIDE + MAGNESIUM HYDROXIDE + SIMETICONE | syr -; tab - | Pfizer India label for Gelusil MPS, https://labeling.pfizer.com/ShowLabeling.aspx?id=14809 | official
+Mucaine | Pfizer | ALUMINIUM HYDROXIDE + MAGNESIUM HYDROXIDE + OXETACAINE | syr - | Pfizer India label, https://labeling.pfizer.com/ShowLabeling.aspx?id=14808 | official
 Sucrafil O | Fourrts | SUCRALFATE + OXETACAINE | syr -
 Normaxin | Systopic | CHLORDIAZEPOXIDE + CLIDINIUM + DICYCLOMINE | tab =5+2.5+10
 Aristozyme | Aristo | DIASTASE + PEPSIN | syr -; cap -
@@ -84,7 +84,10 @@ Gemer | Sun | METFORMIN + GLIMEPIRIDE | tab 0.5=500+0.5 1=500+1 2=500+2 3=500+3 
 Diamicron XR | Serdia | GLICLAZIDE | tab 30 60
 Obimet SR | Abbott | METFORMIN | tab 500 1000
 Zita | Glenmark | SITAGLIPTIN | tab 25 50 100
-Human Mixtard | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | https://www.novonordisk.co.in/ | unconfirmed
+Human Mixtard | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | https://nppa.gov.in/storage/uploads/tender/e1039b7739694f6b0896b565ae56f70f.pdf names Human Mixtard 30/70 40 IU, Novo Nordisk India. Composition and both strengths from the EU product information for Mixtard 30, https://ec.europa.eu/health/documents/community-register/2020/20200703148581/anx_148581_en.pdf | official
+Human Mixtard 30/70 | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
+Human Mixtard 30 | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
+Mixtard | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
 Novomix | Novo Nordisk | INSULIN ASPART BIPHASIC | inj 100iu/1
 Novorapid | Novo Nordisk | INSULIN ASPART | inj 100iu/1
 Basalog | Biocon | INSULIN GLARGINE | inj 100iu/1
@@ -117,7 +120,7 @@ Cheston Cold | Cipla | CETIRIZINE + PARACETAMOL + PHENYLEPHRINE | tab =5+325+10
 Wikoryl | Alembic | PARACETAMOL + PHENYLEPHRINE + CHLORPHENIRAMINE | tab =325+5+2
 Sinarest | Centaur | PARACETAMOL + PHENYLEPHRINE + CHLORPHENIRAMINE | tab =500+10+2
 Ascoril D | Glenmark | DEXTROMETHORPHAN + PHENYLEPHRINE + CHLORPHENIRAMINE | syr =10+5+2/5
-Ascoril LS | Glenmark | LEVOSALBUTAMOL + AMBROXOL + GUAIFENESIN | syr =1+30+50/5
+Ascoril LS | Glenmark | LEVOSALBUTAMOL + AMBROXOL + GUAIFENESIN | syr -; drops - | Ingredients from Glenmark's product table, https://pqr.glenmarkpharma.com/formulations/therapy-areas, read through a search extract because the site would not open. The national list gives Ascoril LS Junior the same three. No strength confirmed | official
 Ascoril | Glenmark | TERBUTALINE + BROMHEXINE + GUAIFENESIN | syr =1.25+4+50/5
 Grilinctus | Franco-Indian | DEXTROMETHORPHAN + CHLORPHENIRAMINE + GUAIFENESIN + AMMONIUM CHLORIDE | syr -
 Benadryl | JNTL | DIPHENHYDRAMINE + AMMONIUM CHLORIDE + SODIUM CITRATE | syr -
@@ -149,7 +152,7 @@ Nevanac | Novartis | NEPAFENAC | eye 0.1%
 # --- vitamins and women's health
 Shelcal | Torrent | CALCIUM CARBONATE + CHOLECALCIFEROL | tab 250=250+125iu 500=500+250iu
 Shelcal HD | Torrent | CALCIUM CARBONATE + CHOLECALCIFEROL | tab =500+500iu
-Shelcal XT | Torrent | CALCIUM + CHOLECALCIFEROL + MECOBALAMIN + L-METHYLFOLATE + PYRIDOXAL PHOSPHATE | tab -
+Shelcal XT | Torrent | CALCIUM CARBONATE + CHOLECALCIFEROL + MECOBALAMIN + L-METHYLFOLATE + PYRIDOXAL PHOSPHATE | tab =1250+2000iu+1500mcg+1+20 | Torrent prescribing information, https://www.torrentpharma.com/assets/l_M0d_R5_W_Is_J6g_Dllt_Jvhp_d9bd81c680.pdf | official
 Cipcal | Cipla | CALCIUM CARBONATE + CHOLECALCIFEROL | tab 250=250+125iu 500=500+250iu
 Uprise D3 | Alkem | CHOLECALCIFEROL | cap 60000iu 2000iu
 Calcirol | Cadila | CHOLECALCIFEROL | sachet 60000iu; cap 60000iu
@@ -161,8 +164,8 @@ Orofer XT | Emcure | FERROUS ASCORBATE + FOLIC ACID | tab =100+1.5
 Ferium XT | Emcure | FERROUS ASCORBATE + FOLIC ACID | tab =100+1.5
 Dexorange | Franco-Indian | FERRIC AMMONIUM CITRATE + FOLIC ACID + CYANOCOBALAMIN | syr -; cap -
 Autrin | Pfizer | FERROUS FUMARATE + FOLIC ACID + CYANOCOBALAMIN | cap -
-Becosules | Pfizer | B COMPLEX + VITAMIN C | cap -; syr -
-Becosules Z | Pfizer | B COMPLEX + VITAMIN C + ZINC | cap -
+Becosules | Pfizer | B COMPLEX + VITAMIN C | cap - | Pfizer India label, https://labeling.pfizer.com/ShowLabeling.aspx?id=14807 | official
+Becosules Z | Pfizer | B COMPLEX + VITAMIN C + ZINC | cap - | Pfizer India label, https://labeling.pfizer.com/ShowLabeling.aspx?id=14806 | official
 Polybion | P&G Health | B COMPLEX | syr -; cap -
 Cobadex CZS | GSK | B COMPLEX + ZINC + CHROMIUM + SELENIUM | tab -
 Zincovit | Apex | MULTIVITAMIN + MINERALS | tab -; syr -

@@ -55,6 +55,12 @@ A wrong word here could harm someone.
 | every | Every {n} hours | हर {n} घंटे में | {n} மணி நேரத்துக்கு 1 முறை |  |
 | weekly | Only 1 time a week. Not every day | हफ्ते में सिर्फ 1 बार। रोज़ नहीं | வாரத்துக்கு 1 முறை மட்டும். தினமும் வேண்டாம் |  |
 | alternate | 1 day yes, 1 day no | 1 दिन छोड़कर 1 दिन | 1 நாள் விட்டு 1 நாள் |  |
+| perWeek | {n} times a week. Not every day | हफ्ते में {n} बार। रोज़ नहीं | வாரத்துக்கு {n} முறை. தினமும் வேண்டாம் |  |
+| everyDays | 1 time in {n} days. Not every day | {n} दिन में 1 बार। रोज़ नहीं | {n} நாட்களுக்கு 1 முறை. தினமும் வேண்டாம் |  |
+| everyWeeks | 1 time in {n} weeks. Not every day | {n} हफ्ते में 1 बार। रोज़ नहीं | {n} வாரங்களுக்கு 1 முறை. தினமும் வேண்டாம் |  |
+| onceMonth | Only 1 time a month. Not every day | महीने में सिर्फ 1 बार। रोज़ नहीं | மாதத்துக்கு 1 முறை மட்டும். தினமும் வேண்டாம் |  |
+| perMonth | {n} times a month. Not every day | महीने में {n} बार। रोज़ नहीं | மாதத்துக்கு {n} முறை. தினமும் வேண்டாம் |  |
+| everyMonths | 1 time in {n} months. Not every day | {n} महीने में 1 बार। रोज़ नहीं | {n} மாதங்களுக்கு 1 முறை. தினமும் வேண்டாம் |  |
 | once | Only 1 time, now | सिर्फ 1 बार, अभी | 1 முறை மட்டும், இப்போது |  |
 | needed | Only if needed | सिर्फ ज़रूरत पड़ने पर | தேவைப்பட்டால் மட்டும் |  |
 | most | At most {n} times a day | दिन में ज़्यादा से ज़्यादा {n} बार | ஒரு நாளைக்கு அதிகபட்சம் {n} முறை |  |

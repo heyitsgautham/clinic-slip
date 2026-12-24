@@ -139,6 +139,12 @@ export type Timing =
   | { kind: "every"; hours: number }
   | { kind: "weekly"; day?: string }
   | { kind: "alternate" }
+  /**
+   * `times` doses in every `days` days, for anything slower than daily that isn't weekly or alternate.
+   * Three times a week is 3 in 7, once in 3 days is 1 in 3, once a month is 1 in 30.
+   * `per` keeps the word that was said, and `on` the weekdays.
+   */
+  | { kind: "spaced"; times: number; days: number; per?: "week" | "month"; on?: string[] }
   | { kind: "once" }
   | { kind: "asNeeded"; maxPerDay?: number };
 

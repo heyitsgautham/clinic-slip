@@ -1,12 +1,12 @@
 // The five stops and the amber marks. Each mark names its source, says what was heard and never what to give.
 
 import type { Amount, Evidence, FactLine, Mark, MedicineLine, Timing } from "./types";
-import type { Match, Product, Strength } from "./medicines";
+import type { Match, Strength } from "./medicines";
 import { INGREDIENT_ALIASES, strengthChoices } from "./medicines";
 import { mentionsIn } from "./orphans";
 import { find, plain } from "./text";
 import { perDay } from "./parse";
-import { ALLERGY_CLASSES, CHILD, CHILD_AGE, CHILD_STOP, CHILD_WEIGHT, LIMITS, LIST_SOURCE, NAME_CLASH_SOURCE, PENICILLIN_CEPHALOSPORIN, PREGNANCY, SHORT_COURSE_DAYS, VITAMIN_D_HIGH_IU, VITAMIN_D_UPPER, WEEKLY } from "./rule-tables";
+import { ALLERGY_CLASSES, CHILD, CHILD_AGE, CHILD_WEIGHT, LIMITS, LIST_SOURCE, NAME_CLASH_SOURCE, PENICILLIN_CEPHALOSPORIN, PREGNANCY, SHORT_COURSE_DAYS, VITAMIN_D_HIGH_IU, VITAMIN_D_UPPER, WEEKLY } from "./rule-tables";
 
 export type Working = {
   line: MedicineLine;
@@ -39,7 +39,8 @@ export function unitsTaken(timing: Timing | null, amount: Amount | null): { day:
     const each = amount && !COUNTED.has(amount.unit) ? amount.value : 1;
     return { day: slots.reduce((a, b) => a + b, 0) * each, dose: Math.max(...slots) * each };
   }
-  const rate = timing.kind === "weekly" ? 1 : timing.kind === "alternate" ? 1 : perDay(timing);
+  // The most in any one day. A weekly or monthly dose still counts in full on its own day.
+  const rate = ["weekly", "alternate", "spaced"].includes(timing.kind) ? 1 : perDay(timing);
   if (!rate) return null;
   const each = amount?.value ?? 1;
   return { day: rate * each, dose: each };
@@ -54,6 +55,9 @@ function perUnit(w: Working): { ingredient: string; mg: number }[] {
     return p.unit === "mg" || p.unit === "mcg" ? [{ ingredient, mg: p.value / (s.per ?? 1) }] : [];
   });
 }
+
+/** Not dosed by weight. */
+const NO_WEIGHT = /REHYDRATION|PROBIOTIC|BACILLUS|SACCHAROMYCES|VITAMIN|B COMPLEX|MINERALS|CALCIUM|CALCIFEROL|DIASTASE|PEPSIN|SIMETICONE|HYDROXIDE/;
 
 type Taken = { ingredient: string; day: number; dose: number };
 export function taken(w: Working): Taken[] | null {
@@ -119,13 +123,18 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     const form = (w.form ?? "").replace("~", "");
     const weekly = WEEKLY.find((x) => generic(w).includes(x.ingredient) && x.applies(perUnit(w).find((p) => p.ingredient === x.ingredient)?.mg ?? null, form));
     if (weekly) {
-      const daily = [t, ...(line.steps ?? []).map((s) => s.timing)].some((x) => x && x.kind !== "weekly" && x.kind !== "once");
-      if (daily) put(w, { code: "weekly-as-daily", level: "stop", message: `${nice(weekly.ingredient)} is usually once a week. This is not weekly.`, source: weekly.source, evidence: line.timing.evidence.length ? line.timing.evidence : line.evidence });
+      // Three times a week is too often. Once in 15 days is not.
+      const tooOften = [t, ...(line.steps ?? []).map((s) => s.timing)].some((x) => x && x.kind !== "weekly" && x.kind !== "once" && !(x.kind === "spaced" && x.times / x.days <= 1 / 7 + 1e-9));
+      if (tooOften) put(w, { code: "weekly-as-daily", level: "stop", message: `${nice(weekly.ingredient)} is usually once a week. This is more often.`, source: weekly.source, evidence: line.timing.evidence.length ? line.timing.evidence : line.evidence });
       if (!t && line.timing.state !== "doctor") Object.assign(line.timing, { question: "Once a week? Which day?", choices: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d) => ({ label: d, value: `once a week on ${d}` })) });
     }
     const vitaminD = generic(w).indexOf("CHOLECALCIFEROL");
-    if (vitaminD >= 0 && t && (w.strength?.parts[vitaminD]?.value ?? 0) >= VITAMIN_D_HIGH_IU && (perDay(t) ?? 0) >= 1 && t.kind !== "once")
-      put(w, { code: "dose-too-high", level: "stop", message: `Vitamin D ${count(w.strength!.parts[vitaminD].value)} IU, not weekly. Daily upper limit is 4,000.`, source: VITAMIN_D_UPPER, evidence: line.timing.evidence });
+    const units = vitaminD >= 0 ? (w.strength?.parts[vitaminD]?.value ?? 0) : 0;
+    const each = t ? (perDay(t) ?? 0) : 0;
+    if (t && t.kind !== "once" && units >= VITAMIN_D_HIGH_IU && each >= 1)
+      put(w, { code: "dose-too-high", level: "stop", message: `Vitamin D ${count(units)} IU, not weekly. Daily upper limit is 4,000.`, source: VITAMIN_D_UPPER, evidence: line.timing.evidence });
+    else if (t && t.kind !== "once" && units >= VITAMIN_D_HIGH_IU && each > 1 / 7 + 1e-9)
+      put(w, { code: "unusual", level: "amber", message: `Vitamin D ${count(units)} IU, more often than weekly.`, source: VITAMIN_D_UPPER, evidence: line.timing.evidence });
 
     // Amber: more often, or for less time, than the label says.
     const limit = generic(w).map((i) => LIMITS.get(i)).find((l) => l && t && ["daily", "times", "every"].includes(t.kind) && (perDay(t) ?? 0) > l.maxTimes);
@@ -164,7 +173,7 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
   }
 
   // Stop 5: no weight at all.
-  const byWeight = orders.filter((w) => systemic(w) && !(w.match.products.length && w.match.products.every((p: Product) => !p.strengths.length)));
+  const byWeight = orders.filter((w) => systemic(w) && !(generic(w).length && generic(w).every((i) => NO_WEIGHT.test(i))));
   if (child && person.weightKg === null && byWeight.length)
     visit.push({ code: "child-dose", level: "stop", message: "Child's weight not recorded. Dose can't be checked.", lineIds: byWeight.map((w) => w.line.id), evidence: byWeight.flatMap((w) => w.line.name.evidence), source: "Children's doses go by weight. Indian Academy of Pediatrics, Fever: Friend or Foe" });
   if (person.ageYears !== null && person.ageYears >= CHILD_AGE && person.ageYears < 18 && orders.length)
@@ -190,7 +199,7 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     const mark: Mark = {
       code: over === "stop" ? "dose-too-high" : "unusual", level: over,
       message: `${nice(ingredient)} totals ${show(s.total)} a day. Usual maximum ${show(limit.maxDay)}.`,
-      lineIds: s.lines.map((w) => w.line.id), evidence: s.lines.flatMap((w) => w.line.evidence), source: `${limit.source}: "${limit.quote}"`,
+      lineIds: s.lines.map((w) => w.line.id), evidence: s.lines.flatMap((w) => w.line.evidence), source: `${limit.source}: "${limit.quote}"${limit.highest ? `. Highest published dose, ${show(limit.highest.mg)}: ${limit.highest.source}` : ""}`,
     };
     if (over === "stop") stopped.add(ingredient);
     if (s.lines.length === 1) {
@@ -219,11 +228,11 @@ function childDose(w: Working, kg: number, put: (w: Working, m: Omit<Mark, "line
     if (!c) continue;
     const dose = c.dose ? x.dose / kg / c.dose : 0;
     const day = x.day / kg / c.day;
-    const worst = Math.max(dose, day);
-    if (worst <= 1.001) continue;
+    if (Math.max(dose, day) <= 1.001) continue;
+    const stop = (c.stopDose !== undefined && x.dose / kg > c.stopDose * 1.001) || x.day / kg > c.stopDay * 1.001;
     const byDose = dose >= day;
     const shown = byDose ? `${count(Math.round(x.dose / kg))} mg/kg a dose. Usual maximum ${c.dose}` : `${count(Math.round(x.day / kg))} mg/kg a day. Usual maximum ${c.day}`;
-    put(w, { code: worst > CHILD_STOP ? "dose-too-high" : "unusual", level: worst > CHILD_STOP ? "stop" : "amber", message: `${nice(x.ingredient)} is ${shown}.`, source: c.source });
+    put(w, { code: stop ? "dose-too-high" : "unusual", level: stop ? "stop" : "amber", message: `${nice(x.ingredient)} is ${shown}.`, source: c.source });
     return;
   }
 }

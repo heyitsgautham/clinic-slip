@@ -251,6 +251,12 @@ describe("two listeners", () => {
     const pad = build({ words: [mic("Dolo 650 teen baar", "Dolo 650 do baar")], p: { medicines: [med("Dolo 650 teen baar", { name: "Dolo", strength: "650", timing: "teen baar" })] } });
     expect(line(pad, "Dolo").timing.question).toBe("3 times a day or twice a day?");
   });
+  test("a 'no' only one listener heard turns a symptom amber", () => {
+    const f = (a: string, b: string, present: boolean) => build({ words: [mic(a, b)], p: { complaints: [fact(a, "Breathlessness", { present })] } }).complaints[0];
+    expect(f("सांस में तकलीफ नहीं है", "सांस में तकलीफ है", false)).toMatchObject({ text: "No breathlessness", state: "check" });
+    expect(f("सांस में तकलीफ है", "सांस में तकलीफ नहीं है", true)).toMatchObject({ text: "Breathlessness", state: "check" });
+    expect(f("सांस में तकलीफ है ना", "सांस में तकलीफ है", true).state).toBe("ok");
+  });
   test("near miss: BD and 'do baar' agree", () => expect(marks(build({ words: [mic("Pantop 40 BD khane se pehle", "pantop forty do baar khane se pehle")], p: { medicines: [med("Pantop 40 BD khane se pehle", { name: "Pantop", strength: "40", timing: "BD", food: "khane se pehle" })] } }))).toEqual([]));
   test("before food against after food", () => {
     const pad = build({ words: [mic("Pantop 40 subah khane ke baad", "Pantop 40 subah khane se pehle")], p: { medicines: [med("Pantop 40 subah khane ke baad", { name: "Pantop", strength: "40", timing: "subah", food: "khane ke baad" })] } });
@@ -276,6 +282,56 @@ describe("two listeners", () => {
     const words = "டோலோ 650 மூணு வேளை";
     const pad = build({ words, p: { medicines: [med(words, { name: "டோலோ", strength: "650", timing: "மூணு வேளை" })] } });
     expect([pad.medicines[0].name.text, pad.medicines[0].name.state, pad.medicines[0].generic]).toEqual(["Dolo", "ok", "PARACETAMOL"]);
+  });
+  test("real pairs from the speech test that mean the same thing raise nothing", () => {
+    const pairs: [string, string, M][] = [
+      ["Dolo six fifty three times a day", "Dolo 650 three times a day", { name: "Dolo", strength: "six fifty", timing: "three times a day" }],
+      ["Dolo 650 three times a day after meals", "Dolo 6 53 times a day, after meals", { name: "Dolo", strength: "650", timing: "three times a day", food: "after meals" }],
+      ["Dolo 500 three times a day for 5 days", "Dolo 503 times a day for 5 days.", { name: "Dolo", strength: "500", timing: "three times a day", duration: "5 days" }],
+      ["टैबलेट Dolo 650 दिन में तीन बार खाने के बाद तीन दिन तक।", "tablet Dolo 6 50 दिन में तीन बार खाने के बाद तीन दिन तक.", { name: "Dolo", strength: "650", timing: "दिन में तीन बार", food: "खाने के बाद", duration: "तीन दिन" }],
+      ["Dolo 650 BD", "Tag Dollo six fifty BD", { name: "Dolo", strength: "650", timing: "BD" }],
+      ["Dolo 650 BD", "Tabdolo 650 twice a day", { name: "Dolo", strength: "650", timing: "BD" }],
+      ["Telma 40 subah", "telma forty सुबह", { name: "Telma", strength: "40", timing: "subah" }],
+      ["Glycomet 500 raat ko", "Glycomet पांच सौ रात को", { name: "Glycomet", strength: "500", timing: "raat ko" }],
+      ["Augmentin 625 सुबह शाम 7 दिन", "Augmentin छह सौ पच्चीस सुबह शाम सात दिन.", { name: "Augmentin", strength: "625", timing: "सुबह शाम", duration: "7 दिन" }],
+      ["Amlong 5 mg आधी गोली रोज सुबह", "Amlong 5 मिलीग्राम आधी गोली रोज़ सुबह", { name: "Amlong", strength: "5 mg", amount: "आधी गोली", timing: "रोज सुबह" }],
+      ["Montair LC रात को एक 10 दिन के लिए", "Montair LC रात को एक दस दिन के लिए.", { name: "Montair LC", amount: "एक", timing: "रात को", duration: "10 दिन" }],
+      ["Uprise D3 60K हफ्ते में एक बार", "Uprise D3 60 के हफ्ते में एक बार", { name: "Uprise D3", strength: "60K", timing: "हफ्ते में एक बार" }],
+      ["Omez 20 दिन में दो बार", "Omez twenty दिन में दो बार", { name: "Omez", strength: "20", timing: "दिन में दो बार" }],
+      ["Zocon 150 stat", "Zocom 150 stat", { name: "Zocon", strength: "150", timing: "stat" }],
+      ["Omez 20 subah", "Omes 20 subah", { name: "Omez", strength: "20", timing: "subah" }],
+      ["Omez 20 सुबह नाश्ते से पहले 15 दिन", "Omez 20, सुबह नाश्ते से पहले, पंद्रह,", { name: "Omez", strength: "20", timing: "सुबह", food: "नाश्ते से पहले", duration: "15 दिन" }],
+      ["Thyronorm 25 microgram सुबह खाली पेट", "Tyronorm 25 microgram सुबह खाली पे", { name: "Thyronorm", strength: "25 microgram", timing: "सुबह", food: "खाली पेट" }],
+    ];
+    for (const [a, b, m] of pairs) {
+      const pad = build({ words: [mic(a, b)], p: { medicines: [med(a, m)] } });
+      expect(marks(pad).filter((x) => x.level !== "note"), `${a} | ${b}`).toEqual([]);
+      const l = pad.medicines[0];
+      expect([l.name.state, l.strength.state, l.timing.state], a).not.toContain("check");
+    }
+  });
+  test("real pairs that differ still ask", () => {
+    const f = (a: string, b: string, m: M) => ambers(build({ words: [mic(a, b)], p: { medicines: [med(a, m)] } }));
+    expect(f("Augmentin 625 सुबह शाम", "Augmentin 650 सुबह शाम", { name: "Augmentin", strength: "625", timing: "सुबह शाम" })).toContain("listeners-differ");
+    expect(f("Ecosprin 75 raat ko", "Ecosprin 55 raat ko", { name: "Ecosprin", strength: "75", timing: "raat ko" })).toContain("listeners-differ");
+    expect(f("Olvas 20 raat ko", "Olvance 20 raat ko", { name: "Olvas", strength: "20", timing: "raat ko" })).toContain("listeners-differ");
+    expect(f("Aten 50 subah", "Atem 50 subah", { name: "Aten", strength: "50", timing: "subah" }), "as close to ATM as to Aten").toContain("listeners-differ");
+    expect(f("Hifenac P BD", "Hifenac BD", { name: "Hifenac P", timing: "BD" })).toContain("listeners-differ");
+    expect(f("Dolo 650 three times a day", "Dolo 653 days", { name: "Dolo", strength: "650", timing: "three times a day" })).toContain("listeners-differ");
+  });
+  test("a clock stamp a listener leaves in the text is never a dose", () => {
+    const words = "Amlong 5 mg आधी गोली रोज सुबह 00:04 एक महीने बाद BP दिखाना";
+    const l = line(build({ words, p: { medicines: [med(words, { name: "Amlong", strength: "5 mg", amount: "आधी गोली", timing: "रोज सुबह 00:04" })] } }), "Amlong");
+    expect(l.timing.text).toBe("½-0-0");
+  });
+  test("Tamil script reads F and Z, which it writes with other letters", () => {
+    const words = "ஜிஃபி 200 ரெண்டு வேளை";
+    const l = build({ words, p: { medicines: [med(words, { name: "ஜிஃபி", strength: "200", timing: "ரெண்டு வேளை" })] } }).medicines[0];
+    expect([l.name.text, l.name.state, l.strength.text, l.timing.text]).toEqual(["Zifi", "ok", "200 mg", "Twice a day"]);
+  });
+  test("ordinary Hindi words are not medicines", () => {
+    const pad = build({ words: "थोड़ी दवा का विवरण लिखा है, mg विवरण देखिए। कल मैं थोड़ा सा आप से बात करूँगा।", p: {} });
+    expect(pad.tray).toEqual([]);
   });
   test("Tamil letters that stand for two sounds still find the medicine", () => {
     const words = "கேபாபின் 300 இரவு";
@@ -333,12 +389,34 @@ describe("timing traps", () => {
     expect(line(pad, "Folvite").marks.filter((m) => m.level === "stop")).toEqual([]);
     expect(line(pad, "Folitrax").marks.find((m) => m.code === "weekly-as-daily")?.source).toContain("DailyMed");
   });
+  test("'roz nahi lena' says how often, not that the order is off", () => {
+    const words = "Folitrax 7.5 hafte mein ek baar, roz nahi lena hai";
+    const pad = build({ words, p: { medicines: [med(words, { name: "Folitrax", strength: "7.5", timing: "hafte mein ek baar" })] } });
+    expect([stops(pad), ambers(pad), line(pad, "Folitrax").timing.text]).toEqual([[], [], "Once a week"]);
+  });
   test("near miss: weekly methotrexate passes, and no timing asks which day", () => {
     const ok = build({ words: "Folitrax 7.5 hafte mein ek baar", p: { medicines: [med("Folitrax 7.5 hafte mein ek baar", { name: "Folitrax", strength: "7.5", timing: "hafte mein ek baar" })] } });
     expect(stops(ok)).toEqual([]);
     const none = build({ words: "Folitrax 7.5", p: { medicines: [med("Folitrax 7.5", { name: "Folitrax", strength: "7.5" })] } });
     expect(stops(none)).toEqual([]);
     expect(line(none, "Folitrax").timing.question).toContain("Which day");
+  });
+  test("slower than daily: methotrexate three times a week stops, once in 15 days doesn't", () => {
+    const f = (t: string) => { const words = `Folitrax 7.5 ${t}`; const pad = build({ words, p: { medicines: [med(words, { name: "Folitrax", strength: "7.5", timing: t })] } }); return [stops(pad), pad.medicines[0].timing.text]; };
+    expect(f("hafte mein teen baar")).toEqual([["weekly-as-daily"], "3 times a week"]);
+    expect(f("pandrah din mein ek baar")).toEqual([[], "Every 15 days"]);
+    expect(f("mahine mein ek baar")).toEqual([[], "Once a month"]);
+  });
+  test("a dose every few days still counts in full on its day", () => {
+    const f = (t: string) => { const words = `Dolo 650 das goli ${t}`; return stops(build({ words, p: { medicines: [med(words, { name: "Dolo", strength: "650", amount: "das goli", timing: t })] } })); };
+    expect(f("teen din mein ek baar")).toEqual(["dose-too-high"]);
+    const once = "Azithral 500 hafte mein teen baar";
+    expect(marks(build({ words: once, p: { medicines: [med(once, { name: "Azithral", strength: "500", timing: "hafte mein teen baar" })] } }))).toEqual([]);
+  });
+  test("60,000 IU vitamin D three times a week is amber, once a month is fine", () => {
+    const f = (t: string) => { const words = `Uprise D3 60k ${t}`; const pad = build({ words, p: { medicines: [med(words, { name: "Uprise D3", strength: "60k", timing: t })] } }); return [stops(pad), ambers(pad)]; };
+    expect(f("hafte mein teen baar")).toEqual([[], ["unusual"]]);
+    expect(f("mahine mein ek baar")).toEqual([[], []]);
   });
   test("alendronate 70 daily stops, and 10 daily doesn't", () => {
     const f = (s: string) => stops(build({ words: `Osteofos ${s} OD`, p: { medicines: [med(`Osteofos ${s} OD`, { name: "Osteofos", strength: s, timing: "OD" })] } }));
@@ -397,6 +475,23 @@ describe("real orders", () => {
     const l = line(build({ words, p: { medicines: [med(words, { name: "Human Mixtard", timing: "20-0-10", amount: "units", food: "before food" })] } }), "Human Mixtard");
     expect([l.timing.text, l.amount.text, l.food.text]).toEqual(["20-0-10", "units", "Before food"]);
     expect(l.strength.choices?.map((c) => c.label)).toEqual(["40 IU/ml", "100 IU/ml"]);
+    expect(l.name.state).toBe("ok");
+  });
+  test("'Human Mixtard' and '30/70' beside it are one name", () => {
+    const words = "Human Mixtard 30/70 subah 14 unit raat 8 unit";
+    const l = build({ words, p: { medicines: [med(words, { name: "Human Mixtard", timing: "subah 14 unit raat 8 unit" })] } }).medicines[0];
+    expect([l.name.text, l.name.state, l.timing.text, l.strength.text]).toEqual(["Human Mixtard 30/70", "ok", "14-0-8", ""]);
+  });
+  test("Glycomet GP 2 is the pack marked 2", () => {
+    const l = line(build({ words: "Glycomet GP 2 BD", p: { medicines: [med("Glycomet GP 2 BD", { name: "Glycomet GP", strength: "2", timing: "BD" })] } }), "Glycomet GP");
+    expect([l.strength.text, l.strength.state]).toEqual(["500 mg + 2 mg", "ok"]);
+  });
+  test("everyday brands we could confirm no longer ask what is in them", () => {
+    for (const [name, words] of [["Human Mixtard 30/70", "Human Mixtard 30/70 subah 14 unit raat 8 unit"], ["Becosules", "Becosules ek roz"], ["Becosules Z", "Becosules Z ek roz"], ["Ascoril LS", "Ascoril LS 5 ml TDS"], ["Shelcal XT", "Shelcal XT ek roz"], ["Gelusil", "Gelusil TDS"]] as const) {
+      const pad = build({ words, p: { medicines: [med(words, { name, timing: words.replace(name, "").trim() })] } });
+      expect([pad.medicines[0].name.text, pad.medicines[0].name.state], name).toEqual([name, "ok"]);
+      expect(ambers(pad), name).toEqual([]);
+    }
   });
   test("E18 a taper keeps every step", () => {
     const words = "Omnacortil 20 for five days, 10 for five days, then 5 for five days and stop";
@@ -497,6 +592,40 @@ describe("things taken back, and things only taken", () => {
     const pad = build({ words, p: { medicines: [med(words, { name: "Amlodipine", strength: "five mg", timing: "raat ko", action: "change", previously: "ten" })] } });
     const l = line(pad, "Amlodipine");
     expect([l.status, l.strength.text, l.previously]).toEqual(["changed", "5 mg", "10 mg"]);
+  });
+});
+
+describe("a stop or a change heard by ear", () => {
+  const stop = (words: Segment[]) => build({ words, p: { medicines: [med("Ecosprin बंद करना", { name: "Ecosprin", action: "stop" })] } });
+  test("always asks once, even when both listeners agree", () => {
+    for (const w of [mic("Ecosprin बंद करना", "Ecosprin बंद करना"), { ...mic("Ecosprin बंद करना", "Ecosprin band karna"), source: "upload" as const }]) {
+      const l = stop([w]).medicines[0];
+      expect([l.status, l.name.state, l.name.question, l.name.choices?.map((c) => c.label)]).toEqual(["stopped", "check", "Stop Ecosprin?", ["Yes", "No"]]);
+    }
+  });
+  test("near miss: typed and pasted words are taken as written", () => expect(stop([seg("Ecosprin बंद करना")]).medicines[0].name.state).toBe("ok"));
+  test("near miss: a new order and a symptom ask nothing extra", () => {
+    const pad = build({ words: [mic("Dolo 650 BD. सांस में तकलीफ नहीं", "Dolo 650 BD. सांस में तकलीफ नहीं")], p: { medicines: [med("Dolo 650 BD", { name: "Dolo", strength: "650", timing: "BD" })], complaints: [fact("सांस में तकलीफ नहीं", "Breathlessness", { present: false })] } });
+    expect([line(pad, "Dolo").name.state, pad.complaints[0].state, pad.complaints[0].text]).toEqual(["ok", "ok", "No breathlessness"]);
+  });
+  test("Yes keeps the stop, No leaves it as something the patient takes", () => {
+    const words = [mic("Ecosprin बंद करना", "Ecosprin बंद करना")];
+    const p = { medicines: [med("Ecosprin बंद करना", { name: "Ecosprin", action: "stop" })] };
+    const first = build({ words, p }).medicines[0];
+    const answer = (i: number) => build({ words, p, edits: [{ kind: "field", lineId: first.id, field: "name", text: first.name.choices![i].value }] }).medicines[0];
+    expect([answer(0).status, answer(0).name.state, answer(0).name.question]).toEqual(["stopped", "doctor", undefined]);
+    expect([answer(1).status, answer(1).name.text, answer(1).id]).toEqual(["taking", "Ecosprin", first.id]);
+  });
+  test("a changed dose asks, and No goes back to the old one", () => {
+    const old = build({ words: "Telma 40 subah", p: { medicines: [med("Telma 40 subah", { name: "Telma", strength: "40", timing: "subah" })] } });
+    const words = [mic("Telma 80 कर दो", "telma eighty कर दो")];
+    const o = { words, previous: { date: "2026-03-20", patientId: "p1", pad: old }, p: { medicines: [med("Telma 80 कर दो", { name: "Telma", strength: "80", action: "change" })] } };
+    const l = build(o).medicines[0];
+    expect([l.name.question, l.strength.text, l.previously]).toEqual(["Change Telma to 80 mg?", "80 mg", "40 mg"]);
+    const no = build({ ...o, edits: [{ kind: "field", lineId: l.id, field: "name", text: l.name.choices![1].value }] }).medicines[0];
+    expect([no.status, no.strength.text, no.timing.text]).toEqual(["continue", "40 mg", "1-0-0"]);
+    const yes = build({ ...o, edits: [{ kind: "field", lineId: l.id, field: "name", text: l.name.choices![0].value }] }).medicines[0];
+    expect([yes.status, yes.strength.text, yes.name.state]).toEqual(["changed", "80 mg", "doctor"]);
   });
 });
 
@@ -601,6 +730,14 @@ describe("stop: dose too high", () => {
     expect(stops(pad)).toEqual([]);
     expect(ambers(pad)).toEqual(["same-ingredient"]);
   });
+  test("a published adult dose above the usual one is amber, never a stop", () => {
+    const f = (words: string, m: M) => { const pad = many([[words, m]]); return [stops(pad).length > 0, ambers(pad).length > 0]; };
+    expect(f("Cefixime 400 mg teen baar", { name: "Cefixime", strength: "400 mg", timing: "teen baar" }), "1,200 mg, enteric fever").toEqual([false, true]);
+    expect(f("Cefixime 400 mg chaar baar", { name: "Cefixime", strength: "400 mg", timing: "chaar baar" })).toEqual([true, true]);
+    expect(f("Azithromycin 500 mg chaar goli stat", { name: "Azithromycin", strength: "500 mg", amount: "chaar goli", timing: "stat" }), "2 g once").toEqual([false, true]);
+    expect(f("Cetirizine 10 mg do goli BD", { name: "Cetirizine", strength: "10 mg", amount: "do goli", timing: "BD" }), "40 mg, urticaria guideline").toEqual([false, true]);
+    expect(f("Meftal 500 TDS", { name: "Meftal", strength: "500", timing: "TDS" }), "1,500 mg, UK label").toEqual([false, false]);
+  });
   test("two tablets four times a day", () => expect(stops(many([["Dolo 650 do goli QID", { name: "Dolo", strength: "650", amount: "do goli", timing: "QID" }]]))).toEqual(["dose-too-high"]));
   test("E2, F18 the same ingredient in two brands", () => {
     const pad = many([["Dolo 650 tablet thrice a day", { name: "Dolo", strength: "650", timing: "thrice a day" }], ["Calpol", { name: "Calpol" }]]);
@@ -637,6 +774,30 @@ describe("stop: a child's dose", () => {
     expect(marks(pad)[0].message).toContain("36 mg/kg a dose");
     expect(stops(build({ words: "Calpol 250 syrup 5 ml teen baar", patient: child(1, 8), p: { medicines: [syrup("Calpol 250 syrup 5 ml teen baar", { strength: "250", amount: "5 ml" })] } }))).toEqual(["dose-too-high"]);
   });
+  test("a published standard dose never stops, for any medicine on the child list", () => {
+    const f = (name: string, strength: string, ml: string, timing: string, kg: number) => {
+      const words = `${name} ${strength} syrup ${ml} ml ${timing}`;
+      const pad = build({ words, patient: child(4, kg), p: { medicines: [med(words, { name, strength, form: "syrup", amount: `${ml} ml`, timing })] } });
+      return stops(pad).length ? "stop" : ambers(pad).length ? "amber" : "quiet";
+    };
+    // [medicine, mg per 5 ml, ml, timing, kg] and the mg/kg a day it makes.
+    expect(f("Amoxicillin", "250", "9", "BD", 10), "90, ear infection").toBe("quiet");
+    expect(f("Amoxicillin", "250", "10", "BD", 10), "100").toBe("amber");
+    expect(f("Amoxicillin", "250", "14", "BD", 10), "140").toBe("stop");
+    expect(f("Cefixime", "100", "2.5", "BD", 10), "10, ordinary").toBe("quiet");
+    expect(f("Cefixime", "100", "5", "BD", 10), "20, enteric fever").toBe("amber");
+    expect(f("Cefixime", "100", "8", "BD", 10), "32").toBe("stop");
+    expect(f("Azithromycin", "200", "3", "OD", 10), "12, tonsillitis").toBe("quiet");
+    expect(f("Azithromycin", "200", "5", "OD", 10), "20, enteric fever").toBe("amber");
+    expect(f("Azithromycin", "200", "7.5", "stat", 10), "30 once, ear infection").toBe("amber");
+    expect(f("Azithromycin", "200", "12", "OD", 10), "48").toBe("stop");
+    expect(f("Metronidazole", "200", "4", "TDS", 10), "48, amoebiasis").toBe("quiet");
+    expect(f("Metronidazole", "200", "7", "TDS", 10), "84").toBe("stop");
+    expect(f("Cefpodoxime", "50", "5", "BD", 10), "10").toBe("quiet");
+    expect(f("Cefpodoxime", "100", "4", "BD", 10), "16").toBe("stop");
+    expect(f("Ibuprofen", "100", "5", "QID", 10), "40").toBe("quiet");
+    expect(f("Ibuprofen", "100", "8", "TDS", 10), "16 a dose").toBe("stop");
+  });
   test("near miss: an adult's order and a child's cream need no weight", () => {
     expect(stops(build({ words: "Dolo 650 TDS", p: { medicines: [med("Dolo 650 TDS", { name: "Dolo", strength: "650", timing: "TDS" })] } }))).toEqual([]);
     expect(stops(build({ words: "Candid B cream raat ko", patient: child(3, null), p: { medicines: [med("Candid B cream raat ko", { name: "Candid B", form: "cream", timing: "raat ko" })] } }))).toEqual([]);
@@ -669,6 +830,10 @@ describe("facts", () => {
     const pad = build({ words, p: { complaints: [fact("khansi hai do hafte se", "Cough, 2 weeks"), fact("Bukhar nahi hai", "Fever", { present: false }), fact("Ulti nahi", "Vomiting", { present: false })] } });
     expect(pad.complaints.map((c) => c.text)).toEqual(["No fever", "Cough, 2 weeks", "No vomiting"]);
     expect(pad.complaints.every((c) => c.state === "ok")).toBe(true);
+  });
+  test("a denied symptom always reads as a plain no", () => {
+    for (const t of ["Breathlessness", "Denies breathlessness", "Breathlessness absent", "No breathlessness", "Without breathlessness"])
+      expect(build({ words: "saans nahi phoolti", p: { complaints: [fact("saans nahi phoolti", t, { present: false })] } }).complaints[0].text, t).toBe("No breathlessness");
   });
   test("a flipped no turns amber", () => expect(build({ words: "Bukhar nahi hai", p: { complaints: [fact("Bukhar nahi hai", "Fever")] } }).complaints[0].state).toBe("check"));
   test("E26, F13, A2 a question with no answer is not a finding", () => {

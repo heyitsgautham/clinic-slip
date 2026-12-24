@@ -2,6 +2,7 @@
 
 import type { Evidence, Segment } from "./types";
 import { find, key, plain, sound, alike, tokens, type Token } from "./text";
+import { withoutForm } from "./medicines";
 import { NEGATION, STOP_WORDS } from "./parse";
 
 /** The other listeners' words for a segment, leaving out the one the pad reads. */
@@ -54,8 +55,10 @@ export function align(a: Token[], b: Token[]): number[] {
 
 /** The other listener's words for a stretch of ours, taking in anything they heard at its edges. */
 export function theirWords(ours: string, theirs: string, start: number, end: number): string {
-  const a = tokens(ours);
-  const b = tokens(theirs);
+  // Commas and full stops differ between listeners and mean nothing here.
+  const spoken = (text: string) => tokens(text).filter((t) => /[\p{L}\p{N}½¼¾%]/u.test(t.c));
+  const a = spoken(ours);
+  const b = spoken(theirs);
   if (!b.length) return "";
   const map = align(a, b);
   const inside = a.map((t, i) => (t.start < end && t.end > start ? i : -1)).filter((i) => i >= 0);
@@ -80,7 +83,8 @@ export function mentions(text: string, name: string): boolean {
   for (let i = 0; i < t.length; i++)
     for (let n = 1; n <= 3 && i + n <= t.length; n++) {
       const words = text.slice(t[i].start, t[i + n - 1].end);
-      if (key(words) === k || (sound(words) === want && want.length > 2) || (/[^\x00-\x7F]/.test(words) && alike(sound(words), want) >= 0.88)) return true;
+      const bare = n === 1 ? withoutForm(words) : words;
+      if (key(words) === k || key(bare) === k || (sound(words) === want && want.length > 2) || (/[^\x00-\x7F]/.test(words) && alike(sound(words), want) >= 0.88)) return true;
     }
   return false;
 }
@@ -89,8 +93,14 @@ const DOUBLE_NO = "(?:band|bandh|stop|बंद) (?:mat|na|nahi|मत|न|न�
 /** Heard "don't stop" or "band mat karna". */
 export const saysKeepGoing = (text: string) => !!find(plain(text), DOUBLE_NO);
 
-/** How many words say no or stop. */
-export const noCount = (text: string) => plain(text).trim().split(" ").filter((w) => find(` ${w} `, `${NEGATION}|${STOP_WORDS}`)).length;
+/** A lone "na" ends a question in Hindi. Only before a verb, as in "na lein", does it say no. */
+const FORBIDS = "le|lo|len|lein|lena|leni|de|do|den|dena|deni|kha|khaen|khaye|khana|kare|karen|karna|ho|ले|लो|लें|लेना|लेनी|दें|देना|खाएं|खाना|करें|करना|हो";
+/** How many words say no, and stop too unless told otherwise. */
+export const noCount = (text: string, stops = true) => {
+  const words = plain(text).trim().split(" ");
+  return words.filter((w, i) => (find(` ${w} `, "na|ना|न") ? !!find(` ${words[i + 1] ?? ""} `, FORBIDS) : !!find(` ${w} `, stops ? `${NEGATION}|${STOP_WORDS}` : NEGATION))).length;
+};
+export const saysStop = (text: string) => !!find(plain(text), STOP_WORDS);
 
 export function negationDiffers(seg: Segment, e: Evidence): string | null {
   const ours = noCount(seg.text.slice(e.start, e.end)) % 2;

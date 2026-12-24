@@ -2,8 +2,8 @@
 
 import type { Evidence, FactLine, FactSection, ProposedFact, Quote, Segment, TrayItem } from "./types";
 import { find, key, locate, plain } from "./text";
-import { NEGATION, parseSide } from "./parse";
-import { heardOnce, negationDiffers, saysKeepGoing } from "./compare";
+import { parseSide } from "./parse";
+import { heardOnce, negationDiffers, noCount, saysKeepGoing } from "./compare";
 
 export type Source = {
   segments: Segment[];
@@ -69,6 +69,14 @@ const NO_WORDS = new RegExp(`\\b(?:no|not|denies|denied|without|never|nil|absent
 const MAYBE = "could be|may be|maybe|might be|possible|possibly|probable|probably|suspected|suspect|rule out|r o|query|shayad|ho sakta|ho sakti|lagta hai|lag raha|lag rahi|शायद|हो सकता|लगता है|irukkalaam|irukkalam|இருக்கலாம்";
 const MAYBE_EN = /\b(?:possible|possibly|probable|probably|likely|suspected|suspect|rule out|r\/o|\?|may|might|could|query)/i;
 
+/** "Denies fever", "Fever absent" and "Fever" all print as "No fever". */
+function plainNo(text: string): string {
+  const said = text.replace(/\s*[:,-]?\s*\b(?:absent|not present|denied|negative|nil)\b\.?$/i, "").replace(/^(?:denies|denied|without|never had|no complaints? of|negative for|absence of|absent|nil)\s+(?:any\s+)?/i, "").trim();
+  if (!said) return text;
+  if (NO_WORDS.test(said)) return said[0].toUpperCase() + said.slice(1);
+  return `No ${/^[A-Z][a-z]/.test(said) ? said[0].toLowerCase() + said.slice(1) : said}`;
+}
+
 export type FactContext = {
   src: Source;
   tray: TrayItem[];
@@ -114,9 +122,9 @@ export function buildFacts(section: FactSection, facts: ProposedFact[], ctx: Fac
     let text = f.text.trim();
     let state: FactLine["state"] = "ok";
     const notes: string[] = [];
-    if (!f.present && !NO_WORDS.test(text)) text = `No ${text[0].toLowerCase()}${text.slice(1)}`;
+    if (!f.present) text = plainNo(text);
     const denied = !f.present;
-    const saysNo = !!find(s, NEGATION) && !saysKeepGoing(said);
+    const saysNo = noCount(said, false) > 0 && !saysKeepGoing(said);
     if (f.present && saysNo && !NO_WORDS.test(text) && (section === "complaints" || section === "allergies" || section === "history") && onlyNo(s, text)) {
       state = "check";
       notes.push('Heard "no" in these words');
@@ -141,7 +149,7 @@ export function buildFacts(section: FactSection, facts: ProposedFact[], ctx: Fac
       notes.push(`${hot[1]} °F?`);
     }
     if (f.saidBy === "relative") notes.push("said by a relative");
-    if (evidence.some((e) => !!negationDiffers(src.segments[src.at.get(e.segmentId)!], e)) && (section === "complaints" || section === "allergies" || section === "history")) {
+    if (evidence.some((e) => !!negationDiffers(src.segments[src.at.get(e.segmentId)!], e)) && (section === "complaints" || section === "allergies" || section === "history" || section === "findings")) {
       state = "check";
       notes.push('One listener heard "no", the other did not');
     }

@@ -25,6 +25,10 @@ What the licence file also says:
 So "in the list" means only that.
 It never means "verified safe".
 
+Because sharing is allowed within India, the full list is not a public file.
+`src/app/api/medicines/route.ts` sends it only to visitors in India, and no page bundle contains it.
+Everyone else uses the smaller common set, which holds about 900 rows taken from this list.
+
 ## Second layer
 
 `medicines/brands-1.txt` and `medicines/brands-2.txt` are typed by hand for gaps, name clashes and the brands a general physician uses most.
@@ -36,6 +40,9 @@ It never means "verified safe".
 | Makers' price lists of 22 September 2025: Alembic, Alkem, Glenmark, GSK, Indoco, Ipca, Pfizer | Which strengths a brand comes in |
 | Makers' price lists kept by Netmeds for the price regulator: Sun, Cipla, USV, Abbott, Macleods, Emcure, Zydus, Sanofi | Which strengths a brand comes in |
 | National Pharmaceutical Pricing Authority worksheets | Ingredients |
+| Labels from the makers: Pfizer India for Becosules, Becosules Z, Gelusil and Mucaine, and Torrent for Shelcal XT | Ingredients |
+| Price regulator worksheet naming "Human Mixtard 30/70 40 IU, Novo Nordisk India", and the EU product information for Mixtard 30 | Human Mixtard |
+| Glenmark's product table, read through a search extract because the site would not open | Ascoril LS ingredients. No strength confirmed |
 | National Human Rights Commission press release, 2024 | Linamac and Medzole name clashes |
 | The Lancet Regional Health Southeast Asia, 2024, marked not confirmed because the page would not open for us | Medzole as metronidazole, Medzol as pantoprazole |
 | Two pharmacy listings, marked not confirmed | Olmez and Biopride, which always ask |
@@ -46,7 +53,12 @@ We used no scraped pharmacy dataset.
 
 - National List of Essential Medicines 2022, Ministry of Health and Family Welfare, https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadConsumer/nlem2022.pdf
 - US medicine labels through openFDA, public domain, for limits, allergy groups and pregnancy warnings. `rules/limits.json` and `rules/facts.json` hold each label's id and words.
-- Indian Academy of Pediatrics, Fever: Friend or Foe, for children's paracetamol.
+- UK product information for mefenamic acid.
+- Indian Academy of Pediatrics, Fever: Friend or Foe, for children's paracetamol, and its Standard Treatment Guidelines 2022 for children's antibiotics.
+- National Centre for Disease Control, National Treatment Guidelines for Antimicrobial Use, 2016.
+- Indian Council of Medical Research, Treatment Guidelines for Antimicrobial Use, 2019.
+- American Academy of Family Physicians, Otitis Media, 2013, which gives the American Academy of Pediatrics dose. The academy's own page would not open for us.
+- International urticaria guideline, 2022, for antihistamines up to four times the usual dose.
 - Institute of Medicine, 2011, for the vitamin D upper limit.
 
 ## Rebuilding

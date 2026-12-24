@@ -1,11 +1,23 @@
 // Every limit and rule, each with the source it came from. data/clinical-review.md lists them for a clinician.
 
 import limitRows from "../../data/rules/limits.json";
+import highRows from "../../data/rules/highs.json";
 import factRows from "../../data/rules/facts.json";
 
-export type Limit = { ingredient: string; maxDay: number; stopDay: number; maxTimes: number; longTerm: boolean; source: string; quote: string };
-/** Usual adult maximum in mg a day, and the total that stops a print. */
-export const LIMITS = new Map((limitRows as Limit[]).filter((l) => l.source).map((l) => [l.ingredient, l]));
+export type Limit = { ingredient: string; maxDay: number; stopDay: number; maxTimes: number; longTerm: boolean; source: string; quote: string; highest?: { mg: number; source: string; quote: string } };
+type High = { ingredient: string; mg: number; source: string; quote: string };
+/** The highest dose an official source gives for any use, when it is above our stop line. */
+const HIGHS = new Map((highRows as High[]).map((h) => [h.ingredient, h]));
+/**
+ * Usual adult maximum in mg a day, and the total that stops a print.
+ * A stop never sits below a published standard dose, such as cefixime 1,200 mg for typhoid.
+ */
+export const LIMITS = new Map(
+  (limitRows as Limit[]).filter((l) => l.source).map((l) => {
+    const high = HIGHS.get(l.ingredient);
+    return [l.ingredient, high && high.mg > l.stopDay ? { ...l, stopDay: high.mg, highest: high } : l] as const;
+  }),
+);
 
 type Fact = { kind: string; name: string; source: string; quote: string };
 const FACTS = factRows as Fact[];
@@ -57,19 +69,26 @@ export const PREGNANCY: { members: string[]; source: string }[] = [
   { members: ["ATORVASTATIN", "ROSUVASTATIN", "SIMVASTATIN"], source: preg("ATORVASTATIN") },
 ];
 
-/** mg per kg. Amber above the maximum, stop above one and a half times it. */
-export const CHILD: { ingredient: string; dose?: number; day: number; source: string }[] = [
-  { ingredient: "PARACETAMOL", dose: 20, day: 60, source: source("child", "PARACETAMOL") },
-  { ingredient: "IBUPROFEN", dose: 10, day: 40, source: source("child", "IBUPROFEN") },
-  { ingredient: "AMOXICILLIN", day: 45, source: source("child", "AMOXICILLIN") },
-  { ingredient: "AZITHROMYCIN", day: 10, source: source("child", "AZITHROMYCIN") },
-  { ingredient: "CEFIXIME", day: 8, source: source("child", "CEFIXIME") },
-  { ingredient: "CEFPODOXIME", day: 10, source: source("child", "CEFPODOXIME") },
-  { ingredient: "CEFALEXIN", day: 100, source: source("child", "CEFALEXIN") },
-  { ingredient: "METRONIDAZOLE", day: 50, source: source("child", "METRONIDAZOLE") },
-  { ingredient: "TRIMETHOPRIM", day: 8, source: source("child", "COTRIMOXAZOLE") },
+const IAP = "Indian Academy of Pediatrics, Standard Treatment Guidelines 2022";
+const NCDC = "National Centre for Disease Control, National Treatment Guidelines for Antimicrobial Use 2016, paediatric dose table";
+const AOM = "American Academy of Family Physicians, Otitis Media, 2013, giving the American Academy of Pediatrics guideline: amoxicillin 80 to 90 mg/kg a day, https://www.aafp.org/pubs/afp/issues/2013/1001/p435.html";
+export type ChildLimit = { ingredient: string; dose?: number; day: number; stopDose?: number; stopDay: number; source: string };
+/**
+ * mg per kg. Amber sits above the usual range for common infections. A stop sits at one and a half times the
+ * highest dose any official source gives for any use, so a published standard dose can never fire it.
+ * Paracetamol is stricter, because the same source calls 150 mg/kg a day toxic.
+ */
+export const CHILD: ChildLimit[] = [
+  { ingredient: "PARACETAMOL", dose: 20, day: 60, stopDose: 30, stopDay: 90, source: source("child", "PARACETAMOL") },
+  { ingredient: "IBUPROFEN", dose: 10, day: 40, stopDose: 15, stopDay: 60, source: source("child", "IBUPROFEN") },
+  { ingredient: "AMOXICILLIN", day: 90, stopDay: 135, source: `${AOM}. ${NCDC}: 20 to 50 mg/kg a day, 90 for resistant ear infection` },
+  { ingredient: "AZITHROMYCIN", day: 12, stopDay: 45, source: `${IAP}: 12 mg/kg once a day for tonsillitis, 20 for enteric fever. US label: 30 mg/kg as a single dose for ear infection` },
+  { ingredient: "CEFIXIME", day: 10, stopDay: 30, source: `${IAP}: 8 mg/kg a day for dysentery, 20 for enteric fever. ${NCDC}: 8 to 10, and 20 for enteric fever` },
+  { ingredient: "CEFPODOXIME", day: 10, stopDay: 15, source: `${IAP}, Community-Acquired Pneumonia: 10 mg/kg a day. ICMR 2019: 5 mg/kg twice daily` },
+  { ingredient: "CEFALEXIN", day: 100, stopDay: 150, source: source("child", "CEFALEXIN") },
+  { ingredient: "METRONIDAZOLE", day: 50, stopDay: 75, source: `${NCDC}: 30 to 50 mg/kg a day. ${source("child", "METRONIDAZOLE")}` },
+  { ingredient: "TRIMETHOPRIM", day: 10, stopDay: 30, source: `${NCDC}: cotrimoxazole 5 to 10 mg/kg a day of trimethoprim, 20 for Pneumocystis` },
 ];
-export const CHILD_STOP = 1.5;
 /** Under this age a dose goes by weight. Between 12 and 17 the adult limits apply, with a note. */
 export const CHILD_AGE = 12;
 /** With no age recorded, a body weight under this means a child. */

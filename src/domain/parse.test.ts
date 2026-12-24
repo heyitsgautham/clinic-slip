@@ -11,7 +11,7 @@ describe("numbers", () => {
     ["six fifty", 650], ["chhe sau pachas", 650], ["छह सौ पचास", 650], ["six hundred and fifty", 650], ["six five zero", 650], ["six twenty five", 625], ["paanch sau", 500],
     ["dhai sau", 250], ["dedh sau", 150], ["saadhe saat", 7.5], ["sawa do", 2.25], ["paune teen", 2.75], ["dedh", 1.5], ["ढाई", 2.5], ["आधी", 0.5], ["½", 0.5], ["1/2", 0.5], ["one and a half", 1.5],
     ["point five", 0.5], ["zero point two five", 0.25], ["twelve point five", 12.5], ["0.5", 0.5], ["1,000", 1000], ["60 thousand", 60000], ["sixty thousand", 60000], ["60k", 60000],
-    ["ainooru", 500], ["arunoothi ambadhu", 650], ["arai", 0.5], ["onnarai", 1.5], ["மூன்று", 3], ["௫", 5], ["५", 5], ["twenty five", 25], ["pachees", 25], ["one twenty five", 125],
+    ["ainooru", 500], ["arunoothi ambadhu", 650], ["arai", 0.5], ["onnarai", 1.5], ["மூன்று", 3], ["௫", 5], ["५", 5], ["twenty five", 25], ["pachees", 25], ["two hundred twenty eight point five", 228.5], ["do sau atthais point paanch", 228.5], ["दो सौ अट्ठाईस पॉइंट पांच", 228.5], ["दो सौ अट्ठाईस दशमलव पांच", 228.5], ["one hundred fifty six point two five", 156.25], ["six twenty five point five", 625.5], ["twenty eight point five", 28.5], ["saadhe saat sau", 750], ["teen sau pachhattar", 375], ["फाइव हंड्रेड", 500], ["सिक्स फिफ्टी", 650], ["पांच सौ", 500], ["तीन सौ पचहत्तर", 375], ["छप्पन", 56], ["one twenty five", 125],
   ])("%s is %d", (said, n) => expect(tokens(said).map((t) => t.n)).toEqual([n]));
   test("'kar do' and 'do not' are not two", () => {
     expect(plain("band kar do")).not.toContain("2");
@@ -23,6 +23,12 @@ describe("numbers", () => {
     expect(tokens("twenty one days").flatMap((t) => t.n ?? [])).toEqual([21]);
     expect(tokens("six twenty five one tablet").flatMap((t) => t.n ?? [])).toEqual([625, 1]);
   });
+  test("a count before a length stays apart", () => {
+    expect(tokens("एक दस दिन").flatMap((t) => t.n ?? [])).toEqual([1, 10]);
+    expect(tokens("one fifteen days").flatMap((t) => t.n ?? [])).toEqual([1, 15]);
+    expect(tokens("one fifty mg").flatMap((t) => t.n ?? [])).toEqual([150]);
+  });
+  test("a clock stamp is not a number", () => expect(tokens("subah 00:04 ek").flatMap((t) => t.n ?? [])).toEqual([1]));
   test("neighbouring small numbers stay apart", () => expect(plain("ek teen baar")).toBe(" 1 3 baar "));
 });
 
@@ -39,15 +45,25 @@ describe("timing", () => {
     ["roz", x(1)], ["roz ek", x(1)], ["daily at night", d(0, 0, 0, 1)], ["OD subah", d(1, 0, 0, 0)], ["TDS SOS", { kind: "asNeeded", maxPerDay: 3 }], ["zarurat pade to", { kind: "asNeeded" }],
   ])("%s", (said, want) => expect(T(said)).toEqual(want));
 
-  test("twice a week never reads as twice a day", () => {
-    const r = parseTiming("hafte mein do baar");
-    expect(r.value).toBeNull();
-    expect(r.question).toContain("a week");
+  const sp = (times: number, days: number, per?: "week" | "month", on?: string[]) => ({ kind: "spaced", times, days, ...(per ? { per } : {}), ...(on ? { on } : {}) });
+  test.each<[string, object | null]>([
+    ["3 times a week", sp(3, 7, "week")], ["thrice weekly", sp(3, 7, "week")], ["twice a week", sp(2, 7, "week")], ["three days a week", sp(3, 7, "week")], ["hafte mein teen baar", sp(3, 7, "week")], ["hafte mein teen din", sp(3, 7, "week")], ["हफ्ते में तीन बार", sp(3, 7, "week")], ["hafte mein do baar", sp(2, 7, "week")], ["vaarathukku moonu murai", sp(3, 7, "week")], ["வாரத்துக்கு மூன்று முறை", sp(3, 7, "week")],
+    ["Monday Wednesday Friday", sp(3, 7, "week", ["Monday", "Wednesday", "Friday"])], ["har somvar aur guruvar", sp(2, 7, "week", ["Monday", "Thursday"])], ["3 times a week, Monday, Wednesday, Friday", sp(3, 7, "week", ["Monday", "Wednesday", "Friday"])],
+    ["once in 3 days", sp(1, 3)], ["every 3 days", sp(1, 3)], ["teen din mein ek baar", sp(1, 3)], ["har teen din", sp(1, 3)], ["har teesre din", sp(1, 3)], ["every third day", sp(1, 3)], ["तीन दिन में एक बार", sp(1, 3)], ["moonu naalaikku oru murai", sp(1, 3)], ["மூன்று நாளைக்கு ஒரு முறை", sp(1, 3)],
+    ["every 15 days", sp(1, 15)], ["pandrah din mein ek baar", sp(1, 15)], ["har 15 din", sp(1, 15)], ["पंद्रह दिन में एक बार", sp(1, 15)], ["pathinanju naalaikku oru thadavai", sp(1, 15)], ["do hafte mein ek baar", sp(1, 14, "week")], ["every two weeks", sp(1, 14, "week")], ["fortnightly", sp(1, 14, "week")], ["rendu vaarathukku oru murai", sp(1, 14, "week")],
+    ["once a month", sp(1, 30, "month")], ["monthly", sp(1, 30, "month")], ["mahine mein ek baar", sp(1, 30, "month")], ["har mahine", sp(1, 30, "month")], ["महीने में एक बार", sp(1, 30, "month")], ["maasathukku oru murai", sp(1, 30, "month")], ["மாதத்துக்கு ஒரு முறை", sp(1, 30, "month")], ["mahine mein do baar", sp(2, 30, "month")], ["every 3 months", sp(1, 90, "month")], ["teen mahine mein ek baar", sp(1, 90, "month")],
+    ["TDS do hafte", x(3)], ["do hafte", null], ["ek mahina", null], ["subah do mahine", d(1, 0, 0, 0)], ["3 a week", sp(3, 7, "week")], ["BD 5 days", x(2)], ["7 din mein ek baar", { kind: "weekly" }], ["do din mein ek baar", { kind: "alternate" }], ["har do din", { kind: "alternate" }], ["7 days a week", x(1)],
+    ["oru naalaikku moonu velai", x(3)], ["ek din mein ek baar", x(1)], ["din mein ek baar", x(1)], ["paanch din mein teen baar", null], ["once a month raat ko", sp(1, 30, "month")],
+  ])("slower than daily: %s", (said, want) => expect(T(said)).toEqual(want));
+  test("the rhythm is never read as a length of treatment", () => {
+    for (const s of ["3 times a week", "once a week", "once a month", "every 15 days", "har 15 din", "once in 3 days", "teen din mein ek baar", "mahine mein ek baar", "do hafte mein ek baar", "har teen din", "monthly", "twice weekly"]) expect(parseDuration(s).value, s).toBeNull();
+    expect(parseDuration("once a week for 8 weeks").value).toEqual({ days: 56 });
+    expect(parseDuration("hafte mein ek baar, do mahine").value).toEqual({ days: 60 });
+    expect(parseDuration("3 times a week for a month").value).toEqual({ days: 30 });
   });
   test.each<[string, object | null]>([
     ["1-0-1 x 5 days", d(1, 0, 0, 1)], ["1-0-1x5d", d(1, 0, 0, 1)], ["1-1-1-5 days", d(1, 1, 0, 1)], ["TDS x 5 days", x(3)],
-    ["do din mein ek baar", { kind: "alternate" }], ["teen din mein ek baar", null], ["once in 3 days", null], ["har teen din", null],
-    ["hafte mein teen din", null], ["Monday Wednesday Friday", null], ["mahine mein ek baar", null], ["4-6 hourly", null], ["har 4 se 6 ghante", null],
+    ["4-6 hourly", null], ["har 4 se 6 ghante", null],
     ["din mein teen se zyada nahi", { kind: "asNeeded", maxPerDay: 3 }], ["not more than 3 times a day", { kind: "asNeeded", maxPerDay: 3 }], ["saat din tak din mein 3 baar", x(3)], ["10 din tak subah shaam", d(1, 0, 1, 0)], ["morning 10 units night 8 units", d(10, 0, 0, 8)],
   ])("trap: %s", (said, want) => expect(T(said)).toEqual(want));
   test("a strength beside a time of day is not a count", () => {
@@ -56,7 +72,7 @@ describe("timing", () => {
     expect(T("subah 10 raat 8", { insulin: true })).toEqual(d(10, 0, 0, 8));
   });
   test("a pattern is not an amount", () => {
-    for (const s of ["0-0-1", "0-1-0", "4-6 hourly", "1-0-1"]) expect(parseQuantity(s, "tablet").value, s).toBeNull();
+    for (const s of ["0-0-1", "0-1-0", "4-6 hourly", "1-0-1", "650 tablet", "650"]) expect(parseQuantity(s, "tablet").value, s).toBeNull();
   });
   test("a week's worth of days is not a length", () => {
     expect(parseDuration("hafte mein teen din").value).toBeNull();
@@ -78,8 +94,9 @@ describe("timing", () => {
   });
   test("a duration is not a timing", () => expect(T("teen din")).toBeNull());
   test("choice words parse back", () => {
-    for (const t of [d(1, 0, 0, 1), x(3), { kind: "every", hours: 6 }, { kind: "weekly", day: "Sunday" }, { kind: "alternate" }, { kind: "once" }, { kind: "asNeeded", maxPerDay: 3 }] as const) expect(T(timingWords(t as never))).toEqual(t);
+    for (const t of [d(1, 0, 0, 1), x(3), { kind: "every", hours: 6 }, { kind: "weekly", day: "Sunday" }, { kind: "alternate" }, { kind: "once" }, { kind: "asNeeded", maxPerDay: 3 }, sp(3, 7, "week"), sp(2, 7, "week"), sp(3, 7, "week", ["Monday", "Wednesday", "Friday"]), sp(1, 3), sp(1, 15), sp(1, 14, "week"), sp(1, 30, "month"), sp(2, 30, "month"), sp(1, 90, "month")] as const) expect(T(timingWords(t as never))).toEqual(t);
     expect(timingText({ kind: "daily", morning: 0.5, noon: 0, evening: 0, night: 0 })).toBe("½-0-0");
+    expect([sp(3, 7, "week"), sp(2, 7, "week"), sp(1, 3), sp(1, 14, "week"), sp(1, 30, "month"), sp(1, 90, "month")].map((t) => timingText(t as never))).toEqual(["3 times a week", "Twice a week", "Every 3 days", "Every 2 weeks", "Once a month", "Every 3 months"]);
   });
 });
 

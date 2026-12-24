@@ -191,6 +191,15 @@ const COMMON_ROWS = (commonData as { rows: string }).rows.split("\n").map(readRo
 /** The set that ships with the app: brands a general physician uses most, plus clashes and gaps. */
 export const commonList: MedicineList = build(COMMON_ROWS);
 
+/** Consonants only, with the ones a listener swaps folded together. */
+const bones = (snd: string) => snd.replace(/[aeiou9]/g, "").replace(/d/g, "t").replace(/g/g, "k").replace(/[bfv]/g, "p").replace(/[zjC]/g, "s").replace(/n/g, "m").replace(/(.)\1+/g, "$1");
+let boneSet: Set<string> | null = null;
+/** A fast no: false when nothing in the common set has these consonants, so most words skip the slow search. */
+export function couldBeMedicine(words: string): boolean {
+  boneSet ??= new Set([...COMMON_ROWS.map((p) => p.name), ...NLEM_NAMES, ...Object.keys(ALIASES)].map((n) => bones(sound(n))).filter((b) => b.length > 1));
+  return boneSet.has(bones(sound(spellOut(words))));
+}
+
 export type NationalFile = { release: string; ingredients: string[]; makers: string[]; rows: string };
 /** The common set with every row of the national list behind it. */
 export function withNational(file: NationalFile): MedicineList {
@@ -327,12 +336,31 @@ function spellOut(name: string): string {
   return [first, ...rest.map((w) => SPELLED[w] ?? w)].join(" ");
 }
 
+/**
+ * True when another listener's spelling is this same medicine, such as "Dollo" or "Pantap".
+ * False when it is just as close to a different one, so "Omes" is Omez but "Olmez" is not.
+ */
+export function sameByEar(words: string, name: string, ingredients: string[], list: MedicineList): boolean {
+  const said = withoutForm(isIndic(words) ? spellOut(cleanName(words, list)) : cleanName(words, list));
+  const known = isIndic(said) ? [] : list.exact(said);
+  // The generic name counts as the same medicine as its brand. Another brand does not.
+  if (known.length) return known.some((p) => sameSet(p.ingredients, ingredients) && (key(p.name) === key(name) || p.status === "g"));
+  const mine = alike(sound(said), sound(name));
+  if (mine < 0.8) return false;
+  // Rare brands count only when they are spelled out exactly, which the line above already caught.
+  return !list.near(said).some((n) => n.product.common && key(n.product.name) !== key(name) && !sameSet(n.product.ingredients, ingredients) && n.score > mine - 0.06);
+}
+
 /** Everyday words that also sound like a brand. They always ask. */
 const EVERYDAY = "tell|me|time|times|the|and|for|doctor|pain|fever|cold|cough|one|two|day|days|night|food|tablet|please|okay|ok|all|also|with|will|can|you|pan|happy|alex|remo|act|sun|met|same|then|take|give|see|come|call|sugar|water|milk|main|hai|haan|nahi|aur|lena|dena|kal|aaj|raat|subah|shaam|din|baar|goli|dawa|dawai|theek|accha|bas|pet|sar|dard";
 
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s+(-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
 const generics = (p: string[]) => p.join(" + ");
 export const nameChoice = (p: Product): Choice => ({ label: p.name, detail: generics(p.ingredients), value: `${p.name} (${generics(p.ingredients)})` });
+
+/** "Tabdolo" and "Tag Dolo" are "Tab Dolo" run together or misheard. */
+const GLUED = /^(?:tab|tabs|tag|tap|tablet|cap|caps|cab|capsule|syp|syr|syrup|sirap|inj|injection)[\s.-]*(?=[a-z]{3})/i;
+export const withoutForm = (name: string) => name.trim().replace(GLUED, "");
 
 /** Takes the form and the strength off the words around a name. Digits that belong to the name stay. */
 export function cleanName(heard: string, list: MedicineList): string {
@@ -345,6 +373,8 @@ export function cleanName(heard: string, list: MedicineList): string {
   if (!keep.length) return whole;
   const cleaned = whole.slice(keep[0].start, keep[keep.length - 1].end);
   if (list.exact(cleaned).length) return cleaned;
+  const bare = withoutForm(cleaned);
+  if (bare !== cleaned && list.exact(bare).length) return bare;
   // "Dolo 650 tablet" and "Telma 40 H": drop numbers in the middle too.
   const words = keep.filter((x) => x.n === undefined).map((x) => whole.slice(x.start, x.end)).join(" ");
   return list.exact(words).length ? words : cleaned;
@@ -455,7 +485,7 @@ function settle(all: Product[], name: string, opts: MatchOptions, strengthOk: (p
     if (other && !sameSet(other.ingredients, first.ingredients))
       return { ...match, status: "ask", why: "family", question: `${first.name} or ${other.name}, as last time?`, choices: [nameChoice(first), nameChoice(other)] };
   }
-  if (products.every((p) => p.status === "u")) return { ...match, status: "ask", why: "unconfirmed", question: `Is ${first.name} ${titleCase(generics(first.ingredients))}?`, choices: [{ label: "Yes", detail: generics(first.ingredients), value: nameChoice(first).value }, { label: "No, keep as heard", value: `"${name}"` }] };
+  if ((opts.form ? products.filter((p) => sameForm(p.form, opts.form!)) : products).every((p) => p.status === "u")) return { ...match, status: "ask", why: "unconfirmed", question: `Is ${first.name} ${titleCase(generics(first.ingredients))}?`, choices: [{ label: "Yes", detail: generics(first.ingredients), value: nameChoice(first).value }, { label: "No, keep as heard", value: `"${name}"` }] };
   return match;
 }
 

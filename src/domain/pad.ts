@@ -5,9 +5,9 @@ import type {
 } from "./types";
 import { applyRules, COUNTED, isOrder, type AllergyFact, type Person, type Working } from "./rules";
 import { buildFacts, flagSides, instructionSpans, makeSource, type FactMeta, type Source } from "./facts";
-import { asHeard, commonList, fits, matchMedicine, nameChoice, sameForm, sameSet, splitRunTogether, strengthChoices, strengthText, type MatchOptions, type Match, type MedicineList, type Strength } from "./medicines";
+import { asHeard, commonList, fits, matchMedicine, nameChoice, sameByEar, sameForm, sameSet, splitRunTogether, strengthChoices, strengthText, type MatchOptions, type Match, type MedicineList, type Strength } from "./medicines";
 import { findOrphans, mentionsIn } from "./orphans";
-import { heardOnce, mentions, noCount, otherListeners, saysKeepGoing, theirWords } from "./compare";
+import { heardOnce, mentions, noCount, saysStop, otherListeners, saysKeepGoing, theirWords } from "./compare";
 import {
   amountText, durationText, foodText, FORM_WORDS, formText, NEGATION, numbersIn, parseDuration, parseFood, parseForm, parseQuantity, parseReview, parseRoute, parseSide, parseStrength, parseTiming, perDay, strengthUnit, timingText, timingWords, unitForForm, type Food, type SaidStrength,
 } from "./parse";
@@ -23,6 +23,8 @@ type Built = Working & {
   /** Where the timing words were, without the name, for comparing listeners. */
   body: Evidence[];
   from?: "previous";
+  /** A stop or a change heard by ear, until the doctor says yes. */
+  confirmed?: boolean;
   /** Fields taken from the last slip, not said today. */
   carried: Set<string>;
 };
@@ -99,6 +101,7 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
   const removed = new Set<string>();
   for (const e of edits) review = applyEdit(e, { built, facts, meta, tray, removed, opts, list, today, review });
   built = built.filter((b) => !removed.has(b.line.id));
+  for (const b of built) confirmByEar(b, src);
   for (const s of sections) facts[s] = facts[s].filter((f) => !removed.has(f.id));
   flagSides([...facts.complaints, ...facts.history, ...facts.findings, ...facts.tests, ...facts.advice, ...facts.diagnosis]);
 
@@ -197,6 +200,14 @@ function findName(name: string, spans: Evidence[], src: Source, list: MedicineLi
     const shorter = { ...at, end: at.start + inside[inside.length - 2].end };
     if (list.exact(src.slice(shorter)).length) return shorter;
   }
+  // "Human Mixtard 30/70" is one name, though most of it is a number.
+  const around = src.segments[src.at.get(at.segmentId)!].text;
+  const ahead = tokens(around.slice(at.end)).slice(0, 3);
+  for (let n = ahead.length; n > 0; n--) {
+    if (ahead[0].n === undefined || ahead[0].start > 1) break;
+    const longer = { ...at, end: at.end + ahead[n - 1].end };
+    if (/\d$/.test(src.slice(longer)) && list.exact(src.slice(longer)).some((p) => /\d/.test(p.name))) return longer;
+  }
   // "Telma" followed by "H" is another medicine, and "Nucoril OD" is a name.
   const text = src.segments[src.at.get(at.segmentId)!].text;
   const after = tokens(text.slice(at.end))[0];
@@ -211,6 +222,8 @@ function findName(name: string, spans: Evidence[], src: Source, list: MedicineLi
 
 const DOUBT = "(?:mat|nahi|na|मत|नहीं) (?:lo|lena|leni|dena|deni|do|khana|chahiye|लो|लेना|देना|चाहिए)|(?:rehne|rahne|hata|chhod|cancel) (?:do|de|kar)|रहने दो|हटा दो|(?:don't|dont|do not|not|no need to) (?:take|give|start|want|need)|zaroorat nahi|jarurat nahi|vendam|வேண்டாம்|bilkul nahi|not required|not needed";
 
+const NOT_DAILY = / (?:roz|roj|rozana|daily|every day|रोज|रोजाना|thinamum|dhinamum|தினமும்) (?:nahi|nahin|mat|na|not|नहीं|मत|vendam|வேண்டாம்)(?: (?:lo|lena|leni|dena|lena hai|लो|लेना|लेनी))? /gu;
+
 function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, opts: MatchOptions, list: MedicineList): Built | null {
   const status = STATUS[p.action];
   const cancel = p.cancelledBy ? src.cite([p.cancelledBy]) : [];
@@ -223,7 +236,7 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
 
   // Strength words, checked against the number that follows the name.
   const strengthAt = pickStrength(p.strength, rest, src, nameAt, list);
-  const said = strengthAt ? parseStrength(src.slice(strengthAt)) : null;
+  const said = strengthAt ? parseStrength(joinDigits(src.slice(strengthAt))) : null;
   const formAt = ground(p.form, rest, src);
   let form = formAt ? parseForm(src.slice(formAt)) : (parseForm(heardName) ?? (p.form ? null : parseForm(restText)));
   const match = nameAt ? matchMedicine(heardName, { ...opts, strength: said, form }) : ({ status: "unknown", name: "", ingredients: [], products: [] } as Match);
@@ -253,7 +266,10 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
   const products = pool.length ? pool : match.products;
   if (said) {
     const heard = src.slice(strengthAt!).trim();
-    const yes = distinct(products.filter((x) => form === "injection" || x.form !== "injection" || products.every((y) => y.form === "injection")).flatMap((x) => x.strengths.filter((s) => fits(s, said!) === "yes")));
+    const every = distinct(products.filter((x) => form === "injection" || x.form !== "injection" || products.every((y) => y.form === "injection")).flatMap((x) => x.strengths.filter((s) => fits(s, said!) === "yes")));
+    // "Glycomet GP 2" is the pack marked 2, though another pack also holds 2 mg.
+    const marked = said.amounts.length === 1 ? every.filter((s) => s.label && Number(s.label) === said.amounts[0]) : [];
+    const yes = marked.length ? marked : every;
     if (yes.length === 1) {
       strength = asHeard(yes[0], said);
       line.strength = { value: strengthText(strength), text: strengthText(strength), state: "ok", evidence: ev };
@@ -310,7 +326,9 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
   const amountWords = amountAt ? src.slice(amountAt) : "";
   const quantity = amountAt ? parseQuantity(amountWords, form) : parseQuantity("");
   const timingAt = ground(p.timing, rest, src);
-  const timingSlice = timingAt ? src.slice(timingAt) : "";
+  const timingWhole = timingAt ? src.slice(timingAt) : "";
+  const strengthInside = !!timingAt && !!strengthAt && strengthAt.segmentId === timingAt.segmentId && strengthAt.start >= timingAt.start && strengthAt.end <= timingAt.end;
+  const timingSlice = strengthInside ? withoutStrength(timingWhole, said) : timingWhole;
   const amountNumber = quantity.value && COUNTED.has(quantity.value.unit) ? quantity.value.value : null;
   const t = parseTiming(timingSlice, { eye, amount: amountNumber, insulin: isInsulin });
   const odInName = !!nameAt && /\bod$/i.test(heardName.trim()) && !!p.timing && /\bod\b/i.test(p.timing) && !timingAt;
@@ -322,7 +340,7 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
   else if (timingSlice) line.timing = ask({ ...blank<Timing>(), evidence: [timingAt!] }, `Heard "${timingSlice}". How often?`);
   else if (order) {
     // The model left it out, but the words are there.
-    const missed = parseTiming(restText, { eye, insulin: isInsulin });
+    const missed = parseTiming(withoutStrength(restText, said), { eye, insulin: isInsulin });
     if (missed.value) line.timing = ask({ value: missed.value, text: timingText(missed.value), state: "check", evidence: rest }, `${timingText(missed.value)}?`, [{ label: timingText(missed.value), value: timingWords(missed.value) }]);
     else if (missed.question && !p.condition) line.timing = ask({ ...blank<Timing>(), evidence: rest }, missed.question, missed.choices);
     else if (odInName) line.timing = { ...blank<Timing>(), question: `"OD" is part of the name. How often?` };
@@ -405,7 +423,9 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
     const was = at ? parseStrength(src.slice(at)) : null;
     if (was) line.previously = strengthText(distinct(products.flatMap((x) => x.strengths.filter((s) => fits(s, was) === "yes")))[0] ?? asSaid(was));
   }
-  if (order && find(plain(whole), DOUBT) && !saysKeepGoing(whole)) {
+  // "Roz nahi lena hai" says how often, not whether.
+  const refusal = plain(whole).replace(NOT_DAILY, " ");
+  if (order && find(refusal, DOUBT) && !saysKeepGoing(whole)) {
     line.marks.push({ code: "unclear", level: "amber", message: 'Heard "no" or "leave it" here. Is this an order?', lineIds: [], evidence });
     if (line.name.state === "ok") line.name = ask(line.name, "Is this an order?");
   }
@@ -447,11 +467,15 @@ function pickStrength(words: string | null, rest: Evidence[], src: Source, nameA
     }
     // The model gave no strength, or one nobody said, and a number comes straight after the name.
     const near = right[0];
+    const pair = near && /^\d \d\d(?:\.\d+)?(?!\d)/.exec(text.slice(near.start));
+    if (pair && known.some((s) => fits(s, { amounts: [Number(joinDigits(pair[0]))], unit: "", per: null }) === "yes")) return { segmentId: span.segmentId, start: span.start + near.start, end: span.start + near.start + pair[0].length };
     if (near && (near.n >= 5 || near.kind === "strength" || known.some((s) => fits(s, { amounts: [near.n], unit: "", per: null }) === "yes")) && !/^\s*[-–+x]/.test(text.slice(endOfNumber(text, near.start))) && near.kind !== "times") return { segmentId: span.segmentId, start: span.start + near.start, end: span.start + (near.kind === "strength" ? near.end : endOfNumber(text, near.start)) };
     if (near && near.kind === "times") return { segmentId: span.segmentId, start: span.start + near.start, end: span.start + endOfNumber(text, near.start) };
   }
   return null;
 }
+/** One listener writes "6 50" for 650 and "6 20 5" for 625. */
+const joinDigits = (s: string) => s.replace(/(?<![\d.])([1-9]) ([2-9])0 ([1-9])(?=\s*(?:mg|mcg|tab|$))/gi, "$1$2$3").replace(/(?<![\d.])([1-9]) (\d\d(?:\.\d+)?)(?!\d)/g, "$1$2");
 const endOfNumber = (text: string, start: number) => tokens(text).find((t) => t.start === start)?.end ?? start;
 
 // ---------- Putting lines together ----------
@@ -605,9 +629,10 @@ function compareListeners(built: Built[], src: Source, opts: MatchOptions) {
       // The name.
       if (line.name.text && !mentions(other.text, line.name.text) && !mentions(other.text, src.slice(nameAt))) {
         const theirs = theirWords(seg!.text, other.text, nameAt.start, nameAt.end).trim();
-        const clean = tokens(theirs).filter((t) => t.n === undefined).length ? theirs : "";
+        const clean = tokens(theirs).some((t) => t.n === undefined && /\p{L}/u.test(t.c)) ? theirs.replace(/^[^\p{L}]+|[^\p{L}\p{M}\p{N}]+$/gu, "") : "";
         const m = clean ? matchMedicine(clean, { ...opts, strength: b.said }) : null;
-        const same = m?.status === "ok" && m.ingredients.length > 0 && sameSet(m.ingredients, b.match.ingredients) && key(m.name) === key(line.name.value ?? "");
+        const unknown = !b.match.ingredients.length && !!clean && alike(sound(clean), sound(line.name.text)) >= 0.9;
+        const same = unknown || (!!clean && b.match.ingredients.length > 0 && sameByEar(clean, line.name.value ?? line.name.text, b.match.ingredients, opts.list ?? commonList)) || m?.status === "ok" && m.ingredients.length > 0 && sameSet(m.ingredients, b.match.ingredients) && key(m.name) === key(line.name.value ?? "");
         if (!same) {
           const theirName = m?.ingredients.length ? m.name : clean;
           notes.push(clean ? `name (${line.name.text} or ${theirName})` : "name");
@@ -629,10 +654,17 @@ function compareListeners(built: Built[], src: Source, opts: MatchOptions) {
       // A field carried over from the last slip was not said today, so there is nothing to compare.
       const saidNow = (f: (typeof FIELDS)[number]) => !b.carried.has(f) && line[f].evidence.some((e) => e.segmentId === seg!.id);
       const strengthAt = line.strength.evidence.find((e) => e.segmentId === seg!.id);
+      const apart = numbersIn(joinDigits(theirs));
+      // "Dolo 653 times a day" agrees with "650 three times a day": both hold a 650 and a 3.
+      const each = line.timing.value?.kind === "times" ? line.timing.value.perDay : 0;
+      const runs = b.said && each ? apart.find((n) => n.kind === "times" && [b.said!.amounts[0] + each, b.said!.amounts[0] * 10 + each].includes(n.n)) : undefined;
       if (b.said && strengthAt) {
+        const want = b.said.amounts[0];
+        // "6 50" is 650, and "60 के" is 60K.
+        const spelledApart = apart.some((n) => n.n === want) || nums.some((n) => n.n * 1000 === want) || !!runs;
         const candidates = nums.filter((n) => n.kind === "strength" || n.kind === "bare" || (n.kind === "times" && n.n > 8) || n.n === b.said!.amounts[0]);
         const unitClash = b.said.unit !== "" && candidates.some((n) => n.kind === "strength" && n.n === b.said!.amounts[0] && strengthUnit(n.unit)?.unit !== b.said!.unit);
-        if (!candidates.some((n) => n.n === b.said!.amounts[0]) || unitClash) {
+        if ((!candidates.some((n) => n.n === want) && !spelledApart) || unitClash) {
           const n = unitClash ? candidates.find((x) => x.kind === "strength")! : (candidates.find((x) => x.n >= 5 || x.kind === "strength") ?? candidates[0]);
           const heard = src.slice(strengthAt).trim();
           const alt = n ? theirs.slice(n.start, n.kind === "strength" ? n.end : endOfNumber(theirs, n.start)) : "";
@@ -649,9 +681,12 @@ function compareListeners(built: Built[], src: Source, opts: MatchOptions) {
         }
       }
       const eye = line.form.value === "eye";
-      const nameThere = tokens(theirs).length && line.name.text ? withoutName(theirs, line.name.text, src.slice(nameAt)) : theirs;
+      const nameThere = withoutStrength(line.name.text ? withoutName(theirs, line.name.text, src.slice(nameAt)) : theirs, b.said);
+      const theySaid = (n: number) => nums.some((x) => x.n === n);
       const t2 = parseTiming(nameThere, { eye, insulin: b.match.ingredients.some((i) => i.includes("INSULIN")), amount: line.amount.value && COUNTED.has(line.amount.value.unit) ? line.amount.value.value : null });
-      if (line.timing.value ? saidNow("timing") && !sameRate(line.timing.value, t2.value ?? null, true) && !(line.condition.text && !t2.value) && !(line.timing.value.kind === "asNeeded" && t2.value?.kind === "times") : !!t2.value) {
+      // The number of doses counts as agreed when only the word beside it came out wrong, as in "teen baad".
+      const count = line.timing.value?.kind === "times" ? line.timing.value.perDay : line.timing.value?.kind === "every" ? line.timing.value.hours : 0;
+      if (line.timing.value ? saidNow("timing") && !(!t2.value && !t2.question && count > 1 && theySaid(count)) && !runs && !(line.timing.value.kind === "asNeeded" && !t2.value) && !(sameRate(line.timing.value, t2.value ?? null) && theySaid(most(line.timing.value))) && !sameRate(line.timing.value, t2.value ?? null, true) && !(line.condition.text && !t2.value) && !(line.timing.value.kind === "asNeeded" && t2.value?.kind === "times") : !!t2.value) {
         const at = line.timing.evidence[0] ?? nameAt;
         const mine = line.timing.value;
         if (mine || t2.value) {
@@ -663,14 +698,16 @@ function compareListeners(built: Built[], src: Source, opts: MatchOptions) {
       }
       const food = line.food.value;
       const theirFood = parseFood(theirs).value;
-      if (food && saidNow("food") && theirFood !== food && !(["before", "empty"].includes(food) && theirFood !== null && ["before", "empty"].includes(theirFood))) {
-        notes.push(theirFood ? `food (${foodText(food).toLowerCase()} or ${foodText(theirFood).toLowerCase()})` : "food");
+      // Only a contradiction. A missing "khane ke baad" is common in noise and would ask too often.
+      if (food && theirFood && saidNow("food") && theirFood !== food && !(["before", "empty"].includes(food) && ["before", "empty"].includes(theirFood))) {
+        notes.push(`food (${foodText(food).toLowerCase()} or ${foodText(theirFood).toLowerCase()})`);
         evidence.push(line.food.evidence[0] ?? nameAt);
-        line.food = ask(line.food, theirFood ? `${foodText(food)} or ${foodText(theirFood).toLowerCase()}?` : `Only one listener heard "${foodText(food).toLowerCase()}". Right?`, [food, ...(theirFood ? [theirFood] : [])].map((f) => ({ label: foodText(f), value: foodText(f).toLowerCase() })));
+        line.food = ask(line.food, `${foodText(food)} or ${foodText(theirFood).toLowerCase()}?`, [food, theirFood].map((f) => ({ label: foodText(f), value: foodText(f).toLowerCase() })));
       }
       const d2 = parseDuration(theirs).value;
       const d1 = line.duration.value;
-      if (d1 && saidNow("duration") && durationText(d1) !== (d2 ? durationText(d2) : "")) {
+      const lengthNumbers = d1 ? line.duration.evidence.flatMap((e) => numbersIn(src.slice(e)).map((n) => n.n)) : [];
+      if (d1 && saidNow("duration") && !(!d2 && lengthNumbers.some(theySaid)) && durationText(d1) !== (d2 ? durationText(d2) : "")) {
         notes.push(d2 ? `length (${durationText(d1)} or ${durationText(d2)})` : "length");
         evidence.push(line.duration.evidence[0]);
         line.duration = ask(line.duration, d2 ? `${durationText(d1)} or ${durationText(d2)}?` : `Only one listener heard ${durationText(d1)}. Right?`, [d1, ...(d2 ? [d2] : [])].map((d) => ({ label: durationText(d), value: durationText(d) })));
@@ -683,7 +720,7 @@ function compareListeners(built: Built[], src: Source, opts: MatchOptions) {
         evidence.push(amountAt);
         line.amount = ask(line.amount, a2 ? `${amountText(a1)} or ${amountText(a2)}?` : `Only one listener heard ${amountText(a1)}. Right?`, [a1, ...(a2 ? [a2] : [])].map((a) => ({ label: amountText(a), value: amountText(a) })));
       }
-      if (noCount(seg!.text.slice(start, end)) % 2 !== noCount(theirs) % 2) {
+      if (noCount(seg!.text.slice(start, end), false) % 2 !== noCount(theirs, false) % 2 || (saysStop(theirs) && !saysStop(seg!.text.slice(start, end)))) {
         notes.push('"no" or "stop"');
         evidence.push({ segmentId: seg!.id, start, end });
         if (line.name.state === "ok") line.name = ask(line.name, 'One listener heard "no" here. Is this an order?');
@@ -691,6 +728,19 @@ function compareListeners(built: Built[], src: Source, opts: MatchOptions) {
     }
     if (notes.length && isOrder(line)) line.marks.push({ code: "listeners-differ", level: "amber", message: `Listeners differ on ${[...new Set(notes)][0]}${new Set(notes).size > 1 ? ", and more" : ""}.`, lineIds: [], evidence });
   }
+}
+const most = (t: Timing) => (t.kind === "daily" ? Math.max(t.morning, t.noon, t.evening, t.night) : NaN);
+/** Takes the strength off the front, so "40 दिन में तीन बार" is read as three times a day. */
+function withoutStrength(text: string, said: SaidStrength | null): string {
+  const t = tokens(text);
+  let cut = 0;
+  for (let i = 0; i < t.length; i++) {
+    const x = t[i];
+    const strengthLike = x.n !== undefined && (x.n >= 5 || said?.amounts.includes(x.n) || !!strengthUnit(t[i + 1]?.c ?? "") || (t[i + 1]?.n ?? 0) >= 10);
+    if (strengthLike || (cut > 0 && (strengthUnit(x.c) || /^[/-]$/.test(x.c) || x.c === "by")) || (cut === 0 && !!find(` ${x.c} `, FORM_WORDS))) cut = x.end;
+    else if (/[\p{L}\p{N}]/u.test(x.c)) break;
+  }
+  return text.slice(cut);
 }
 function withoutName(text: string, ...names: string[]): string {
   const t = tokens(text);
@@ -701,6 +751,37 @@ function withoutName(text: string, ...names: string[]): string {
         if (key(words) === key(name) || alike(sound(words), sound(name)) >= 0.9) return `${text.slice(0, t[i].start)} ${text.slice(t[i + n - 1].end)}`;
       }
   return text;
+}
+
+// ---------- A stop or a change heard by ear ----------
+
+const YES = "yes: that is right";
+const NO = "no: not that";
+/**
+ * "दवा बंद मत करना" can lose its "मत" for both listeners at once, so agreement proves nothing.
+ * One short question for a stop, or a change to something the patient takes. Typed words need none.
+ */
+function confirmByEar(b: Built, src: Source) {
+  const { line } = b;
+  if (b.confirmed || (line.status !== "stopped" && line.status !== "changed") || line.name.state === "check") return;
+  const heard = line.evidence.some((e) => ["mic", "upload"].includes(src.segments[src.at.get(e.segmentId)!].source));
+  if (!heard || !line.name.text) return;
+  const to = line.status === "changed" && line.previously && line.strength.text ? ` to ${line.strength.text}` : "";
+  line.name = ask(line.name, `${line.status === "stopped" ? "Stop" : "Change"} ${line.name.text}${to}?`, [{ label: "Yes", value: YES }, { label: "No", value: NO }]);
+}
+
+/** Yes keeps the order. No takes it back and leaves the medicine as something the patient takes. */
+function answerByEar(b: Built, yes: boolean) {
+  const { line } = b;
+  b.confirmed = true;
+  line.name = { value: line.name.value, text: line.name.text, state: "doctor", evidence: line.name.evidence };
+  if (yes) return;
+  if (line.status === "changed" && line.previously) {
+    line.strength = { value: line.previously, text: line.previously, state: "doctor", evidence: [] };
+    b.strength = readTyped(line.previously, b.match);
+    line.status = "continue";
+  } else line.status = line.status === "changed" ? "continue" : "taking";
+  line.previously = undefined;
 }
 
 // ---------- Said twice ----------
@@ -826,6 +907,10 @@ function editField(b: Built, field: keyof MedicineLine, text: string, c: EditCon
   const eye = line.form.value === "eye";
   switch (field) {
     case "name": {
+      if (text === YES || text === NO) {
+        answerByEar(b, text === YES);
+        break;
+      }
       const kept = /^"(.*)"$/.exec(text)?.[1];
       const m = matchMedicine(kept ?? text, { list: c.list });
       const ok = !kept && m.ingredients.length > 0;
@@ -924,7 +1009,7 @@ function typedMedicine(id: string, text: string, c: EditContext): Built {
   const p: ProposedMedicine = { quotes: [{ segmentId: "typed", quote: text }], action: "start", name, strength: null, form: null, amount: null, timing: null, food: null, duration: null, condition: null, route: null, side: null, previously: null };
   const whole: Evidence = { segmentId: "typed", start: 0, end: text.length };
   const b = buildMedicine(p, [whole], src, { ...c.opts, previous: undefined }, c.list)!;
-  const after = text.slice((known?.end ?? name.length) || 0);
+  const after = withoutStrength(text.slice((known?.end ?? name.length) || 0), b.said);
   const amount = parseQuantity(after.replace(/\b\d+(\.\d+)?\s*(mg|mcg|gm?)\b/gi, " "));
   const timing = parseTiming(after, { eye: b.form === "eye", amount: amount.value && COUNTED.has(amount.value.unit) ? amount.value.value : null }).value;
   const food = parseFood(after).value;

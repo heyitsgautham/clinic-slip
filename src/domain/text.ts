@@ -52,6 +52,69 @@ const NUMBER_WORDS: Record<string, string> = {
   "75": "pachhattar pachattar पचहत्तर",
   "80": "eighty assi अस्सी enbadhu எண்பது",
   "90": "ninety nabbe नब्बे",
+  "26": "छब्बीस chhabbis",
+  "27": "सत्ताईस sattais",
+  "29": "उनतीस",
+  "31": "इकतीस",
+  "32": "बत्तीस battis",
+  "33": "तैंतीस",
+  "34": "चौंतीस",
+  "36": "छत्तीस chhattis",
+  "37": "सैंतीस",
+  "38": "अड़तीस",
+  "39": "उनतालीस",
+  "41": "इकतालीस",
+  "42": "बयालीस bayalis",
+  "43": "तैंतालीस",
+  "44": "चौवालीस चवालीस",
+  "46": "छियालीस",
+  "47": "सैंतालीस",
+  "48": "अड़तालीस adtalis",
+  "49": "उनचास",
+  "51": "इक्यावन",
+  "52": "बावन",
+  "53": "तिरपन",
+  "54": "चौवन",
+  "55": "पचपन pachpan",
+  "56": "छप्पन chhappan",
+  "57": "सत्तावन",
+  "58": "अट्ठावन अठावन",
+  "59": "उनसठ",
+  "61": "इकसठ",
+  "62": "बासठ",
+  "63": "तिरसठ",
+  "64": "चौंसठ",
+  "65": "पैंसठ painsath",
+  "66": "छियासठ",
+  "67": "सड़सठ",
+  "68": "अड़सठ adsath",
+  "69": "उनहत्तर",
+  "71": "इकहत्तर",
+  "72": "बहत्तर bahattar",
+  "73": "तिहत्तर",
+  "74": "चौहत्तर",
+  "76": "छिहत्तर",
+  "77": "सतहत्तर",
+  "78": "अठहत्तर",
+  "79": "उन्यासी",
+  "81": "इक्यासी",
+  "82": "बयासी",
+  "83": "तिरासी",
+  "84": "चौरासी",
+  "85": "पचासी pachasi",
+  "86": "छियासी",
+  "87": "सत्तासी",
+  "88": "अट्ठासी",
+  "89": "नवासी",
+  "91": "इक्यानवे",
+  "92": "बानवे",
+  "93": "तिरानवे",
+  "94": "चौरानवे",
+  "95": "पचानवे",
+  "96": "छियानवे",
+  "97": "सत्तानवे",
+  "98": "अट्ठानवे",
+  "99": "निन्यानवे",
   "0.5": "half aadha aadhi aadhe adha adhi आधा आधी आधे arai அரை",
   "1.5": "dedh derh डेढ onnarai ondrarai ஒன்றரை",
   "2.5": "dhai dhaai adhai ढाई अढाई rendarai இரண்டரை",
@@ -59,6 +122,18 @@ const NUMBER_WORDS: Record<string, string> = {
 };
 const WORD_VALUE = new Map<string, number>();
 for (const [n, words] of Object.entries(NUMBER_WORDS)) for (const w of list(words)) WORD_VALUE.set(fold(w), Number(n));
+
+/**
+ * English words the listeners write in Hindi script, read as the English word.
+ * "सेवन" is left out because it also means "intake", and "एट" because it also means "at".
+ */
+const ENGLISH_IN_HINDI: Record<string, string> = {
+  one: "वन", two: "टू", three: "थ्री", four: "फोर", five: "फाइव फाईव", six: "सिक्स", seven: "सेवेन", nine: "नाइन नाईन", ten: "टेन", eleven: "इलेवन", twelve: "ट्वेल्व", fifteen: "फिफ्टीन", twenty: "ट्वेंटी ट्वेन्टी", thirty: "थर्टी", forty: "फोर्टी फॉर्टी", fifty: "फिफ्टी", sixty: "सिक्सटी", seventy: "सेवंटी सेवेंटी", eighty: "एटी एट्टी", ninety: "नाइंटी नाइन्टी", hundred: "हंड्रेड हन्ड्रेड", thousand: "थाउजेंड थाउजैंड", point: "पॉइंट पॉइन्ट प्वाइंट पॉइण्ट", half: "हाफ",
+  times: "टाइम्स टाइम", once: "वन्स", twice: "ट्वाइस", thrice: "थ्राइस", daily: "डेली", day: "डे", days: "डेज डेस", week: "वीक", weeks: "वीक्स", weekly: "वीकली", month: "मंथ", months: "मंथ्स", monthly: "मंथली", every: "एवरी", hours: "आवर्स आर्स", alternate: "अल्टरनेट ऑल्टरनेट",
+  morning: "मॉर्निंग", evening: "इवनिंग", night: "नाईट नाइट", afternoon: "आफ्टरनून", bedtime: "बेडटाइम", after: "आफ्टर", before: "बिफोर", with: "विद विथ", food: "फूड", meal: "मील", meals: "मील्स", empty: "एम्प्टी", stomach: "स्टमक", breakfast: "ब्रेकफास्ट", lunch: "लंच", dinner: "डिनर",
+  start: "स्टार्ट", stop: "स्टॉप", continue: "कंटिन्यू", no: "नो", not: "नॉट", left: "लेफ्ट", right: "राइट", both: "बोथ", if: "इफ", needed: "नीडेड", only: "ओनली", od: "ओडी", bd: "बीडी", tds: "टीडीएस", hs: "एचएस", sos: "एसओएस", mg: "मिलग्राम मिलग्राम्स", mcg: "एमसीजी", ml: "एमएल", syrup: "सीरप", allergy: "एलर्जी",
+};
+const IN_ENGLISH = new Map(Object.entries(ENGLISH_IN_HINDI).flatMap(([en, words]) => list(words).map((w) => [fold(w), en] as const)));
 
 const HUNDRED = new Set(list("hundred sau सौ nooru நூறு noothi").map(fold));
 const THOUSAND = new Set(list("thousand hazaar hazar हजार aayiram ஆயிரம் k").map(fold));
@@ -97,8 +172,9 @@ function latinDigits(text: string): string {
 function rawTokens(text: string): Raw[] {
   const out: Raw[] = [];
   const t = latinDigits(text);
-  const re = /\d+(?:,\d{2,3})*(?:\.\d+)?|\.\d+|[½¼¾]|[\p{L}\p{M}]+(?:['’][\p{L}]+)?|[^\s\p{L}\p{M}\d]/gu;
-  for (let m = re.exec(t); m; m = re.exec(t)) out.push({ w: m[0], f: fold(m[0]), start: m.index, end: m.index + m[0].length });
+  // A clock time is one token and never a number. One listener drops stamps such as "00:04" into its text.
+  const re = /\d{1,2}(?::\d{2}){1,2}(?!\d)|\d+(?:,\d{2,3})*(?:\.\d+)?|\.\d+|[½¼¾]|[\p{L}\p{M}]+(?:['’][\p{L}]+)?|[^\s\p{L}\p{M}\d]/gu;
+  for (let m = re.exec(t); m; m = re.exec(t)) out.push({ w: m[0], f: IN_ENGLISH.get(fold(m[0])) ?? fold(m[0]), start: m.index, end: m.index + m[0].length });
   // "B.D." and "t. d. s" are one word.
   const joined: Raw[] = [];
   for (let i = 0; i < out.length; i++) {
@@ -119,6 +195,7 @@ function rawTokens(text: string): Raw[] {
 
 const small = (r: Raw | undefined): number | null => {
   if (!r) return null;
+  if (r.w.includes(":")) return null;
   if (/^\d|^\.\d/.test(r.w)) return Number(r.w.replace(/,/g, ""));
   return WORD_VALUE.get(r.f) ?? null;
 };
@@ -128,14 +205,23 @@ const isWordNumber = (r: Raw | undefined) => !!r && WORD_VALUE.has(r.f);
 const ONE_OF = new Set(list("day week month year tablet capsule spoon teaspoon puff drop unit sachet time hour").map(fold));
 const startsNext = (t: Raw[], i: number) => t[i]?.f === "one" && !!t[i + 1] && ONE_OF.has(t[i + 1].f);
 
-/** Reads one number at i. Returns the value and the index after it. */
+const AFTER_COUNT = new Set(list("day days din dino दिन दिनों naal naatkal நாள் நாட்கள் week weeks hafte hafta हफ्ते हफ्ता vaaram month months mahine mahina महीने महीना maasam times time baar bar बार velai vela வேளை").map(fold));
+const POINT = new Set(list("point dot dashamlav dasamlav दशमलव pulli புள்ளி").map(fold));
+
+/** Reads one number at i, with any spoken decimal, as in "two hundred twenty eight point five". */
 function readNumber(t: Raw[], i: number): { value: number; next: number } | null {
+  const n = readWhole(t, i);
+  if (!n || !Number.isInteger(n.value) || !t[n.next] || !POINT.has(t[n.next].f) || !isDigit(t[n.next + 1])) return n;
+  return point(t, n.next, n.value);
+}
+
+function readWhole(t: Raw[], i: number): { value: number; next: number } | null {
   const r = t[i];
   if (!r) return null;
   if (r.w === "½") return { value: 0.5, next: i + 1 };
   if (r.w === "¼") return { value: 0.25, next: i + 1 };
   if (r.w === "¾") return { value: 0.75, next: i + 1 };
-  if (r.f === "point" && isDigit(t[i + 1])) return point(t, i, 0);
+  if (POINT.has(r.f) && isDigit(t[i + 1])) return point(t, i, 0);
   if (PLUS_HALF.has(r.f) || MINUS_QUARTER.has(r.f) || PLUS_QUARTER.has(r.f)) {
     const base = small(t[i + 1]);
     const add = PLUS_HALF.has(r.f) ? 0.5 : PLUS_QUARTER.has(r.f) ? 0.25 : -0.25;
@@ -148,6 +234,7 @@ function readNumber(t: Raw[], i: number): { value: number; next: number } | null
     return rest !== null && isWordNumber(t[i + 1]) && rest < 100 && rest >= 10 ? { value: TAMIL_HUNDREDS[r.f] + rest, next: i + 2 } : { value: TAMIL_HUNDREDS[r.f], next: i + 1 };
   }
   if (HUNDRED.has(r.f) && r.f !== fold("noothi")) return { value: 100, next: i + 1 };
+  if (THOUSAND.has(r.f) && r.f !== "k") return { value: 1000, next: i + 1 };
   if (r.f === fold("do") && ((t[i - 1] && GIVE_BEFORE.has(t[i - 1].f)) || (t[i + 1] && DO_AFTER.has(t[i + 1].f)))) return null;
   const first = small(r);
   if (first === null) return null;
@@ -161,7 +248,6 @@ function readNumber(t: Raw[], i: number): { value: number; next: number } | null
   if (!spoken && Number.isInteger(first) && first < 10 && t[next]?.w === "1" && t[next + 1]?.w === "/" && t[next + 2]?.w === "2") return { value: first + 0.5, next: next + 3 };
   if (t[next]?.w === "½") return { value: first + 0.5, next: next + 1 };
   if (t[next]?.f === "and" && ((t[next + 1]?.f === "a" && t[next + 2]?.f === "half") || t[next + 1]?.f === "half")) return { value: first + 0.5, next: next + (t[next + 1].f === "a" ? 3 : 2) };
-  if (t[next]?.f === "point" && isDigit(t[next + 1])) return point(t, next, first);
 
   if (t[next] && HUNDRED.has(t[next].f)) {
     value *= 100;
@@ -173,7 +259,9 @@ function readNumber(t: Raw[], i: number): { value: number; next: number } | null
   } else if (spoken && first >= 1 && first <= 9 && Number.isInteger(first)) {
     // "six fifty" and "chhe pachas" mean 650. "six five zero" means 650.
     const rest = twoDigits(t, next);
-    if (rest && rest.value >= 10 && isWordNumber(t[next])) return { value: value * 100 + rest.value, next: rest.next };
+    // "एक दस दिन" is one, for ten days. A count before a length or a rate stays apart.
+    const apart = rest && t[rest.next] && AFTER_COUNT.has(t[rest.next].f);
+    if (rest && !apart && rest.value >= 10 && isWordNumber(t[next])) return { value: value * 100 + rest.value, next: rest.next };
     let digits = String(first);
     let j = next;
     while (isWordNumber(t[j]) && (small(t[j]) ?? 10) < 10 && Number.isInteger(small(t[j]))) digits += String(small(t[j++]));
