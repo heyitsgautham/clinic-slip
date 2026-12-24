@@ -3,7 +3,7 @@
 // Anything with two readings comes back without a value and with a question.
 
 import type { Amount, Choice, Duration, Timing } from "./types";
-import { find, fold, plain, tokens } from "./text";
+import { blankStamps, find, fold, plain, tokens } from "./text";
 
 export type Parsed<T> = {
   value: T | null;
@@ -27,7 +27,7 @@ const WEEKDAY_EN: Record<string, string> = {
   wednesday: "wednesday budhwar budhvar बुधवार budhan புதன்", thursday: "thursday guruwar guruvar गुरुवार viyazhan வியாழன்", friday: "friday shukrawar shukravar शुक्रवार velli வெள்ளி", saturday: "saturday shaniwar shanivar शनिवार sani சனி",
 };
 const SLOTS = {
-  morning: "subah|subha|subeh|savere|sawere|morning|mornings|breakfast|nashta|nashte|सुबह|सवेरे|नाश्ते|kaalai|kalai|kaalaiyil|kaalaila|kalaila|காலை|காலையில்|காலைல|qam",
+  morning: "subah|subha|subeh|savere|sawere|morning|mornings|breakfast|nashta|nashte|naashta|naashte|nasta|सुबह|सवेरे|नाश्ते|kaalai|kalai|kaalaiyil|kaalaila|kalaila|காலை|காலையில்|காலைல|qam",
   noon: "dopahar|dopeher|dupahar|dophar|afternoon|noon|lunch|दोपहर|दुपहर|madhiyam|mathiyam|madhyanam|mathyanam|மதியம்|மத்தியானம்|மதியானம்",
   evening: "shaam|sham|shyam|evening|evenings|शाम|saayangalam|sayangalam|saayandhiram|sayanthiram|maalai|மாலை|மாலையில்|சாயங்காலம்|சாயந்திரம்",
   night: "raat|raath|night|nights|bedtime|bed|dinner|hs|sone|sote|sleep|sleeping|रात|सोने|सोते|iravu|raathiri|rathiri|raatri|nightu|இரவு|இரவில்|ராத்திரி|தூங்கும்|qhs",
@@ -46,6 +46,7 @@ const UNITS: [Amount["unit"], string][] = [
   ["sachet", "sachet|sachets|packet|packets|pudiya|पैकेट|पुड़िया|பாக்கெட்"],
 ];
 const UNIT_WORDS = UNITS.map(([, w]) => w).join("|");
+const COUNTED_WORDS = UNITS.filter(([u]) => u === "tablet" || u === "capsule" || u === "puff").map(([, w]) => w).join("|");
 const N = "\\d+(?:\\.\\d+)?";
 
 const SPAN_WORDS = "day|days|d|din|dino|dinon|दिन|दिनों|naal|naatkal|நாள்|நாட்கள்|week|weeks|hafte|hafta|month|months|mahine";
@@ -77,7 +78,8 @@ export function perDay(t: Timing | null): number | null {
   }
 }
 
-function pattern(text: string): Timing | null {
+function pattern(whole: string): Timing | null {
+  const text = blankStamps(whole);
   // 1-0-1, 1+0+1, ½-0-½, 20-0-10, 1-1-1-1. An "x" starts a length, as in "1-0-1 x 5 days".
   const m = /(?<![\d./-])((?:\d+(?:\.\d+)?|½|1\/2)(?:\s*[-–—+]\s*(?:1\/2|\d+(?:\.\d+)?|½)){2,3})(?![\d/-]|\s*mg)/u.exec(text);
   if (m) {
@@ -402,7 +404,7 @@ export function amountText(a: Amount): string {
 export type Food = "before" | "after" | "with" | "empty";
 export function parseFood(text: string): Parsed<Food> {
   const s = plain(text);
-  const meal = "food|meal|meals|breakfast|lunch|dinner|khana|khane|khaane|khaana|nashta|nashte|खाना|खाने|भोजन|नाश्ते|saapadu|sapadu|saapaadu|saapittu|உணவு|உணவுக்கு|சாப்பாடு|சாப்பாட்டுக்கு";
+  const meal = "food|meal|meals|breakfast|lunch|dinner|khana|khane|khaane|khaana|nashta|nashte|naashta|naashte|nasta|खाना|खाने|भोजन|नाश्ते|saapadu|sapadu|saapaadu|saapittu|உணவு|உணவுக்கு|சாப்பாடு|சாப்பாட்டுக்கு";
   const hits = new Set<Food>();
   if (find(s, "khali pet|khaali pet|खाली पेट|empty stomach|verum vayi(?:r|tr|tt)(?:u|il|hil|ula)?|verum vayithula|வெறும் வயிற்றில்|வெறும் வயிறு|வெறும் வயித்துல|empty")) hits.add("empty");
   if (find(s, `ac|bbf|before (?:any |the |your )?(?:${meal})|(?:${meal}) (?:se|ke|से|के) (?:${N} |karib )?(?:ghante|ghanta|minute|minutes|min|घंटे|घंटा|मिनट) (?:pehle|pahle|पहले)|(?:${meal}) (?:se|ke|से|के|ku|kku)? ?(?:pehle|pahle|phle|pehele|पहले|munnadi|munnaadi|mun|munbu|முன்|முன்பு|முன்னாடி)|(?:saapidu|sapidu|saapida|sapida|saapidara|saapadara)[a-z]* (?:munnadi|munnaadi|mun|munbu)|சாப்பிடும் முன்|சாப்பிடுவதற்கு முன்|சாப்பிடறதுக்கு முன்னாடி|pre ?meal`)) hits.add("before");
@@ -468,7 +470,7 @@ export function parseStrength(text: string): SaidStrength | null {
   if (!text.trim()) return null;
   const s = plain(text);
   // "250 mg per 5 ml", "120/5", "250 in 5 ml"
-  const liquid = new RegExp(`(?<= )(${N}) ?(${MASS})? ?(?:/|per|in|in each|mein|me|में) (?:each )?(${N}) ?(?:ml|mls|एमएल|millilitre|milliliter)(?= )`, "u").exec(s) ?? /(?<= )(\d{2,4}) ?(mg)? ?\/ (5)(?= )/.exec(s);
+  const liquid = new RegExp(`(?<= )(${N}) ?(${MASS})? ?(?:/|by|बाय|per|in|in each|mein|me|में) (?:each )?(${N}) ?(?:ml|mls|एमएल|millilitre|milliliter)(?= )`, "u").exec(s) ?? /(?<= )(\d{2,4}) ?(mg)? ?(?:\/|by) (5)(?= )/.exec(s);
   if (liquid) {
     const u = strengthUnit(liquid[2] ?? "mg");
     return { amounts: [Number(liquid[1]) * (u?.times ?? 1)], unit: u?.unit ?? "mg", per: Number(liquid[3]) };
@@ -591,6 +593,18 @@ export const NEGATION = "nahi|nahin|nai|nahee|na|mat|no|not|never|without|don't|
 export const STOP_WORDS = "stop|stopped|discontinue|band|bandh|बंद|niruthu|niruthunga|niruththu|நிறுத்து|நிறுத்தவும்|நிறுத்துங்க|hata|hatao|हटा|chhod do|chhodo|cancel|withhold|hold";
 export const START_WORDS = "start|shuru|शुरू|begin|add|likh|likho|likhna|लिख|prescribe|prescribing|dena|dijiye|dedo|देना|दीजिए|दे|aarambi|kudunga|கொடுங்க|continue|chalu|चालू|rakhiye|rakho|increase|badha|badhao|बढा|decrease|kam karo|ghata|change";
 export const ALLERGY_WORDS = "allergy|allergic|allergies|elergy|alergy|alerji|एलर्जी|एलर्जिक|அலர்ஜி|ஒவ்வாமை|ovvamai|rash|rashes|hives|anaphylaxis|reaction|daane|chakatte|soojan ho gayi|reaction hua";
+const FILLERS = "roz|roj|days|day|pe|pr|hour|अ|आ|ko|ka|ki|ke|kar|karke|karo|kariye|me|mein|mai|mai|main|at|in|on|of|the|a|an|to|and|aur|or|ya|ek|tak|only|just|bas|sirf|se|hi|bhi|le|lo|lena|leni|lene|lein|len|lijiye|lijiyega|do|dena|deni|dijiye|den|take|taken|give|given|kha|khaiye|khao|khani|hai|hain|h|ho|hoga|phir|then|also|same|time|times|waqt|samay|wali|wala|please|ji|sir|haan|no|nahi|gap|interval|start|continue|chalu|rakhiye|rakho|rozana|subject|each|every|day|total|maximum|max|most|up|upto|than|more|zyada|jyada|if|needed|required|when|need|sleep|sleeping|sone|sote|jab|tab|toh|को|का|की|के|कर|करके|में|मे|से|और|या|एक|तक|सिर्फ|बस|ही|भी|लेना|लेनी|लेने|लें|लो|लीजिए|लीजिएगा|लेते|दो|देना|दें|दीजिए|खाना|खानी|खाने|है|हैं|फिर|वाली|वाला|जब|तब|तो|समय|वक्त|मत|नहीं|रोज|உடன்|மட்டும்|போடு|போடுங்க|போடவும்|சாப்பிடுங்க|சாப்பிடவும்|எடுங்க|ஒரு|கு|க்கு|la|le|ku|kku|podu|podunga|saapidunga|edunga|vaanga|oru|mattum|x|for|into|with|water|paani|पानी";
+/** Words in a timing that nobody here understands. A half-read timing must never look finished. */
+export function unknownTimingWords(words: string): string[] {
+  return tokens(words)
+    .filter((t) => t.n === undefined && /[\p{L}]/u.test(t.c) && !find(` ${t.c} `, `${WHEN_WORDS}|${UNIT_WORDS}|${FORM_WORDS}|${FILLERS}|${EVERY}|${MEALS}|${LATER}`))
+    .map((t) => words.slice(t.start, t.end));
+}
+const MEALS = "meal|meals|lunch|dinner|breakfast|khaane|khaana|खाली|पेट|pet|stomach|empty|saapadu|sapadu|saapitta|sapitta|saapittu|unavu|உணவு|உணவுக்கு|சாப்பிட்ட|சாப்பாட்டுக்கு|சாப்பாடு|सोने|सोते|bedtime|bed|hours|ghante";
+const LATER = "monthly|weekly|fortnightly|fortnight|alternate|other|chhod|chod|chhodkar|chodkar|छोड़|छोड़कर|छोडकर|छोड|vittu|விட்டு|eod|qod|dusre|doosre|teesre|दूसरे|तीसरे|month|months|mahine|mahina|महीने|maasam|maasathukku|மாதத்துக்கு|week|weeks|hafte|naalaikku|naal|nerathukku|neram|நேரத்துக்கு|முறை|தடவை|stat|abhi|turant|now|immediately|single|dose|prn|zaroorat|zarurat|jarurat|जरूरत|पडने|padne|pade|par|पर|hone|होने|third|fourth|rd|th|st|nd|hourly|hrly|qd|qid|qds|hs|qhs|bbf|abf|nightly|everyday|roj|rozaana";
+
+/** Words that say when or how long, so they are never a misheard strength. */
+export const WHEN_WORDS = `${Object.values(SLOTS).join("|")}|${WEEKDAYS}|${DAY}|${TIMES}|${WEEK}|${HOUR}|od|bd|bid|tds|tid|qid|sos|stat|ac|pc|once|twice|thrice|daily|before|after|with|food|khana|khane|khali|baad|pehle|for|x`;
 export { DAY as DAY_WORDS, TIMES as TIMES_WORDS, UNIT_WORDS, HOUR as HOUR_WORDS, WEEK as WEEK_WORDS, N as NUMBER };
 
 /** Numbers in the text with what they measure, for comparing listeners and finding orphans. */
@@ -610,6 +624,8 @@ export function numbersIn(text: string): SaidNumber[] {
     else if (has("hourly|hours|hour|hrs|ghante|ghanta|घंटे|mani")) kind = "hours";
     // "650 din mein teen baar" is 650 and then "in a day", not 650 days.
     else if (SPAN.some(([, words]) => has(words)) && x.n <= 365 && !(t[i + 2] && find(` ${t[i + 2].c} `, "me|mein|mai|में|la|il"))) kind = "days";
+    // "Dolo 650 tablet" is a strength and a form. Nobody orders 650 tablets at a time.
+    else if (x.n > 10 && has(COUNTED_WORDS)) kind = "bare";
     else if (nextWord === "ml" || has(UNIT_WORDS)) kind = "amount";
     else if (u && nextWord !== "h") kind = "strength";
     const withUnit = kind !== "bare";

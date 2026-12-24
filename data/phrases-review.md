@@ -103,6 +103,7 @@ A wrong word here could harm someone.
 | stopped | Stop taking this medicine | यह दवा अब न लें | இந்த மருந்தை இனி எடுக்க வேண்டாம் |  |
 | changed | Before {a}, now {b} | पहले {a}, अब {b} | முன்பு {a}, இப்போது {b} |  |
 | askTiming | Ask the doctor when to take it | कब लेनी है, डॉक्टर से पूछें | எப்போது எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும் |  |
+| checkFirst | Check this medicine with the doctor before taking it | यह दवा लेने से पहले डॉक्टर से पूछ लें | இந்த மருந்தை எடுக்கும் முன் டாக்டரிடம் கேட்கவும் |  |
 | askAmount | Ask the doctor how much to take | कितनी लेनी है, डॉक्टर से पूछें | எவ்வளவு எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும் |  |
 | sunday | On Sunday | रविवार को | ஞாயிறு அன்று |  |
 | monday | On Monday | सोमवार को | திங்கள் அன்று |  |

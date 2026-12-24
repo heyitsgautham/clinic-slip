@@ -88,6 +88,8 @@ Human Mixtard | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | 
 Human Mixtard 30/70 | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
 Human Mixtard 30 | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
 Mixtard | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
+Mixtard 30/70 | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
+Mixtard 30 | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
 Novomix | Novo Nordisk | INSULIN ASPART BIPHASIC | inj 100iu/1
 Novorapid | Novo Nordisk | INSULIN ASPART | inj 100iu/1
 Basalog | Biocon | INSULIN GLARGINE | inj 100iu/1

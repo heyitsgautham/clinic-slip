@@ -124,13 +124,13 @@ const WORD_VALUE = new Map<string, number>();
 for (const [n, words] of Object.entries(NUMBER_WORDS)) for (const w of list(words)) WORD_VALUE.set(fold(w), Number(n));
 
 /**
- * English words the listeners write in Hindi script, read as the English word.
+ * English words the listeners write in Hindi or Tamil script, read as the English word.
  * "सेवन" is left out because it also means "intake", and "एट" because it also means "at".
  */
 const ENGLISH_IN_HINDI: Record<string, string> = {
   one: "वन", two: "टू", three: "थ्री", four: "फोर", five: "फाइव फाईव", six: "सिक्स", seven: "सेवेन", nine: "नाइन नाईन", ten: "टेन", eleven: "इलेवन", twelve: "ट्वेल्व", fifteen: "फिफ्टीन", twenty: "ट्वेंटी ट्वेन्टी", thirty: "थर्टी", forty: "फोर्टी फॉर्टी", fifty: "फिफ्टी", sixty: "सिक्सटी", seventy: "सेवंटी सेवेंटी", eighty: "एटी एट्टी", ninety: "नाइंटी नाइन्टी", hundred: "हंड्रेड हन्ड्रेड", thousand: "थाउजेंड थाउजैंड", point: "पॉइंट पॉइन्ट प्वाइंट पॉइण्ट", half: "हाफ",
-  times: "टाइम्स टाइम", once: "वन्स", twice: "ट्वाइस", thrice: "थ्राइस", daily: "डेली", day: "डे", days: "डेज डेस", week: "वीक", weeks: "वीक्स", weekly: "वीकली", month: "मंथ", months: "मंथ्स", monthly: "मंथली", every: "एवरी", hours: "आवर्स आर्स", alternate: "अल्टरनेट ऑल्टरनेट",
-  morning: "मॉर्निंग", evening: "इवनिंग", night: "नाईट नाइट", afternoon: "आफ्टरनून", bedtime: "बेडटाइम", after: "आफ्टर", before: "बिफोर", with: "विद विथ", food: "फूड", meal: "मील", meals: "मील्स", empty: "एम्प्टी", stomach: "स्टमक", breakfast: "ब्रेकफास्ट", lunch: "लंच", dinner: "डिनर",
+  times: "टाइम्स टाइम", once: "वन्स", twice: "ट्वाइस", thrice: "थ्राइस", daily: "डेली டெய்லி", day: "डे", days: "डेज डेस", week: "वीक", weeks: "वीक्स", weekly: "वीकली", month: "मंथ", months: "मंथ्स", monthly: "मंथली", every: "एवरी", hours: "आवर्स आर्स", alternate: "अल्टरनेट ऑल्टरनेट",
+  morning: "मॉर्निंग மார்னிங்", evening: "इवनिंग ஈவ்னிங்", night: "नाईट नाइट நைட் நைட்டு", tablet: "டேப்லெட் டேப்லட்", afternoon: "आफ्टरनून", bedtime: "बेडटाइम", after: "आफ्टर", before: "बिफोर", with: "विद विथ", food: "फूड", meal: "मील", meals: "मील्स", empty: "एम्प्टी", stomach: "स्टमक", breakfast: "ब्रेकफास्ट", lunch: "लंच", dinner: "डिनर",
   start: "स्टार्ट", stop: "स्टॉप", continue: "कंटिन्यू", no: "नो", not: "नॉट", left: "लेफ्ट", right: "राइट", both: "बोथ", if: "इफ", needed: "नीडेड", only: "ओनली", od: "ओडी", bd: "बीडी", tds: "टीडीएस", hs: "एचएस", sos: "एसओएस", mg: "मिलग्राम मिलग्राम्स", mcg: "एमसीजी", ml: "एमएल", syrup: "सीरप", allergy: "एलर्जी",
 };
 const IN_ENGLISH = new Map(Object.entries(ENGLISH_IN_HINDI).flatMap(([en, words]) => list(words).map((w) => [fold(w), en] as const)));
@@ -169,10 +169,20 @@ function latinDigits(text: string): string {
   return t;
 }
 
+/**
+ * Gemini sometimes drops the clock into its text, as in "सुबह 00:04 एक", "00:03:00" or "200:15" for "2" and a stamp.
+ * Each one starts at zero minutes, because the app sends seconds of sound. A spoken "8:30" is not touched.
+ */
+const STAMP = /(?:(?<![\d:])0?0|(?<=\d)00):\d{2}(?::\d{2})?(?:\.\d{1,3})?(?:_\d+)?(?!\d):?/g;
+/** Blanks the stamps and keeps every other character where it was. */
+export const blankStamps = (text: string) => text.replace(STAMP, (m) => " ".repeat(m.length));
+/** Takes the stamps out for good, before the words are stored. */
+export const removeStamps = (text: string) => (text.search(STAMP) < 0 ? text : blankStamps(text).replace(/[ \t]{2,}/g, " ").replace(/ +([,.?!।])/g, "$1").trim());
+
 function rawTokens(text: string): Raw[] {
   const out: Raw[] = [];
-  const t = latinDigits(text);
-  // A clock time is one token and never a number. One listener drops stamps such as "00:04" into its text.
+  const t = blankStamps(latinDigits(text));
+  // A clock time such as 8:30 is one token and never a number.
   const re = /\d{1,2}(?::\d{2}){1,2}(?!\d)|\d+(?:,\d{2,3})*(?:\.\d+)?|\.\d+|[½¼¾]|[\p{L}\p{M}]+(?:['’][\p{L}]+)?|[^\s\p{L}\p{M}\d]/gu;
   for (let m = re.exec(t); m; m = re.exec(t)) out.push({ w: m[0], f: IN_ENGLISH.get(fold(m[0])) ?? fold(m[0]), start: m.index, end: m.index + m[0].length });
   // "B.D." and "t. d. s" are one word.
@@ -350,7 +360,8 @@ const edges = (text: string, start: number, end: number) => {
 
 /** Every place the quote's words occur, ignoring case, spacing and punctuation, never ignoring a word or digit. */
 export function locate(text: string, quote: string): { start: number; end: number }[] {
-  const squeeze = (s: string) => {
+  const squeeze = (whole: string) => {
+    const s = blankStamps(whole);
     const chars: string[] = [];
     const at: number[] = [];
     for (let i = 0; i < s.length; i++) {

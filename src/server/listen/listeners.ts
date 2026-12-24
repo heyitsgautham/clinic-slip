@@ -1,6 +1,7 @@
 import { GoogleAuth } from "google-auth-library";
 import { z } from "zod";
 import type { Heard, Listener } from "@/domain/types";
+import { removeStamps } from "@/domain/text";
 
 // One function per speech service. The benchmark in bench/speech imports these, so it tests what the app runs.
 //
@@ -270,7 +271,8 @@ async function gemini(model: string, { wav, hints, signal }: Ask): Promise<Said>
     ),
   );
   const parts = reply.candidates?.[0]?.content?.parts ?? [];
-  const text = parts.map((p) => p.text ?? "").join("").trim();
+  // Flash sometimes writes the clock into its words, as in "सुबह 00:04 एक".
+  const text = removeStamps(parts.map((p) => p.text ?? "").join("").trim());
   const words = parts.flatMap((p) => p.audioTranscription?.words ?? []);
   return {
     text: text === NO_SPEECH ? "" : text,

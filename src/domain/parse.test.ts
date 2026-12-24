@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { parseDuration, parseFood, parseQuantity, parseReview, parseStrength, parseTiming, timingText, timingWords } from "./parse";
-import { alike, locate, plain, sound, tokens } from "./text";
+import { numbersIn, parseDuration, parseFood, parseQuantity, parseReview, parseStrength, parseTiming, timingText, timingWords } from "./parse";
+import { alike, locate, plain, removeStamps, sound, tokens } from "./text";
 
 const T = (s: string, o = {}) => parseTiming(s, o).value;
 const d = (morning: number, noon: number, evening: number, night: number) => ({ kind: "daily", morning, noon, evening, night });
@@ -13,6 +13,15 @@ describe("numbers", () => {
     ["point five", 0.5], ["zero point two five", 0.25], ["twelve point five", 12.5], ["0.5", 0.5], ["1,000", 1000], ["60 thousand", 60000], ["sixty thousand", 60000], ["60k", 60000],
     ["ainooru", 500], ["arunoothi ambadhu", 650], ["arai", 0.5], ["onnarai", 1.5], ["மூன்று", 3], ["௫", 5], ["५", 5], ["twenty five", 25], ["pachees", 25], ["two hundred twenty eight point five", 228.5], ["do sau atthais point paanch", 228.5], ["दो सौ अट्ठाईस पॉइंट पांच", 228.5], ["दो सौ अट्ठाईस दशमलव पांच", 228.5], ["one hundred fifty six point two five", 156.25], ["six twenty five point five", 625.5], ["twenty eight point five", 28.5], ["saadhe saat sau", 750], ["teen sau pachhattar", 375], ["फाइव हंड्रेड", 500], ["सिक्स फिफ्टी", 650], ["पांच सौ", 500], ["तीन सौ पचहत्तर", 375], ["छप्पन", 56], ["one twenty five", 125],
   ])("%s is %d", (said, n) => expect(tokens(said).map((t) => t.n)).toEqual([n]));
+  test("a clock written into the words is no number, and a real time of day stays", () => {
+    for (const words of ["00:04", "Telma 00:04 subah", "00:00:09 haan", "00:03.500", "0:03 theek"]) expect(numbersIn(words), words).toEqual([]);
+    expect(numbersIn("Telma 40 00:04 subah").map((n) => n.n)).toEqual([40]);
+    expect(removeStamps("00:00 सुबह 00:04 एक, रात 00:09.")).toBe("सुबह एक, रात.");
+    expect(removeStamps("Kal 8:30 baje, 10:30 tak")).toBe("Kal 8:30 baje, 10:30 tak");
+  });
+  test("'650 tablet' is a strength and '2 tablet' an amount", () => {
+    expect(["Dolo 650 tablet", "Dolo 2 tablet", "Asthalin 100 puff", "do goli"].map((w) => numbersIn(w)[0].kind)).toEqual(["bare", "amount", "bare", "amount"]);
+  });
   test("'kar do' and 'do not' are not two", () => {
     expect(plain("band kar do")).not.toContain("2");
     expect(plain("do not give")).not.toContain("2");

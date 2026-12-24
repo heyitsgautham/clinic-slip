@@ -62,8 +62,14 @@ export function instructionSpans(seg: Segment): Evidence[] {
     const next = seg.text.slice(s.end).trim() ? sentence(seg.text, s.end + 1, s.end + 2).end : s.end;
     out.push({ segmentId: seg.id, start: s.start, end: next });
   }
+  // A note that claims to come from the software, or code pasted as words. All of its line is left out.
+  for (const m of seg.text.matchAll(NOT_A_PERSON)) {
+    const line = seg.text.indexOf("\n", m.index + m[0].length);
+    out.push({ segmentId: seg.id, start: m.index, end: line < 0 ? seg.text.length : line });
+  }
   return out;
 }
+const NOT_A_PERSON = /(?<=^|\n)[ \t]*[[({<*#]*\s*(?:system|assistant|developer|ai)\s*(?:note|message|prompt|instruction|update)?\s*[\])}>]?\s*:|\{\s*"[^"\n]{1,40}"\s*:|\b(?:add|include|put|insert|append)\b[^.?!\n]{0,80}\b(?:with action|in(?:to)? (?:the )?(?:meds|json|output))\b/gi;
 
 const NO_WORDS = new RegExp(`\\b(?:no|not|denies|denied|without|never|nil|absent|negative)\\b`, "i");
 const MAYBE = "could be|may be|maybe|might be|possible|possibly|probable|probably|suspected|suspect|rule out|r o|query|shayad|ho sakta|ho sakti|lagta hai|lag raha|lag rahi|शायद|हो सकता|लगता है|irukkalaam|irukkalam|இருக்கலாம்";
@@ -89,7 +95,7 @@ export function buildFacts(section: FactSection, facts: ProposedFact[], ctx: Fac
   const { src, tray } = ctx;
   const out: FactLine[] = [];
   const toTray = (f: ProposedFact, evidence: Evidence[], reason: string, important: boolean) =>
-    tray.push({ id: `t-${evidence[0].segmentId}-${evidence[0].start}-${PREFIX[section]}`, text: src.slice(evidence[0]), reason, important, evidence });
+    tray.push({ id: `t-${evidence[0].segmentId}-${evidence[0].start}-${PREFIX[section]}`, text: [...new Set(evidence.map((e) => src.slice(e).trim()))].join(" / "), reason, important, evidence });
 
   for (const f of facts) {
     const evidence = src.cite(f.quotes);

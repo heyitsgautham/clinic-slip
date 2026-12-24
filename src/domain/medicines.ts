@@ -3,7 +3,7 @@
 import commonData from "../../data/medicines/common.json";
 import nlemData from "../../data/medicines/nlem.json";
 import type { Choice, Habits } from "./types";
-import { FORM_WORDS, parseStrength, strengthUnit, type SaidStrength } from "./parse";
+import { FORM_WORDS, parseStrength, strengthUnit, WHEN_WORDS, type SaidStrength } from "./parse";
 import { alike, find, isIndic, key, plain, sound, tokens } from "./text";
 
 /** One ingredient's amount. Mass is always in mg, so 50 mcg is 0.05, with `unit` kept for print. */
@@ -498,6 +498,71 @@ export function strengthChoices(products: Product[], form?: string | null, near?
   let all = [...seen.entries()];
   if (near !== undefined && all.length > 6) all = all.sort((a, b) => Math.abs(Math.log((a[1].parts[0].value || 1) / near)) - Math.abs(Math.log((b[1].parts[0].value || 1) / near))).slice(0, 5);
   return all.sort((a, b) => a[1].parts[0].value - b[1].parts[0].value).slice(0, 12).map(([label]) => ({ label, value: label }));
+}
+
+/** How a number sounds, in the spelling `sound` uses. */
+const SPOKEN: [number, string[]][] = [
+  [1000, ["tausend", "hajar"]], [100, ["handred", "so"]],
+  [90, ["nainti"]], [80, ["eti", "asi"]], [75, ["seventifiv", "pachatar"]], [70, ["seventi"]], [60, ["siksti", "sat"]], [50, ["fifti", "pachas"]], [40, ["forti", "Calis"]], [30, ["terti", "tis"]], [25, ["tventifiv", "paCis"]], [20, ["tventi", "bis"]],
+  [15, ["fiftin", "pandra"]], [12.5, ["tvelvpointfiv"]], [12, ["tvelv"]], [10, ["ten", "das"]], [9, ["nain"]], [8, ["et"]], [7.5, ["sevenpointfiv"]], [7, ["seven"]], [6, ["siks"]], [5, ["fiv", "panC"]], [4, ["for"]], [3, ["tri"]], [2.5, ["tupointfiv"]], [2, ["tu"]], [1.25, ["vanpointtufiv"]], [1, ["van"]], [0.5, ["pointfiv"]], [0.25, ["pointtufiv"]],
+];
+const LETTER: Record<string, string> = { a: "e", b: "bi", c: "si", d: "di", e: "i", f: "ef", g: "ji", h: "eC", i: "ai", j: "je", k: "ke", l: "el", m: "em", n: "en", o: "o", p: "pi", q: "kiu", r: "ar", s: "es", t: "ti", u: "iu", v: "vi", x: "eks", y: "vai", z: "jed" };
+const squash = (s: string) => s.replace(/(.)\1+/g, "$1");
+/** "six fifty" for 650, "eighty" for 80. */
+function spokenForms(n: number): string[] {
+  const exact = SPOKEN.find(([v]) => v === n)?.[1];
+  if (exact) return exact;
+  if (n > 100 && n < 1000 && Number.isInteger(n)) {
+    const [h, rest] = [Math.floor(n / 100), n % 100];
+    const head = SPOKEN.find(([v]) => v === h)?.[1][0];
+    const tail = rest ? spokenForms(rest)[0] : "";
+    if (!head || (rest && !tail)) return [];
+    return rest ? [head + tail, `${head}handred${tail}`] : [`${head}handred`];
+  }
+  if (n > 20 && n < 100 && Number.isInteger(n)) {
+    const [tens, unit] = [spokenForms(n - (n % 10))[0], spokenForms(n % 10)[0]];
+    return tens && unit ? [tens + unit] : [];
+  }
+  return [];
+}
+const AFTER_AT = "night|nights|bed|bedtime|morning|noon|afternoon|evening|breakfast|lunch|dinner|meal|meals|the|same|home|least|a|any|each|every|start|end|first|present";
+/** Short words that follow a name and are only themselves. "at" and "et" are left out on purpose. */
+const NEVER_NUMBER = "it|is|to|or|in|on|he|she|we|be|by|do|so|if|of|up|us|my|i|the|this|that|and|aur|or|bhi|hi|ki|ka|ke|ko|se|ne|le|lo|de|di|ji|na|hai|ho|isi|usi|abhi|aaj|kal|now|new|same|only|sirf|bas|ok|okay|yes|no|haan|nahi|mg|mcg|ml";
+
+/**
+ * Strengths that sound like the words after a name, best first. "Telma AT", "Telma et" and "Telma eight tea" are 80.
+ * Only ever used to ask.
+ */
+export function strengthsByEar(after: string, products: Product[]): { strengths: Strength[]; end: number } | null {
+  const t = tokens(after).filter((x) => /[\p{L}\p{N}]/u.test(x.c));
+  // "Telma at night" says when. "Telma AT subah" can't be English, so it is a number.
+  if (!t.length || find(` ${t[0].c} `, `${WHEN_WORDS}|${FORM_WORDS}|${NEVER_NUMBER}`) || (t[0].c === "at" && t[1] && (find(` ${t[1].c} `, AFTER_AT) || /^\d{1,2}:\d\d/.test(after.slice(t[1].start)) || (t[1].n !== undefined && /^\W*(?:(?:am|pm|baje|o'?clock|बजे)(?!\p{L}))/iu.test(after.slice(t[1].end)))))) return null;
+  const all: Strength[] = [];
+  for (const p of products) for (const s of p.strengths) if (!all.some((x) => sameStrength(x, s))) all.push(s);
+  const say = (x: (typeof t)[number]): string[] => {
+    if (x.n !== undefined) return spokenForms(x.n).slice(0, 1);
+    const word = after.slice(x.start, x.end);
+    const letters = /^[a-z]{1,3}$/i.test(word) ? [...word.toLowerCase()].map((c) => LETTER[c]).join("") : null;
+    return letters ? [sound(word), letters] : [sound(word)];
+  };
+  let best: { strengths: Strength[]; end: number; score: number } | null = null;
+  let heard = [""];
+  for (let n = 0; n < Math.min(3, t.length); n++) {
+    if (n > 0 && (find(` ${t[n].c} `, `${WHEN_WORDS}|${FORM_WORDS}|${NEVER_NUMBER}`) || /[,.;\n]/.test(after.slice(t[n - 1].end, t[n].start)))) break;
+    const next = say(t[n]);
+    if (!next.length) break;
+    heard = heard.flatMap((h) => next.map((x) => squash(h + x)));
+    const scored = all
+      .map((s) => {
+        const numbers = [...new Set([Number(s.label) || NaN, ...s.parts.map((p) => (p.unit === "mcg" ? p.value * 1000 : p.value))])].filter((v) => v > 0);
+        const score = Math.max(0, ...numbers.flatMap((v) => spokenForms(v)).flatMap((f, i) => heard.map((h) => alike(h, squash(f)) - (i > 0 && h.length < 4 ? 0.02 : 0))));
+        return { s, score };
+      })
+      .sort((a, b) => b.score - a.score);
+    const top = scored[0];
+    if (top && top.score >= 0.76 && (!best || top.score > best.score)) best = { strengths: scored.filter((x) => x.score >= Math.max(0.76, top.score - 0.1)).map((x) => x.s), end: t[n].end, score: top.score };
+  }
+  return best && { strengths: best.strengths, end: best.end };
 }
 
 /** "653" heard for "650, 3 times" and "5002" for "500, 2 times". Only when the parts really exist. */

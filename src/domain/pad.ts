@@ -5,16 +5,18 @@ import type {
 } from "./types";
 import { applyRules, COUNTED, isOrder, type AllergyFact, type Person, type Working } from "./rules";
 import { buildFacts, flagSides, instructionSpans, makeSource, type FactMeta, type Source } from "./facts";
-import { asHeard, commonList, fits, matchMedicine, nameChoice, sameByEar, sameForm, sameSet, splitRunTogether, strengthChoices, strengthText, type MatchOptions, type Match, type MedicineList, type Strength } from "./medicines";
-import { findOrphans, mentionsIn } from "./orphans";
+import { asHeard, commonList, fits, matchMedicine, nameChoice, sameByEar, sameForm, sameSet, splitRunTogether, strengthsByEar, strengthChoices, strengthText, type MatchOptions, type Match, type MedicineList, type Product, type Strength } from "./medicines";
+import { findOrphans, mentionsIn, saysSameAgain } from "./orphans";
 import { heardOnce, mentions, noCount, saysStop, otherListeners, saysKeepGoing, theirWords } from "./compare";
 import {
-  amountText, durationText, foodText, FORM_WORDS, formText, NEGATION, numbersIn, parseDuration, parseFood, parseForm, parseQuantity, parseReview, parseRoute, parseSide, parseStrength, parseTiming, perDay, strengthUnit, timingText, timingWords, unitForForm, type Food, type SaidStrength,
+  amountText, durationText, foodText, FORM_WORDS, formText, NEGATION, numbersIn, parseDuration, parseFood, parseForm, parseQuantity, parseReview, parseRoute, parseSide, parseStrength, parseTiming, perDay, strengthUnit, timingText, timingWords, unitForForm, unknownTimingWords, type Food, type SaidNumber, type SaidStrength,
 } from "./parse";
 import { alike, find, key, locate, plain, sound, tokens } from "./text";
 
 const blank = <T>(): Field<T> => ({ value: null, text: "", state: "blank", evidence: [] });
 const ask = <T>(f: Field<T>, question: string, choices?: Choice[]): Field<T> => ({ ...f, state: "check", question, ...(choices?.length ? { choices } : {}) });
+
+type BuildOptions = MatchOptions & { /** What the last slip had for this medicine. */ lastStrength?: (name: string) => string | undefined };
 
 type Built = Working & {
   order: number;
@@ -25,6 +27,8 @@ type Built = Working & {
   from?: "previous";
   /** A stop or a change heard by ear, until the doctor says yes. */
   confirmed?: boolean;
+  /** Fields the proposal names, though we could not read them. An old value must never fill these in black. */
+  unread: Set<string>;
   /** Fields taken from the last slip, not said today. */
   carried: Set<string>;
 };
@@ -56,7 +60,10 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
   const othersFacts = sections.flatMap((s) => proposal[s]).filter((f) => f.about === "other").flatMap((f) => src.cite(f.quotes));
 
   // ---------- Medicines ----------
-  const opts: MatchOptions = { previous: previous?.pad.medicines.map((m) => m.name.value ?? "").filter(Boolean), habits, list };
+  const opts: BuildOptions = {
+    previous: previous?.pad.medicines.map((m) => m.name.value ?? "").filter(Boolean), habits, list,
+    lastStrength: (name) => previous?.pad.medicines.find((m) => key(m.name.value ?? "") === key(name))?.strength.text || undefined,
+  };
   let built: Built[] = [];
   for (const p of proposal.medicines) {
     const evidence = src.cite(p.quotes);
@@ -89,7 +96,8 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
   // ---------- Review ----------
   let review = blank<{ days: number; date: string }>();
   if (proposal.review) {
-    const evidence = src.cite(proposal.review.quotes).filter((e) => !blocked([e]));
+    // A date on an old slip is not today's.
+    const evidence = src.cite(proposal.review.quotes).filter((e) => !blocked([e]) && src.segments[src.at.get(e.segmentId)!].source !== "photo");
     if (evidence.length) {
       const words = evidence.map(src.slice).join(". ");
       const r = parseReview(words, today);
@@ -126,6 +134,9 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
       spans: [...accountedFor.flatMap((l) => l.evidence), ...Object.values(facts).flat().flatMap((f) => f.evidence), ...tray.flatMap((t) => t.evidence), ...other],
       nameSpans: accountedFor.flatMap((l) => l.name.evidence),
       allergies: facts.allergies.flatMap((f) => f.evidence),
+      review: review.state !== "blank" || review.question !== undefined || edits.some((e) => e.kind === "review"),
+      times: [...accountedFor.flatMap((l) => [...l.duration.evidence, ...l.timing.evidence]), ...tray.flatMap((t) => t.evidence)],
+      read: [...Object.values(facts).flat().flatMap((f) => f.evidence), ...tray.flatMap((t) => t.evidence), ...other],
       names: new Set([...accountedFor.flatMap((l) => [...(l.name.choices ?? []).map((c) => key(c.label.split(",")[0])), key(l.name.value ?? ""), key(l.name.text), ...l.name.evidence.map((e) => key(src.slice(e)))]), ...mentioned.map((m) => m.key)].filter(Boolean)),
       ingredients: [...accountedFor.filter((l) => l.generic).map((l) => l.generic.split(" + ")), ...mentioned.map((m) => m.ingredients)],
     }, list),
@@ -174,6 +185,9 @@ function ground(words: string | null | undefined, spans: Evidence[], src: Source
 /** Where the name was said. A name the model tidied up is traced back to the words that sound like it. */
 function findName(name: string, spans: Evidence[], src: Source, list: MedicineList): Evidence | null {
   let at = ground(name, spans, src);
+  // The name may sit on another line of the strip, or in the sentence before the quote.
+  const wider = [...new Set(spans.map((e) => e.segmentId))].map((segmentId) => ({ segmentId, start: 0, end: src.segments[src.at.get(segmentId)!].text.length }));
+  at ??= ground(name, wider, src);
   if (!at && key(name)) {
     let best = 0.72;
     for (const span of spans) {
@@ -200,13 +214,20 @@ function findName(name: string, spans: Evidence[], src: Source, list: MedicineLi
     const shorter = { ...at, end: at.start + inside[inside.length - 2].end };
     if (list.exact(src.slice(shorter)).length) return shorter;
   }
+  // "Telma AT" given as one name is Telma and a misheard 80.
+  if (inside.length > 1 && !list.exact(src.slice(at)).length) {
+    const shorter = { ...at, end: at.start + inside[0].end };
+    const products = list.exact(src.slice(shorter));
+    if (products.length && strengthsByEar(src.slice(at).slice(inside[0].end), products)) return shorter;
+  }
   // "Human Mixtard 30/70" is one name, though most of it is a number.
   const around = src.segments[src.at.get(at.segmentId)!].text;
   const ahead = tokens(around.slice(at.end)).slice(0, 3);
   for (let n = ahead.length; n > 0; n--) {
     if (ahead[0].n === undefined || ahead[0].start > 1) break;
     const longer = { ...at, end: at.end + ahead[n - 1].end };
-    if (/\d$/.test(src.slice(longer)) && list.exact(src.slice(longer)).some((p) => /\d/.test(p.name))) return longer;
+    const spelled = `${src.slice(at)} ${ahead.slice(0, n).map((t) => t.c).join(" ")}`;
+    if (ahead[n - 1].n !== undefined && list.exact(spelled).some((p) => /\d/.test(p.name))) return longer;
   }
   // "Telma" followed by "H" is another medicine, and "Nucoril OD" is a name.
   const text = src.segments[src.at.get(at.segmentId)!].text;
@@ -220,14 +241,24 @@ function findName(name: string, spans: Evidence[], src: Source, list: MedicineLi
   return at;
 }
 
+/** "Mixtard thirty seventy" as "Mixtard 30 70", when that is how the list has it. */
+function spelledName(heard: string, list: MedicineList): string {
+  if (list.exact(heard).length) return heard;
+  const digits = tokens(heard).map((t) => (t.n === undefined ? heard.slice(t.start, t.end) : t.c)).join(" ");
+  return list.exact(digits).length ? digits : heard;
+}
+
 const DOUBT = "(?:mat|nahi|na|मत|नहीं) (?:lo|lena|leni|dena|deni|do|khana|chahiye|लो|लेना|देना|चाहिए)|(?:rehne|rahne|hata|chhod|cancel) (?:do|de|kar)|रहने दो|हटा दो|(?:don't|dont|do not|not|no need to) (?:take|give|start|want|need)|zaroorat nahi|jarurat nahi|vendam|வேண்டாம்|bilkul nahi|not required|not needed";
 
 const NOT_DAILY = / (?:roz|roj|rozana|daily|every day|रोज|रोजाना|thinamum|dhinamum|தினமும்) (?:nahi|nahin|mat|na|not|नहीं|मत|vendam|வேண்டாம்)(?: (?:lo|lena|leni|dena|lena hai|लो|लेना|लेनी))? /gu;
 
-function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, opts: MatchOptions, list: MedicineList): Built | null {
+function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, opts: BuildOptions, list: MedicineList): Built | null {
   const status = STATUS[p.action];
   const cancel = p.cancelledBy ? src.cite([p.cancelledBy]) : [];
   const whole = evidence.map(src.slice).join(" ");
+  // "Concor 2.5 mg" given as one name is Concor and its strength.
+  const tailed = list.exact(p.name).length ? null : /^(.*\S)\s+(\d[\d./]*\s*(?:mg|mcg|g|ml|iu|%)?)\s*$/i.exec(p.name);
+  if (tailed && list.exact(tailed[1]).length) p = { ...p, name: tailed[1], strength: p.strength ?? tailed[2] };
   const nameAt = findName(p.name, evidence, src, list);
   const heardName = nameAt ? src.slice(nameAt) : "";
   if (p.name.trim() && !nameAt) return null;
@@ -238,8 +269,8 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
   const strengthAt = pickStrength(p.strength, rest, src, nameAt, list);
   const said = strengthAt ? parseStrength(joinDigits(src.slice(strengthAt))) : null;
   const formAt = ground(p.form, rest, src);
-  let form = formAt ? parseForm(src.slice(formAt)) : (parseForm(heardName) ?? (p.form ? null : parseForm(restText)));
-  const match = nameAt ? matchMedicine(heardName, { ...opts, strength: said, form }) : ({ status: "unknown", name: "", ingredients: [], products: [] } as Match);
+  let form = formAt ? parseForm(src.slice(formAt)) : (parseForm(heardName) ?? (p.form ? null : parseForm(besideName(nameAt, src))));
+  const match = nameAt ? matchMedicine(spelledName(heardName, list), { ...opts, strength: said, form }) : ({ status: "unknown", name: "", ingredients: [], products: [] } as Match);
 
   // "Drops" for a medicine that only comes for the eye.
   const has = (f: string) => match.products.some((x) => x.form.replace("~", "") === f);
@@ -264,12 +295,26 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
   const ev = strengthAt ? [strengthAt] : [];
   const pool = match.products.filter((x) => !form || sameForm(x.form, form));
   const products = pool.length ? pool : match.products;
-  if (said) {
+  // "Telma AT" and "Telma eight tea": number-like sounds where a strength belongs.
+  const nameEnd = nameAt ? tokens(src.segments[src.at.get(nameAt.segmentId)!].text.slice(nameAt.end)).length : 0;
+  const listed = !!said && products.some((x) => x.strengths.some((s) => fits(s, said) !== "no"));
+  const tail = nameAt && nameEnd ? src.segments[src.at.get(nameAt.segmentId)!].text.slice(nameAt.end) : "";
+  const byEar = (order || line.status === "taking") && tail && products.length && !listed ? strengthsByEar(tail, products) : null;
+  if (byEar && nameAt) {
+    const first = tokens(tail).find((t) => /[\p{L}\p{N}]/u.test(t.c))!;
+    const at = { segmentId: nameAt.segmentId, start: nameAt.end + first.start, end: nameAt.end + byEar.end };
+    const last = opts.lastStrength?.(match.name);
+    const guesses = [...byEar.strengths].sort((a, b) => Number(strengthText(b) === last && p.action !== "change") - Number(strengthText(a) === last && p.action !== "change"));
+    const options = [...guesses.map(strengthText), ...(last ? [last] : []), ...strengthChoices(products, form).map((c) => c.value)].filter((v, i, all) => all.indexOf(v) === i);
+    line.strength = ask<string>({ value: null, text: "", state: "check", evidence: [at] }, `${match.name} ${bareNumber(options[0])}?`, options.map((v) => ({ label: v, value: v })));
+  } else if (said) {
     const heard = src.slice(strengthAt!).trim();
     const every = distinct(products.filter((x) => form === "injection" || x.form !== "injection" || products.every((y) => y.form === "injection")).flatMap((x) => x.strengths.filter((s) => fits(s, said!) === "yes")));
     // "Glycomet GP 2" is the pack marked 2, though another pack also holds 2 mg.
     const marked = said.amounts.length === 1 ? every.filter((s) => s.label && Number(s.label) === said.amounts[0]) : [];
-    const yes = marked.length ? marked : every;
+    // "Taxim O 200" with no "syrup" or "ml" is the tablet, not 200 mg in 5 ml.
+    const solid = !form && said.per === null && !find(plain(`${besideName(nameAt, src)} ${p.amount ?? ""}`), "ml|syrup|syp|spoon|chammach|चम्मच|सिरप") ? every.filter((s) => s.per === null) : [];
+    const yes = marked.length ? marked : solid.length ? solid : every;
     if (yes.length === 1) {
       strength = asHeard(yes[0], said);
       line.strength = { value: strengthText(strength), text: strengthText(strength), state: "ok", evidence: ev };
@@ -294,10 +339,14 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
         line.strength = ask(base, `Heard "${heard}". ${strengthText(s)}, ${run.times} times a day?`, options.length ? [{ label: strengthText(s), value: strengthText(s) }, ...options.filter((o) => o.value !== strengthText(s))] : undefined);
         mark(full ? "stop" : "amber", `Heard ${match.name} "${heard}". That strength isn't listed.`);
       } else if (options.length) {
-        line.strength = ask(base, `Heard "${heard}". Which strength?`, options);
+        // Our list can miss a real pack, so the doctor may keep what was heard.
+        line.strength = ask(base, `Heard "${heard}". Which strength?`, full ? options : [...options, { label: heard, detail: "As heard, not in our list", value: heard }]);
         mark(full ? "stop" : "amber", full ? `${match.name} doesn't come as "${heard}".` : `"${heard}" isn't in our list for ${match.name}.`);
       } else line.strength = { value: heard, text: heard, state: "ok", evidence: ev };
     } else line.strength = { value: heard, text: heard, state: "ok", evidence: ev };
+    // The proposal left the strength out and the words hold more than one, so the first is not trusted.
+    const inWords = [...new Set(rest.flatMap((e) => numbersIn(src.slice(e))).filter((n) => ["bare", "strength"].includes(n.kind) && products.some((x) => x.strengths.some((y) => fits(y, { amounts: [n.n], unit: "", per: null }) === "yes"))).map((n) => n.n))];
+    if (!p.strength?.trim() && line.strength.state === "ok" && inWords.length > 1) line.strength = ask(line.strength, `${inWords.slice(0, 2).join(" or ")}?`, strengthChoices(products, form).filter((c) => inWords.some((n) => parseStrength(c.value)?.amounts.includes(n))));
   } else if (match.products.length && order) {
     const options = strengthChoices(products, form);
     if (options.length > 1) line.strength = { ...blank<string>(), question: "Which strength?", choices: options };
@@ -309,11 +358,15 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
 
   // ---------- Form ----------
   const fitting = strength && said ? products.filter((x) => x.strengths.some((s) => fits(s, said!) === "yes")) : products;
-  const forms = [...new Set(fitting.map((x) => x.form.replace("~", "")))];
-  const amountForm = parseQuantity(restText).value?.unit;
+  // A strength we don't list says nothing about the form, so every form of the medicine still counts.
+  const pick = fitting.length ? fitting : products;
+  // Nobody said injection or drops, so the ones taken by mouth are meant.
+  const byMouth = pick.filter((x) => ["tablet", "capsule", "syrup", "drops", "sachet"].includes(x.form.replace("~", "")));
+  const forms = [...new Set((!form && byMouth.length ? byMouth : pick).map((x) => x.form.replace("~", "")))];
+  const amountForm = parseQuantity(p.amount && ground(p.amount, rest, src) ? src.slice(ground(p.amount, rest, src)!) : besideName(nameAt, src)).value?.unit;
   if (!form && forms.length > 1 && amountForm) form = forms.find((f) => unitForForm(f) === amountForm) ?? null;
   if (form) {
-    const clash = match.products.length > 0 && match.status === "ok" && forms.every((f) => f && !sameForm(f, form!));
+    const clash = forms.length > 0 && match.status === "ok" && forms.every((f) => f && !sameForm(f, form!));
     line.form = { value: form, text: formText(form), state: clash ? "check" : "ok", evidence: formAt ? [formAt] : nameEvidence, ...(clash ? { question: `Our list has ${match.name} only as ${forms.map(formText).join(" or ")}.`, choices: forms.map((f) => ({ label: formText(f), value: f })) } : {}) };
   } else if (forms.length === 1 && forms[0]) {
     form = forms[0];
@@ -333,21 +386,27 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
   const t = parseTiming(timingSlice, { eye, amount: amountNumber, insulin: isInsulin });
   const odInName = !!nameAt && /\bod$/i.test(heardName.trim()) && !!p.timing && /\bod\b/i.test(p.timing) && !timingAt;
   const odBeforeStrength = !!timingAt && !!strengthAt && nameAt && /^\s*od\s*$/i.test(timingSlice) && timingAt.start < strengthAt.start && timingAt.start >= nameAt.end && !eye;
-  if (t.value && !odBeforeStrength) line.timing = { value: t.value, text: timingText(t.value), state: "ok", evidence: [timingAt!] };
+  const unknown = t.value && !eye ? unknownTimingWords(p.timing && timingAt && locate(timingWhole, p.timing).length ? p.timing : "") : [];
+  if (t.value && unknown.length && !odBeforeStrength) line.timing = ask({ value: t.value, text: timingText(t.value), state: "check", evidence: [timingAt!] }, `Heard "${timingSlice}". ${timingText(t.value)}?`, [{ label: timingText(t.value), value: timingWords(t.value) }]);
+  else if (t.value && !odBeforeStrength) line.timing = { value: t.value, text: timingText(t.value), state: "ok", evidence: [timingAt!] };
   else if (odBeforeStrength) line.timing = ask({ ...blank<Timing>(), evidence: [timingAt!] }, `Is "OD" part of the name, or once a day?`, [{ label: "Once a day", value: "once a day" }, { label: "Part of the name", value: "" }]);
   else if (runTimes) line.timing = ask({ ...blank<Timing>(), evidence: ev }, `${runTimes === 1 ? "Once" : `${runTimes} times`} a day?`, [{ label: timingText({ kind: "times", perDay: runTimes }), value: timingWords({ kind: "times", perDay: runTimes }) }]);
   else if (t.question) line.timing = ask({ ...blank<Timing>(), evidence: timingAt ? [timingAt] : [] }, t.question, t.choices);
   else if (timingSlice) line.timing = ask({ ...blank<Timing>(), evidence: [timingAt!] }, `Heard "${timingSlice}". How often?`);
   else if (order) {
     // The model left it out, but the words are there.
-    const missed = parseTiming(withoutStrength(restText, said), { eye, insulin: isInsulin });
-    if (missed.value) line.timing = ask({ value: missed.value, text: timingText(missed.value), state: "check", evidence: rest }, `${timingText(missed.value)}?`, [{ label: timingText(missed.value), value: timingWords(missed.value) }]);
-    else if (missed.question && !p.condition) line.timing = ask({ ...blank<Timing>(), evidence: rest }, missed.question, missed.choices);
+    const own = ownWords(nameAt, rest, src, list);
+    const missed = parseTiming(withoutStrength(own.map(src.slice).join(" "), said), { eye, insulin: isInsulin });
+    if (missed.value) line.timing = ask({ value: missed.value, text: timingText(missed.value), state: "check", evidence: own }, `${timingText(missed.value)}?`, [{ label: timingText(missed.value), value: timingWords(missed.value) }]);
+    else if (missed.question && !p.condition) line.timing = ask({ ...blank<Timing>(), evidence: own }, missed.question, missed.choices);
     else if (odInName) line.timing = { ...blank<Timing>(), question: `"OD" is part of the name. How often?` };
   }
 
   if (quantity.value) line.amount = { value: quantity.value, text: amountText(quantity.value), state: quantity.question ? "check" : "ok", evidence: [amountAt!], ...(quantity.question ? { question: quantity.question, choices: quantity.choices } : {}) };
-  else if (quantity.question) line.amount = ask({ ...blank<Amount>(), evidence: [amountAt!] }, quantity.question);
+  else if (order && amountAt && !quantity.question && /^\s*(?:0\.5|[1-4](?:\.5)?)\s*$/.test(plain(amountWords)) && !form && !isInsulin) {
+    const n = Number(plain(amountWords));
+    line.amount = ask<Amount>({ value: null, text: "", state: "check", evidence: [amountAt] }, `Heard "${amountWords.trim()}". ${amountText({ value: n, unit: "tablet" })}?`, (["tablet", "capsule", "sachet"] as const).map((unit) => ({ label: amountText({ value: n, unit }), value: amountText({ value: n, unit }) })));
+  } else if (quantity.question) line.amount = ask({ ...blank<Amount>(), evidence: [amountAt!] }, quantity.question);
   const tv = line.timing.value;
   if (tv?.kind === "daily" && timingAt) {
     const counts = [tv.morning, tv.noon, tv.evening, tv.night].filter((n) => n > 0);
@@ -432,12 +491,49 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
   const photo = evidence.every((e) => src.segments[src.at.get(e.segmentId)!].source === "photo");
   if (photo && line.status !== "taking") line.status = "taking";
   if (photo && line.name.state === "ok") line.name = ask(line.name, `${line.name.text}, read from a photo. Right?`, [{ label: "Yes", value: line.name.text }]);
-  if (!isOrder(line)) quiet(line, line.status === "taking");
-  return { line, match, strength, form, order: src.order(evidence[0]), said, action: p.action, body: rest, carried: new Set() };
+  neverBlackWhenDifferent(p, line, { strength, said, rest, src, eye, insulin: isInsulin, form, amountNumber, products });
+  const unread = new Set(FIELDS.filter((f) => f in p && !!(p[f as "strength"] ?? "").trim() && !line[f].text));
+  if (!isOrder(line)) quiet(line, line.status === "taking", src);
+  return { line, match, strength, form, order: src.order(evidence[0]), said, action: p.action, body: rest, carried: new Set(), unread };
 }
 
-/** Only orders ask for what's missing. */
-function quiet(line: MedicineLine, keepName: boolean) {
+/**
+ * The last word on every field: black only when it is the value the proposal names, and nobody took it back.
+ * Anything else shows both values and asks.
+ */
+function neverBlackWhenDifferent(p: ProposedMedicine, line: MedicineLine, c: { strength: Strength | null; said: SaidStrength | null; rest: Evidence[]; src: Source; eye: boolean; insulin: boolean; form: string | null; amountNumber: number | null; products: Product[] }) {
+  const settle = <T>(field: Field<T>, words: string | null, read: (w: string) => T | null, same: (a: T, b: T) => boolean, show: (v: T) => string, value: (v: T) => string): Field<T> => {
+    if (field.state !== "ok" || field.value === null) return field;
+    const named = words?.trim() ? read(words) : null;
+    const later = field.evidence[0] ? takenBack(field.evidence[0], c.rest, c.src, read, same) : null;
+    const other = named !== null && !same(named, field.value) ? named : later;
+    if (other === null || same(other, field.value)) return field;
+    const both = [other, field.value].map((v) => ({ label: show(v), value: value(v) }));
+    return ask(field, `${both[1].label} or ${both[0].label}?`, both);
+  };
+  const strengthOf = (w: string) => {
+    const s = parseStrength(joinDigits(w));
+    if (!s) return null;
+    // "GP 2" fits two packs, and the one shown is one of them. An unlisted name shows the words themselves.
+    if (c.strength ? fits(c.strength, s) === "yes" : !!c.said && c.said.unit === s.unit && c.said.per === s.per && c.said.amounts.join() === s.amounts.join()) return line.strength.text;
+    const real = distinct(c.products.flatMap((x) => x.strengths.filter((y) => fits(y, s) === "yes")));
+    return real.length === 1 ? strengthText(asHeard(real[0], s)) : strengthText(asSaid(s));
+  };
+  const text = (v: string) => v;
+  line.strength = settle(line.strength, p.strength, strengthOf, (a, b) => a === b, text, text);
+  line.amount = settle(line.amount, p.amount, (w) => parseQuantity(w, c.form).value, (a, b) => a.value === b.value && a.unit === b.unit, amountText, amountText);
+  line.timing = settle(line.timing, p.condition ? null : p.timing, (w) => parseTiming(c.said && tokens(w)[0]?.n === c.said.amounts[0] ? withoutStrength(w, c.said) : w, { eye: c.eye, amount: c.amountNumber, insulin: c.insulin }).value, (a, b) => sameRate(a, b, true), timingText, timingWords);
+  line.food = settle(line.food, p.food, (w) => parseFood(w).value, (a, b) => a === b, foodText, (f) => foodText(f).toLowerCase());
+  line.duration = settle(line.duration, p.duration, (w) => parseDuration(w).value, (a, b) => durationText(a) === durationText(b), durationText, durationText);
+}
+
+/** Only orders ask for what's missing. The words that were read stay on the line even when we can't place them. */
+function quiet(line: MedicineLine, keepName: boolean, src: Source) {
+  for (const f of FIELDS) {
+    const field = line[f] as Field<unknown>;
+    const words = field.evidence[0] ? src.slice(field.evidence[0]).trim() : "";
+    if (!field.text && field.question && words && words.length <= 60) field.text = words;
+  }
   for (const f of ["strength", "form", "amount", "timing", "food", "duration", "condition", "route", "side", ...(keepName ? [] : ["name"])] as const) {
     const field = line[f as "strength"];
     if (field.state === "blank" || !field.text) line[f as "strength"] = { value: field.value, text: field.text, state: field.text ? "ok" : "blank", evidence: field.evidence };
@@ -446,34 +542,110 @@ function quiet(line: MedicineLine, keepName: boolean) {
   line.marks = [];
 }
 
+/** "80 mg" as "80", because that is how it is said. */
+const bareNumber = (s: string) => s.replace(/ mg$/, "");
 const distinct = (all: Strength[]) => all.filter((s, i) => all.findIndex((x) => strengthText({ ...x, label: "" }) === strengthText({ ...s, label: "" })) === i);
 const asSaid = (s: SaidStrength): Strength => ({ label: "", parts: s.amounts.map((n) => (s.unit === "mcg" ? { value: n / 1000, unit: "mcg" } : { value: n, unit: s.unit === "" ? "mg" : s.unit })), per: s.per });
+
+/** The words after the name that belong to this medicine, stopping at the next one named. */
+function ownWords(nameAt: Evidence | null, rest: Evidence[], src: Source, list: MedicineList): Evidence[] {
+  if (!nameAt) return rest;
+  const next = mentionsIn(src.segments[src.at.get(nameAt.segmentId)!].text, list).find((m) => m.start >= nameAt.end)?.start ?? Infinity;
+  return rest.flatMap((e) => {
+    if (e.segmentId !== nameAt.segmentId) return [e];
+    const cut = { ...e, start: Math.max(e.start, nameAt.end), end: Math.min(e.end, next) };
+    return cut.end > cut.start ? [cut] : [];
+  });
+}
+
+/**
+ * The word before a name and the few after it, up to a comma, as in "Tab PCM 650" and "Calpol 120/5 syrup".
+ * Anything further may belong to the next medicine.
+ */
+function besideName(nameAt: Evidence | null, src: Source): string {
+  if (!nameAt) return "";
+  const text = src.segments[src.at.get(nameAt.segmentId)!].text;
+  const before = tokens(text.slice(0, nameAt.start)).at(-1);
+  const after: string[] = [];
+  let words = 0;
+  const tail = text.slice(nameAt.end);
+  const line = tail.indexOf("\n");
+  for (const t of tokens(tail)) {
+    if (/^[,;.?!।]$/.test(t.c) || words >= 4 || (line >= 0 && t.start > line)) break;
+    after.push(t.c);
+    if (/[\p{L}\p{N}]/u.test(t.c)) words++;
+  }
+  return `${before && /\p{L}/u.test(before.c) ? before.c : ""} ${after.join(" ")}`;
+}
 
 /** The strength is never a number of days, times or tablets, whatever the model says. */
 function pickStrength(words: string | null, rest: Evidence[], src: Source, nameAt: Evidence | null, list: MedicineList): Evidence | null {
   const known = nameAt ? list.exact(src.slice(nameAt)).flatMap((p) => p.strengths) : [];
+  const exists = (n: number) => known.some((s) => fits(s, { amounts: [n], unit: "", per: null }) === "yes");
   const want = words ? parseStrength(words) : null;
-  for (const span of rest) {
+  const read = rest.map((span) => {
     const text = src.slice(span);
     const nums = numbersIn(text);
     const usable = nums.filter((n) => n.kind === "strength" || n.kind === "bare" || (n.kind === "times" && n.n > 8));
-    const right = nameAt && nameAt.segmentId === span.segmentId && nameAt.end <= span.start ? usable.filter((n) => tokens(text.slice(0, n.start)).every((t) => !/[\p{L}\p{N}]/u.test(t.c) || !!find(` ${t.c} `, FORM_WORDS))) : [];
-    if (words) {
-      const exact = ground(words, [span], src);
+    const beside = nameAt && nameAt.segmentId === span.segmentId && nameAt.end <= span.start;
+    const first = (n: { start: number }) => tokens(text.slice(0, n.start)).every((t) => !/[\p{L}\p{N}]/u.test(t.c) || !!find(` ${t.c} `, FORM_WORDS));
+    // "Zoryl 2 tablet": a small number right after the name is its strength when the pad's own words say so.
+    const right = beside ? nums.filter((n) => first(n) && (usable.includes(n) || (n.kind === "amount" && !!find(` ${n.unit} `, "tab|tabs|tablets?|caps?|capsules?|goli|गोली|टैबलेट|टेबलेट")))) : [];
+    return { span, text, usable, right };
+  });
+  const at = (r: (typeof read)[number], n: SaidNumber): Evidence => ({ segmentId: r.span.segmentId, start: r.span.start + n.start, end: r.span.start + (n.kind === "strength" ? n.end : endOfNumber(r.text, n.start)) });
+
+  // The proposal's own words come first, in every quote, so a correction said later is never missed.
+  if (words)
+    for (const r of read) {
+      const exact = ground(words, [r.span], src);
       const parsed = exact ? parseStrength(src.slice(exact)) : null;
-      if (exact && parsed && (parsed.amounts.length > 1 || parsed.per !== null || parsed.unit !== "" || usable.some((n) => span.start + n.start === exact.start))) return exact;
-      const n = want && usable.find((x) => x.n === want.amounts[0] && (!want.unit || x.unit === "" ? !want.unit || x.kind === "strength" : (strengthUnit(x.unit)?.unit ?? "") === want.unit));
-      if (n) return { segmentId: span.segmentId, start: span.start + n.start, end: span.start + (n.kind === "strength" ? n.end : endOfNumber(text, n.start)) };
+      if (exact && parsed && (parsed.amounts.length > 1 || parsed.per !== null || parsed.unit !== "" || [...r.usable, ...r.right].some((n) => r.span.start + n.start === exact.start))) return exact;
+      const n = want && [...r.usable, ...r.right].find((x) => x.n === want.amounts[0] && (!want.unit || x.unit === "" ? !want.unit || x.kind === "strength" : (strengthUnit(x.unit)?.unit ?? "") === want.unit));
+      if (n) return at(r, n);
     }
-    // The model gave no strength, or one nobody said, and a number comes straight after the name.
-    const near = right[0];
-    const pair = near && /^\d \d\d(?:\.\d+)?(?!\d)/.exec(text.slice(near.start));
-    if (pair && known.some((s) => fits(s, { amounts: [Number(joinDigits(pair[0]))], unit: "", per: null }) === "yes")) return { segmentId: span.segmentId, start: span.start + near.start, end: span.start + near.start + pair[0].length };
-    if (near && (near.n >= 5 || near.kind === "strength" || known.some((s) => fits(s, { amounts: [near.n], unit: "", per: null }) === "yes")) && !/^\s*[-–+x]/.test(text.slice(endOfNumber(text, near.start))) && near.kind !== "times") return { segmentId: span.segmentId, start: span.start + near.start, end: span.start + (near.kind === "strength" ? near.end : endOfNumber(text, near.start)) };
-    if (near && near.kind === "times") return { segmentId: span.segmentId, start: span.start + near.start, end: span.start + endOfNumber(text, near.start) };
+  // The proposal gave no strength, or one nobody said, and a number comes straight after the name.
+  for (const r of read) {
+    const near = r.right.find((n) => n.kind !== "amount");
+    if (!near) continue;
+    const start = r.span.start + near.start;
+    const pair = /^\d \d\d(?:\.\d+)?(?!\d)/.exec(r.text.slice(near.start));
+    if (pair && exists(Number(joinDigits(pair[0])))) return { segmentId: r.span.segmentId, start, end: start + pair[0].length };
+    if (near.kind === "times") return { segmentId: r.span.segmentId, start, end: r.span.start + endOfNumber(r.text, near.start) };
+    if ((near.n >= 5 || near.kind === "strength" || exists(near.n)) && !/^\s*[-–+x]/.test(r.text.slice(endOfNumber(r.text, near.start)))) return at(r, near);
   }
   return null;
 }
+
+/** "Not 500, make it 1000" refuses what comes next. */
+const REFUSED = /\b(?:not|instead of|rather than)\s+(?:at\s+|for\s+)?$/i;
+/** "1000 not 500" and "night instead of morning" keep the first value, so "not" and "instead" are left out here. */
+const TAKEN_BACK = "nahi|nahin|नहीं|नही|no|sorry|galat|गलत|wrong|actually|mat|मत|vendam|illa|வேண்டாம்|இல்ல|இல்லை|ki jagah|की जगह|cancel|(?:hata|badal|badha|bada|ghata) (?:ke|kar)|hatake|hatakar|badhake|badhakar|(?:हटा|बदल|बढ़ा|घटा) (?:के|कर)|हटाकर|बदलकर|बढ़ाकर|घटाकर|edhuthuttu|எடுத்துட்டு";
+/** What the words say next, when they take this value back, as in "500 nahi, 1000 kar dete hain". */
+function takenBack<T>(at: Evidence, rest: Evidence[], src: Source, read: (words: string) => T | null, same: (a: T, b: T) => boolean): T | null {
+  const said = src.slice(at);
+  const was = read(said);
+  if (was === null) return null;
+  for (const span of rest) {
+    const text = src.slice(span);
+    for (const hit of locate(text, said)) {
+      const tail = text.slice(hit.end);
+      const refused = REFUSED.exec(text.slice(0, hit.start));
+      if (refused) {
+        const instead = [tail, text.slice(0, refused.index)].map(read).find((v) => v !== null && !same(v, was));
+        if (instead != null) return instead;
+      }
+      const no = find(plain(tail), TAKEN_BACK);
+      // Straight after the value, or after one more word.
+      if (!no || plain(tail).slice(0, no.index).trim().split(" ").filter(Boolean).length > 1) continue;
+      const word = locate(tail, no[0].trim())[0];
+      const next = word ? read(tail.slice(word.end)) : null;
+      if (next !== null && !same(next, was)) return next;
+    }
+  }
+  return null;
+}
+
 /** One listener writes "6 50" for 650 and "6 20 5" for 625. */
 const joinDigits = (s: string) => s.replace(/(?<![\d.])([1-9]) ([2-9])0 ([1-9])(?=\s*(?:mg|mcg|tab|$))/gi, "$1$2$3").replace(/(?<![\d.])([1-9]) (\d\d(?:\.\d+)?)(?!\d)/g, "$1$2");
 const endOfNumber = (text: string, start: number) => tokens(text).find((t) => t.start === start)?.end ?? start;
@@ -502,12 +674,19 @@ function settle(built: Built[]): Built[] {
   for (const b of out.filter((x) => x.line.status === "continue" || x.line.status === "changed")) {
     const t = out.find((o) => o.line.status === "taking" && sameMedicine(o, b));
     if (!t) continue;
-    for (const f of FIELDS) if (b.line[f].state === "blank" && t.line[f].text) (b.line[f] as Field<unknown>) = { ...(t.line[f] as Field<unknown>), question: undefined, choices: undefined };
-    if (!b.strength) b.strength = t.strength;
+    for (const f of FIELDS) if (b.line[f].state === "blank" && t.line[f].text) (b.line[f] as Field<unknown>) = b.unread.has(f) ? wasBefore(b, f, t.line[f] as Field<unknown>) : { ...(t.line[f] as Field<unknown>), question: undefined, choices: undefined };
+    if (!b.strength && !b.unread.has("strength")) b.strength = t.strength;
     b.line.evidence.push(...t.line.evidence);
     out.splice(out.indexOf(t), 1);
   }
   return out;
+}
+
+/** Something was said for this field and we could not read it, so the old value is offered and never assumed. */
+function wasBefore(b: Built, field: string, was: Field<unknown>): Field<unknown> {
+  const old = field === "timing" ? timingWords(was.value as Timing) : was.text;
+  const others = field === "strength" ? strengthChoices(b.match.products, b.form).filter((c) => c.label !== was.text) : [];
+  return ask({ value: null, text: "", state: "check", evidence: b.line[field as "strength"].evidence }, `It was ${was.text}. What is it now?`, [...(b.line[field as "strength"].choices ?? others), { label: was.text, value: old }].filter((c, i, all) => all.findIndex((x) => x.label === c.label) === i));
 }
 
 const FIELDS = ["strength", "form", "amount", "timing", "food", "duration", "condition", "route", "side"] as const;
@@ -558,24 +737,41 @@ function expandPrevious(built: Built[], proposal: Proposal, previous: PadInput["
     for (const f of FIELDS) {
       const now = b.line[f] as Field<unknown>;
       const was = m[f] as Field<unknown>;
-      if (!now.text && !(f === "strength" && b.said) && was.text) {
-        (b.line[f] as Field<unknown>) = { value: was.value, text: was.text, state: "ok", evidence };
-        b.carried.add(f);
+      if (now.text || !was.text) continue;
+      if (b.unread.has(f) || now.state === "check") {
+        // Heard and not read, such as "Telma AT". Keep any better question and put the old value last.
+        if (now.question && now.choices) (b.line[f] as Field<unknown>) = { ...now, choices: [...now.choices.filter((c) => c.label !== was.text), { label: was.text, value: f === "timing" ? timingWords(was.value as Timing) : was.text }] };
+        else (b.line[f] as Field<unknown>) = wasBefore(b, f, was);
+        if (f === "strength") b.line.previously ??= was.text;
+        continue;
       }
+      (b.line[f] as Field<unknown>) = { value: was.value, text: was.text, state: "ok", evidence };
+      b.carried.add(f);
     }
-    if (!b.strength && !b.said) b.strength = strengthOf(m, list);
+    if (!b.strength && !b.said && b.line.strength.state !== "check") b.strength = strengthOf(m, list);
+    // The words announce a change, and nothing we read is different. Ask, and never print the old dose as the new one.
+    if (b.action === "change" && FIELDS.every((f) => !b.line[f].text || b.line[f].text === m[f].text) && FIELDS.every((f) => b.line[f].state !== "check") && b.line.strength.text) {
+      b.line.previously ??= m.strength.text;
+      b.line.strength = wasBefore(b, "strength", m.strength as Field<unknown>) as Field<string>;
+      b.strength = null;
+    }
     if (b.line.status === "new") b.line.status = "continue";
   };
 
   const repeat = proposal.repeatPrevious;
   const said = repeat ? src.cite(repeat.quotes) : [];
   if (repeat && said.length) {
+    // The medicines may have been named one by one, and then nothing is missing.
+    if (!old.length && lines.some((b) => b.line.status === "continue")) return lines;
     if (!old.length) {
-      visit.push({ code: "unclear", level: "amber", message: "No earlier prescription here. Say them or add a photo.", lineIds: [], evidence: said });
+      visit.push({ code: "unclear", level: "amber", message: NO_EARLIER, lineIds: [], evidence: said });
       return lines;
     }
     const words = said.map(src.slice).join(" . ");
     const span = parseDuration(words).value;
+    // The patient asked for the same and the doctor said no, or changed their mind.
+    const refused = segments(src, said).map((e) => ({ e, no: locate(src.slice(e), find(plain(src.slice(e)), NOT_SAME)?.[0].trim() ?? "")[0] })).find((x) => x.no);
+    if (refused?.no) visit.push({ code: "unclear", level: "amber", message: `Heard "${src.slice(refused.e).slice(refused.no.start, refused.no.end)}". Check the medicines copied from before.`, lineIds: [], evidence: [{ ...refused.e, start: refused.e.start + refused.no.start, end: refused.e.start + refused.no.end }] });
     const except = repeat.exceptNames.filter((n) => mentions(words, n) || src.segments.some((s) => mentions(s.text, n)));
     old.forEach((m, i) => {
       if (lines.some((b) => b.line.status === "stopped" && key(b.line.name.value ?? "") === key(m.name.value ?? ""))) return;
@@ -590,19 +786,26 @@ function expandPrevious(built: Built[], proposal: Proposal, previous: PadInput["
           (line[f] as Field<unknown>) = { value: v.value, text: v.text, state: v.text ? "ok" : "blank", evidence: v.text ? [...said] : [] };
         }
         line.steps = undefined;
-        b = { line, match: matchMedicine(nameFor(m), { list }), strength: strengthOf(m, list), form: m.form.value, order: src.order(said[0]) + i / 1000, said: null, action: "continue", body: [], from: "previous", carried: new Set() };
+        b = { line, match: matchMedicine(nameFor(m), { list }), strength: strengthOf(m, list), form: m.form.value, order: src.order(said[0]) + i / 1000, said: null, action: "continue", body: [], from: "previous", carried: new Set(), unread: new Set() };
         lines.push(b);
       } else carry(b, m, said);
       if (span && !(b.line.duration.text && b.line.duration.evidence.some((e) => !said.includes(e)))) b.line.duration = { value: span, text: durationText(span), state: "ok", evidence: [...said] };
     });
     return lines;
   }
+  // The model can miss "same medicines", and then most of the slip would be gone without a word.
+  const again = lines.some((b) => b.line.status === "continue") ? null : saysSameAgain(src.segments);
+  if (again) visit.push({ code: "unclear", level: "amber", message: old.length ? '"Same medicines" heard, but nothing was copied.' : NO_EARLIER, lineIds: [], evidence: [again] });
   for (const m of old) {
     const b = from(m);
     if (b && (b.line.status === "changed" || b.line.status === "continue")) carry(b, m, []);
   }
   return lines;
 }
+const NO_EARLIER = "No earlier prescription here. Say them or add a photo.";
+const NOT_SAME = "same (?:dawai |dawa |medicine |medicines |wali )?(?:nahi|nahin|mat|नहीं)|सेम (?:दवाई |दवा )?(?:नहीं|मत)|not (?:the )?same";
+/** Everything said from the first of these words on. */
+const segments = (src: Source, from: Evidence[]): Evidence[] => src.segments.filter((s, i) => i >= src.at.get(from[0].segmentId)!).map((s) => ({ segmentId: s.id, start: 0, end: s.text.length }));
 const nameFor = (m: MedicineLine) => (m.generic && m.name.value ? `${m.name.value} (${m.generic})` : (m.name.value ?? m.name.text));
 function strengthOf(m: MedicineLine, list: MedicineList): Strength | null {
   if (!m.strength.text) return null;
@@ -661,7 +864,7 @@ function compareListeners(built: Built[], src: Source, opts: MatchOptions) {
       if (b.said && strengthAt) {
         const want = b.said.amounts[0];
         // "6 50" is 650, and "60 के" is 60K.
-        const spelledApart = apart.some((n) => n.n === want) || nums.some((n) => n.n * 1000 === want) || !!runs;
+        const spelledApart = apart.some((n) => n.n === want) || nums.some((n) => n.n * 1000 === want) || !!runs || !!strengthsByEar(withoutName(theirs, line.name.text, src.slice(nameAt)), b.match.products)?.strengths.some((s) => fits(s, b.said!) === "yes");
         const candidates = nums.filter((n) => n.kind === "strength" || n.kind === "bare" || (n.kind === "times" && n.n > 8) || n.n === b.said!.amounts[0]);
         const unitClash = b.said.unit !== "" && candidates.some((n) => n.kind === "strength" && n.n === b.said!.amounts[0] && strengthUnit(n.unit)?.unit !== b.said!.unit);
         if ((!candidates.some((n) => n.n === want) && !spelledApart) || unitClash) {
@@ -736,6 +939,8 @@ function withoutStrength(text: string, said: SaidStrength | null): string {
   let cut = 0;
   for (let i = 0; i < t.length; i++) {
     const x = t[i];
+    // "20 units subah" is a dose of insulin.
+    if (x.n !== undefined && find(` ${t[i + 1]?.c ?? ""} `, "units?|यूनिट|யூனிட்") && !said?.amounts.includes(x.n)) break;
     const strengthLike = x.n !== undefined && (x.n >= 5 || said?.amounts.includes(x.n) || !!strengthUnit(t[i + 1]?.c ?? "") || (t[i + 1]?.n ?? 0) >= 10);
     if (strengthLike || (cut > 0 && (strengthUnit(x.c) || /^[/-]$/.test(x.c) || x.c === "by")) || (cut === 0 && !!find(` ${x.c} `, FORM_WORDS))) cut = x.end;
     else if (/[\p{L}\p{N}]/u.test(x.c)) break;
@@ -763,7 +968,8 @@ const NO = "no: not that";
  */
 function confirmByEar(b: Built, src: Source) {
   const { line } = b;
-  if (b.confirmed || (line.status !== "stopped" && line.status !== "changed") || line.name.state === "check") return;
+  // One question is enough. Choosing the new strength answers this one too.
+  if (b.confirmed || (line.status !== "stopped" && line.status !== "changed") || line.name.state === "check" || line.strength.state === "check") return;
   const heard = line.evidence.some((e) => ["mic", "upload"].includes(src.segments[src.at.get(e.segmentId)!].source));
   if (!heard || !line.name.text) return;
   const to = line.status === "changed" && line.previously && line.strength.text ? ` to ${line.strength.text}` : "";
@@ -937,6 +1143,11 @@ function editField(b: Built, field: keyof MedicineLine, text: string, c: EditCon
       b.strength = readTyped(text, b.match);
       const shown = b.strength ? strengthText(b.strength) : text;
       line.strength = done(shown || null, shown);
+      if (line.status === "changed") {
+        b.confirmed = true;
+        // They picked the old dose, so nothing changed after all.
+        if (line.previously === shown) Object.assign(line, { status: "continue", previously: undefined });
+      }
       clear("impossible-strength", "listeners-differ");
       const said = parseStrength(text);
       const full = b.match.products.filter((p) => p.full && (!b.form || sameForm(p.form, b.form)));

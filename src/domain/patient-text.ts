@@ -14,7 +14,7 @@ export const PHRASES: Record<PatientLang, Phrases> = {
     fever: "If there is fever", headache: "If there is a headache", pain: "If there is pain", vomiting: "If there is vomiting", loose: "If there are loose motions", acidity: "If there is acidity", cough: "If there is a cough", itching: "If there is itching", breathless: "If breathing is hard", sleep: "If you can't sleep", dizzy: "If you feel dizzy",
     leftEye: "Left eye", rightEye: "Right eye", bothEyes: "Both eyes", leftEar: "Left ear", rightEar: "Right ear", bothEars: "Both ears", left: "Left side", right: "Right side", both: "Both sides",
     eye: "Put in the eye", ear: "Put in the ear", nose: "For the nose", skin: "Put on the skin. Do not swallow", inhale: "Breathe it in", injection: "By injection", tongue: "Keep under the tongue", local: "Do not swallow",
-    then: "Then", stopped: "Stop taking this medicine", changed: "Before {a}, now {b}", askTiming: "Ask the doctor when to take it", askAmount: "Ask the doctor how much to take",
+    then: "Then", stopped: "Stop taking this medicine", changed: "Before {a}, now {b}", askTiming: "Ask the doctor when to take it", checkFirst: "Check this medicine with the doctor before taking it", askAmount: "Ask the doctor how much to take",
     sunday: "On Sunday", monday: "On Monday", tuesday: "On Tuesday", wednesday: "On Wednesday", thursday: "On Thursday", friday: "On Friday", saturday: "On Saturday",
     titleMedicines: "Your medicines", titleStop: "Medicines to stop", titleTests: "Tests", titleAdvice: "Advice", titleReview: "Next visit", review: "Come back on {n}", titleAllergy: "Allergy",
   },
@@ -26,7 +26,7 @@ export const PHRASES: Record<PatientLang, Phrases> = {
     fever: "बुखार होने पर", headache: "सिर दर्द होने पर", pain: "दर्द होने पर", vomiting: "उल्टी होने पर", loose: "दस्त होने पर", acidity: "पेट या सीने में जलन होने पर", cough: "खांसी होने पर", itching: "खुजली होने पर", breathless: "सांस लेने में तकलीफ होने पर", sleep: "नींद न आने पर", dizzy: "चक्कर आने पर",
     leftEye: "बाईं आंख में", rightEye: "दाईं आंख में", bothEyes: "दोनों आंखों में", leftEar: "बाएं कान में", rightEar: "दाएं कान में", bothEars: "दोनों कानों में", left: "बाईं तरफ", right: "दाईं तरफ", both: "दोनों तरफ",
     eye: "आंख में डालें", ear: "कान में डालें", nose: "नाक के लिए", skin: "त्वचा पर लगाएं। खाएं नहीं", inhale: "सांस के साथ अंदर खींचें", injection: "इंजेक्शन से", tongue: "जीभ के नीचे रखें", local: "मुंह से न लें",
-    then: "फिर", stopped: "यह दवा अब न लें", changed: "पहले {a}, अब {b}", askTiming: "कब लेनी है, डॉक्टर से पूछें", askAmount: "कितनी लेनी है, डॉक्टर से पूछें",
+    then: "फिर", stopped: "यह दवा अब न लें", changed: "पहले {a}, अब {b}", askTiming: "कब लेनी है, डॉक्टर से पूछें", checkFirst: "यह दवा लेने से पहले डॉक्टर से पूछ लें", askAmount: "कितनी लेनी है, डॉक्टर से पूछें",
     sunday: "रविवार को", monday: "सोमवार को", tuesday: "मंगलवार को", wednesday: "बुधवार को", thursday: "गुरुवार को", friday: "शुक्रवार को", saturday: "शनिवार को",
     titleMedicines: "आपकी दवाइयां", titleStop: "ये दवाइयां बंद करें", titleTests: "जांच", titleAdvice: "सलाह", titleReview: "अगली बार कब आना है", review: "{n} को दोबारा दिखाएं", titleAllergy: "एलर्जी",
   },
@@ -38,7 +38,7 @@ export const PHRASES: Record<PatientLang, Phrases> = {
     fever: "காய்ச்சல் இருந்தால்", headache: "தலைவலி இருந்தால்", pain: "வலி இருந்தால்", vomiting: "வாந்தி இருந்தால்", loose: "வயிற்றுப்போக்கு இருந்தால்", acidity: "நெஞ்செரிச்சல் இருந்தால்", cough: "இருமல் இருந்தால்", itching: "அரிப்பு இருந்தால்", breathless: "மூச்சு விட சிரமம் இருந்தால்", sleep: "தூக்கம் வராவிட்டால்", dizzy: "தலைசுற்றல் இருந்தால்",
     leftEye: "இடது கண்ணில்", rightEye: "வலது கண்ணில்", bothEyes: "இரண்டு கண்களிலும்", leftEar: "இடது காதில்", rightEar: "வலது காதில்", bothEars: "இரண்டு காதுகளிலும்", left: "இடது பக்கம்", right: "வலது பக்கம்", both: "இரண்டு பக்கமும்",
     eye: "கண்ணில் விடவும்", ear: "காதில் விடவும்", nose: "மூக்குக்கு", skin: "தோலில் தடவவும். சாப்பிட வேண்டாம்", inhale: "மூச்சில் உள்ளே இழுக்கவும்", injection: "ஊசி மூலம்", tongue: "நாக்கின் அடியில் வைக்கவும்", local: "வாயில் போட வேண்டாம்",
-    then: "பிறகு", stopped: "இந்த மருந்தை இனி எடுக்க வேண்டாம்", changed: "முன்பு {a}, இப்போது {b}", askTiming: "எப்போது எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்", askAmount: "எவ்வளவு எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்",
+    then: "பிறகு", stopped: "இந்த மருந்தை இனி எடுக்க வேண்டாம்", changed: "முன்பு {a}, இப்போது {b}", askTiming: "எப்போது எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்", checkFirst: "இந்த மருந்தை எடுக்கும் முன் டாக்டரிடம் கேட்கவும்", askAmount: "எவ்வளவு எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்",
     sunday: "ஞாயிறு அன்று", monday: "திங்கள் அன்று", tuesday: "செவ்வாய் அன்று", wednesday: "புதன் அன்று", thursday: "வியாழன் அன்று", friday: "வெள்ளி அன்று", saturday: "சனி அன்று",
     titleMedicines: "உங்கள் மருந்துகள்", titleStop: "நிறுத்த வேண்டிய மருந்துகள்", titleTests: "பரிசோதனைகள்", titleAdvice: "ஆலோசனை", titleReview: "அடுத்த முறை எப்போது வர வேண்டும்", review: "{n} அன்று மீண்டும் வரவும்", titleAllergy: "ஒவ்வாமை",
   },
@@ -103,14 +103,19 @@ function when(timing: Timing, amount: Amount | null, unit: Amount["unit"] | null
 
 const LOCAL: Record<string, string> = { eye: "eye", ear: "ear", nasal: "nose", cream: "skin", ointment: "skin", gel: "skin", skin: "skin", inhaler: "inhale", respule: "inhale", injection: "injection", local: "local" };
 
+/** True while the doctor still has a question open on what the medicine is or how to take it. */
+export const needsAsking = (line: MedicineLine): boolean => [line.name, line.strength, line.amount, line.timing, line.duration].some((f) => f.state === "check");
+
 /**
  * How to take one medicine, without its name, which the page prints in English above it.
  * A gap is never guessed: with no timing it says to ask the doctor.
+ * While anything is unsettled it gives no dose and no timing at all, only the instruction to check first.
  */
 export function patientText(line: MedicineLine, lang: PatientLang): string {
   const t = PHRASES[lang];
   const stop = lang === "hi" ? "।" : ".";
   if (line.status === "cancelled" || line.status === "taking") return "";
+  if (needsAsking(line)) return `${t.checkFirst}${stop}`;
   if (line.status === "stopped") return `${t.stopped}${stop}`;
   const form = (line.form.value ?? "").replace("~", "");
   const amount = line.amount.value;

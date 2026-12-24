@@ -1,3 +1,4 @@
+import { GoogleAuth } from "google-auth-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/listen/route";
 import { toWav } from "@/client/audio/wav";
@@ -192,6 +193,20 @@ describe("the adapters", () => {
     vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_JSON", "not json, private-key-text");
     const error = (await hear(parseEar("gemini:gemini-3.5-transcribe"), ask).catch((e: ListenError) => e)) as ListenError;
     expect(error.message).toBe("Its sign-in is not set up correctly on this server.");
+  });
+
+  // After the broken account above, because a sign-in that works is kept.
+  it("takes the clock out of what Gemini wrote, and leaves doses and clinic times alone", async () => {
+    vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_JSON", '{"client_email":"a@example.com","private_key":"k","project_id":"p"}');
+    vi.spyOn(GoogleAuth.prototype, "getAccessToken").mockImplementation(async () => "t");
+    vi.spyOn(GoogleAuth.prototype, "getProjectId").mockImplementation(async () => "p");
+    const heard = async (text: string) => {
+      reply = Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+      return (await hear(parseEar("gemini:gemini-3.5-flash"), ask)).text;
+    };
+    expect(await heard("00:00 Telma 40 सुबह 00:04 एक")).toBe("Telma 40 सुबह एक");
+    expect(await heard("Telma 40 at 8:30, 1-0-1")).toBe("Telma 40 at 8:30, 1-0-1");
+    vi.restoreAllMocks();
   });
 });
 

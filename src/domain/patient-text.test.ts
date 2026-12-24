@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { patientReview, patientText, PATIENT_MONTHS, PHRASES } from "./patient-text";
+import { needsAsking, patientReview, patientText, PATIENT_MONTHS, PHRASES } from "./patient-text";
 import type { Amount, Duration, Field, MedicineLine, Timing } from "./types";
 import { CHILD, LIMITS } from "./rule-tables";
 
@@ -30,6 +30,21 @@ describe("the patient's half", () => {
     expect(patientText(line({}), "hi")).toBe("कब लेनी है, डॉक्टर से पूछें।");
     expect(patientText(line({ status: "stopped" }), "ta")).toBe("இந்த மருந்தை இனி எடுக்க வேண்டாம்.");
     expect(patientText(line({ status: "cancelled" }), "hi")).toBe("");
+  });
+  test("a line with an open question gives no dose and no time, in any language", () => {
+    const full = { timing: f<Timing>({ ...bd, morning: 2, night: 2 }), amount: f<Amount>({ value: 2, unit: "tablet" }), food: f("after" as const), duration: f<Duration>({ days: 5 }) };
+    const only = { en: "Check this medicine with the doctor before taking it.", hi: "यह दवा लेने से पहले डॉक्टर से पूछ लें।", ta: "இந்த மருந்தை எடுக்கும் முன் டாக்டரிடம் கேட்கவும்." };
+    expect(needsAsking(line(full))).toBe(false);
+    for (const field of ["name", "strength", "amount", "timing", "duration"] as const) {
+      const base = line(full);
+      const l = { ...base, [field]: { ...base[field], state: "check", question: "Right?" } } as MedicineLine;
+      expect(needsAsking(l), field).toBe(true);
+      for (const lang of ["en", "hi", "ta"] as const) expect(patientText(l, lang), `${field} ${lang}`).toBe(only[lang]);
+    }
+    // The doctor's answer brings the full line back, and a gap keeps its own words.
+    const settled = line({ ...full, strength: { ...f("650 mg"), state: "doctor" } });
+    expect([needsAsking(settled), patientText(settled, "en")]).toEqual([false, "Morning 2 tablets, Night 2 tablets. After food. For 5 days."]);
+    expect(needsAsking(line({}))).toBe(false);
   });
   test("an eye drop names the eye", () => expect(patientText(line({ form: f("eye"), side: f("right" as const), amount: f<Amount>({ value: 1, unit: "drop" }), timing: f<Timing>({ kind: "times", perDay: 4 }) }), "hi")).toBe("दिन में 4 बार, 1 बूंद। दाईं आंख में।"));
   test("the review date", () => expect(patientReview("2026-05-07", "hi")).toBe("7 मई 2026 को दोबारा दिखाएं"));
