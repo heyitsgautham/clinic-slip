@@ -1,0 +1,180 @@
+# name | maker | INGREDIENTS | products
+# products: form then strengths. Label=parts for combinations, /5 for per 5 ml, default unit mg.
+# --- fever and pain
+Dolo | Micro Labs | PARACETAMOL | tab 500 650; syr 120/5 125/5 250/5
+Calpol | GSK | PARACETAMOL | tab 500 650; syr 120/5 250/5; drops 100/1
+Crocin | GSK Consumer | PARACETAMOL | tab 500 650 1000; syr 120/5 240/5
+Pacimol | Ipca | PARACETAMOL | tab 500 650 1000; syr 125/5 250/5
+Febrex | Indoco | PARACETAMOL | tab 500 650; syr 125/5 250/5
+Sumo L | Alkem | PARACETAMOL | tab 650; drops 100/1; syr 125/5 250/5
+Combiflam | Sanofi | IBUPROFEN + PARACETAMOL | tab =400+325; syr =100+162.5/5
+Flexon | Aristo | IBUPROFEN + PARACETAMOL | tab =400+325; syr =100+162.5/5
+Flexon MR | Aristo | IBUPROFEN + PARACETAMOL + CHLORZOXAZONE | tab =400+325+250
+Ibugesic Plus | Cipla | IBUPROFEN + PARACETAMOL | tab =400+325; syr =100+162.5/5
+Brufen | Abbott | IBUPROFEN | tab 200 400 600; syr 100/5
+Ibugesic | Cipla | IBUPROFEN | tab 200 400; syr 100/5
+Zerodol | Ipca | ACECLOFENAC | tab 100
+Zerodol CR | Ipca | ACECLOFENAC | tab 200
+Zerodol P | Ipca | ACECLOFENAC + PARACETAMOL | tab =100+325
+Zerodol SP | Ipca | ACECLOFENAC + PARACETAMOL + SERRATIOPEPTIDASE | tab =100+325+15
+Zerodol MR | Ipca | ACECLOFENAC + TIZANIDINE | tab =100+2
+Zerodol Spas | Ipca | ACECLOFENAC + DROTAVERINE | tab =100+80
+Zerodol TH | Ipca | ACECLOFENAC + THIOCOLCHICOSIDE | tab 4=100+4 8=100+8
+Hifenac | Intas | ACECLOFENAC | tab 100 200
+Hifenac P | Intas | ACECLOFENAC + PARACETAMOL | tab =100+325
+Hifenac SP | Intas | ACECLOFENAC + PARACETAMOL + SERRATIOPEPTIDASE | tab =100+325+15
+Dolokind | Mankind | ACECLOFENAC | tab 100
+Dolokind Plus | Mankind | ACECLOFENAC + PARACETAMOL | tab =100+325
+Voveran | Dr Reddy's | DICLOFENAC | tab 50
+Voveran SR | Dr Reddy's | DICLOFENAC | tab 75 100
+Voveran D | Dr Reddy's | DICLOFENAC | tab 50
+Dynapar | Troikaa | DICLOFENAC + PARACETAMOL | tab =50+325
+Dynapar EC | Troikaa | DICLOFENAC | tab 50
+Reactin | Cipla | DICLOFENAC | tab 50 100
+Nise | Dr Reddy's | NIMESULIDE | tab 100
+Sumo | Alkem | NIMESULIDE + PARACETAMOL | tab =100+500
+Meftal | Blue Cross | MEFENAMIC ACID | tab 250 500; syr 100/5
+Meftal P | Blue Cross | MEFENAMIC ACID | tab 100; syr 100/5
+Meftal Spas | Blue Cross | MEFENAMIC ACID + DICYCLOMINE | tab =250+10
+Meftal Forte | Blue Cross | MEFENAMIC ACID + PARACETAMOL | tab =500+325
+Cyclopam | Indoco | DICYCLOMINE + PARACETAMOL | tab =20+325
+Buscopan | Sanofi | HYOSCINE BUTYLBROMIDE | tab 10
+Drotin | Walter Bushnell | DROTAVERINE | tab 40 80
+Drotin M | Walter Bushnell | DROTAVERINE + MEFENAMIC ACID | tab =80+250
+Ultracet | Janssen | TRAMADOL + PARACETAMOL | tab =37.5+325
+Tramazac | Zydus | TRAMADOL | cap 50; tab 100
+Tramazac P | Zydus | TRAMADOL + PARACETAMOL | tab =37.5+325
+Contramal | Abbott | TRAMADOL | cap 50; tab 100
+Etoshine | Sun | ETORICOXIB | tab 60 90 120
+Nucoxia | Zydus | ETORICOXIB | tab 60 90 120
+Nucoxia P | Zydus | ETORICOXIB + PARACETAMOL | tab =60+325
+Etody | Cadila | ETORICOXIB | tab 60 90 120
+Dolonex | Pfizer | PIROXICAM | tab 20; cap 10 20
+Naxdom | Sun | NAPROXEN + DOMPERIDONE | tab 250=250+10 500=500+10
+Naprosyn | RPG | NAPROXEN | tab 250 500
+Vasograin | Cadila | ERGOTAMINE + CAFFEINE + PARACETAMOL + PROCHLORPERAZINE | tab =1+100+250+2.5
+Myospaz | Win-Medicare | CHLORZOXAZONE + PARACETAMOL | tab =250+300
+Myospaz Forte | Win-Medicare | CHLORZOXAZONE + DICLOFENAC + PARACETAMOL | tab =250+50+325
+Myoril | Sanofi | THIOCOLCHICOSIDE | cap 4 8
+Mobizox | Sun | CHLORZOXAZONE + DICLOFENAC + PARACETAMOL | tab =500+50+325
+Ketorol DT | Dr Reddy's | KETOROLAC | tab 10
+Ketanov | Sun | KETOROLAC | tab 10
+Chymoral Forte | Torrent | TRYPSIN-CHYMOTRYPSIN | tab -
+Enzoflam | Alkem | DICLOFENAC + PARACETAMOL + SERRATIOPEPTIDASE | tab =50+325+10
+Signoflam | Lupin | ACECLOFENAC + PARACETAMOL + SERRATIOPEPTIDASE | tab =100+325+15
+Lyser D | Comed | DICLOFENAC + SERRATIOPEPTIDASE | tab =50+10
+Saridon | Bayer | PROPYPHENAZONE + PARACETAMOL + CAFFEINE | tab =150+250+50
+Disprin | Reckitt | ASPIRIN | tab 350
+Ecosprin | USV | ASPIRIN | tab 75 150 325
+Ecosprin AV | USV | ASPIRIN + ATORVASTATIN | cap 75=75+10 75/20=75+20 150=150+10 150/20=150+20
+Ecosprin Gold | USV | ASPIRIN + ATORVASTATIN + CLOPIDOGREL | cap 10=75+10+75 20=75+20+75 40=75+40+75
+Loprin | Unisearch | ASPIRIN | tab 75
+Deplatt | Torrent | CLOPIDOGREL | tab 75 150
+Deplatt A | Torrent | CLOPIDOGREL + ASPIRIN | tab 75=75+75 150=75+150
+Clopilet | Sun | CLOPIDOGREL | tab 75 150 300
+Clopilet A | Sun | CLOPIDOGREL + ASPIRIN | tab 75=75+75 150=75+150
+Clopitab | Lupin | CLOPIDOGREL | tab 75 150
+Clopitab A | Lupin | CLOPIDOGREL + ASPIRIN | cap 75=75+75 150=75+150
+Clavix | Intas | CLOPIDOGREL | tab 75 150 300
+Clavix AS | Intas | CLOPIDOGREL + ASPIRIN | tab 75=75+75 150=75+150
+Plavix | Sanofi | CLOPIDOGREL | tab 75
+# --- infection
+Augmentin | GSK | AMOXICILLIN + CLAVULANIC ACID | tab 375=250+125 625=500+125 1000=875+125; syr 228.5=200+28.5/5 457=400+57/5
+Clavam | Alkem | AMOXICILLIN + CLAVULANIC ACID | tab 375=250+125 625=500+125 1000=875+125; syr 156.25=125+31.25/5 228.5=200+28.5/5 457=400+57/5
+Moxikind CV | Mankind | AMOXICILLIN + CLAVULANIC ACID | tab 375=250+125 625=500+125 1000=875+125; syr 228.5=200+28.5/5
+Mega CV | Aristo | AMOXICILLIN + CLAVULANIC ACID | tab 375=250+125 625=500+125 1000=875+125; syr 228.5=200+28.5/5
+Amoxyclav | Abbott | AMOXICILLIN + CLAVULANIC ACID | tab 375=250+125 625=500+125; syr 228.5=200+28.5/5
+Advent | Cipla | AMOXICILLIN + CLAVULANIC ACID | tab 375=250+125 625=500+125 1000=875+125; syr 228.5=200+28.5/5 457=400+57/5
+Hhmox CV | Hegde | AMOXICILLIN + CLAVULANIC ACID | tab 625=500+125
+Novamox | Cipla | AMOXICILLIN | cap 250 500; syr 125/5 250/5; drops 100/1
+Mox | Sun | AMOXICILLIN | cap 250 500; syr 125/5 250/5
+Almox | Alkem | AMOXICILLIN | cap 250 500
+Moxikind | Mankind | AMOXICILLIN | cap 250 500
+Azithral | Alembic | AZITHROMYCIN | tab 250 500; syr 100/5 200/5
+Azee | Cipla | AZITHROMYCIN | tab 250 500 1000; syr 100/5 200/5
+Azax | Sun | AZITHROMYCIN | tab 250 500
+Zady | Mankind | AZITHROMYCIN | tab 250 500
+Zathrin | FDC | AZITHROMYCIN | tab 250 500; syr 100/5 200/5
+ATM | Indoco | AZITHROMYCIN | tab 250 500; syr 100/5 200/5
+Azibact | Ipca | AZITHROMYCIN | tab 250 500; syr 100/5 200/5
+Althrocin | Alembic | ERYTHROMYCIN | tab 250 500; syr 125/5
+Roxid | Alembic | ROXITHROMYCIN | tab 150 300
+Claribid | Abbott | CLARITHROMYCIN | tab 250 500
+Taxim O | Alkem | CEFIXIME | tab 100 200 400; syr 50/5 100/5
+Zifi | FDC | CEFIXIME | tab 100 200 400; syr 50/5 100/5
+Mahacef | Mankind | CEFIXIME | tab 100 200; syr 50/5 100/5
+Cefolac | Macleods | CEFIXIME | tab 100 200; syr 50/5 100/5
+Gramocef O | Ipca | CEFIXIME | tab 100 200; syr 50/5 100/5
+Milixim | Glenmark | CEFIXIME | tab 100 200; syr 50/5 100/5
+Zifi O | FDC | CEFIXIME + OFLOXACIN | tab =200+200
+Ceftum | GSK | CEFUROXIME | tab 125 250 500
+Cefakind | Mankind | CEFUROXIME | tab 250 500
+Pulmocef | Micro Labs | CEFUROXIME | tab 250 500
+Altacef | Glenmark | CEFUROXIME | tab 250 500
+Monocef | Aristo | CEFTRIAXONE | inj 250 500 1000
+Monocef O | Aristo | CEFPODOXIME | tab 100 200; syr 50/5 100/5
+Cepodem | Sun | CEFPODOXIME | tab 100 200; syr 50/5 100/5
+Gudcef | Mankind | CEFPODOXIME | tab 100 200; syr 50/5 100/5
+Macpod | Macleods | CEFPODOXIME | tab 100 200; syr 50/5 100/5
+Phexin | GSK | CEFALEXIN | cap 250 500; syr 125/5 250/5
+Sporidex | Sun | CEFALEXIN | cap 250 500; syr 125/5 250/5
+Cefadrox | Aristo | CEFADROXIL | tab 250 500; syr 125/5 250/5
+Droxyl | Torrent | CEFADROXIL | tab 250 500
+Ciplox | Cipla | CIPROFLOXACIN | tab 250 500 750; eye 0.3%
+Ciplox TZ | Cipla | CIPROFLOXACIN + TINIDAZOLE | tab =500+600
+Cifran | Sun | CIPROFLOXACIN | tab 250 500 750
+Cifran CT | Sun | CIPROFLOXACIN + TINIDAZOLE | tab =500+600
+Ciprobid | Zydus | CIPROFLOXACIN | tab 250 500 750
+Zanocin | Sun | OFLOXACIN | tab 100 200 400
+Zenflox | Mankind | OFLOXACIN | tab 100 200 400; syr 50/5
+Oflomac | Macleods | OFLOXACIN | tab 200 400; syr 50/5
+Zenflox OZ | Mankind | OFLOXACIN + ORNIDAZOLE | tab =200+500
+O2 | Medley | OFLOXACIN + ORNIDAZOLE | tab =200+500
+Norflox | Cipla | NORFLOXACIN | tab 400
+Norflox TZ | Cipla | NORFLOXACIN + TINIDAZOLE | tab =400+600
+Levoflox | Cipla | LEVOFLOXACIN | tab 250 500 750
+Levomac | Macleods | LEVOFLOXACIN | tab 250 500 750
+Glevo | Glenmark | LEVOFLOXACIN | tab 250 500 750
+Loxof | Sun | LEVOFLOXACIN | tab 250 500 750
+Tavanic | Sanofi | LEVOFLOXACIN | tab 500 750
+Moxicip | Cipla | MOXIFLOXACIN | tab 400; eye 0.5%
+Flagyl | Abbott | METRONIDAZOLE | tab 200 400; syr 200/5
+Metrogyl | JB | METRONIDAZOLE | tab 200 400; syr 200/5
+Tiniba | Zydus | TINIDAZOLE | tab 300 500 1000
+Doxt SL | Dr Reddy's | DOXYCYCLINE + LACTOBACILLUS | cap 100
+Doxy 1 | USV | DOXYCYCLINE | cap 100
+Microdox | Micro Labs | DOXYCYCLINE | cap 100
+Septran | GSK | SULFAMETHOXAZOLE + TRIMETHOPRIM | tab 480=400+80; syr 240=200+40/5
+Septran DS | GSK | SULFAMETHOXAZOLE + TRIMETHOPRIM | tab 960=800+160
+Bactrim DS | Abbott | SULFAMETHOXAZOLE + TRIMETHOPRIM | tab 960=800+160
+Niftran | Sun | NITROFURANTOIN | cap 100
+Martifur | Walter Bushnell | NITROFURANTOIN | cap 100
+Linid | Zydus | LINEZOLID | tab 600
+Dalacin C | Pfizer | CLINDAMYCIN | cap 150 300
+Rifagut | Sun | RIFAXIMIN | tab 200 400 550
+Rcifax | Lupin | RIFAXIMIN | tab 200 400 550
+Nizonide | Lupin | NITAZOXANIDE | tab 500; syr 100/5
+R-Cinex | Lupin | RIFAMPICIN + ISONIAZID | cap 450=450+300 600=600+300
+Acivir | Cipla | ACICLOVIR | tab 200 400 800; cream 5%
+Zovirax | GSK | ACICLOVIR | tab 200 400 800; cream 5%
+Valcivir | Cipla | VALACICLOVIR | tab 500 1000
+Famtrex | Cipla | FAMCICLOVIR | tab 250 500
+Fluvir | Hetero | OSELTAMIVIR | cap 30 45 75
+Forcan | Cipla | FLUCONAZOLE | tab 50 150 200 400
+Zocon | FDC | FLUCONAZOLE | tab 50 150 200
+Syscan | Torrent | FLUCONAZOLE | cap 50 150 200
+Candiforce | Mankind | ITRACONAZOLE | cap 100 200
+Canditral | Glenmark | ITRACONAZOLE | cap 100 200
+Itaspor | Intas | ITRACONAZOLE | cap 100 200
+Terbicip | Cipla | TERBINAFINE | tab 250; cream 1%
+Sebifin | Sun | TERBINAFINE | tab 250; cream 1%
+Zentel | GSK | ALBENDAZOLE | tab 400; syr 200/5
+Bandy | Mankind | ALBENDAZOLE | tab 400; syr 200/5
+Noworm | Alkem | ALBENDAZOLE | tab 400; syr 200/5
+Bandy Plus | Mankind | ALBENDAZOLE + IVERMECTIN | tab =400+6
+Ivermectol | Sun | IVERMECTIN | tab 3 6 12
+Ivecop | Menarini | IVERMECTIN | tab 6 12
+Lariago | Ipca | CHLOROQUINE | tab 250 500; syr 50/5
+Lumerax | Ipca | ARTEMETHER + LUMEFANTRINE | tab 40=40+240 80=80+480
+Larinate | Ipca | ARTESUNATE | tab 50; inj 60 120
+HCQS | Ipca | HYDROXYCHLOROQUINE | tab 200 300 400

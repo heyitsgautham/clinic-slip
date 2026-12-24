@@ -1,0 +1,61 @@
+import { describe, expect, test } from "vitest";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { patientReview, patientText, PATIENT_MONTHS, PHRASES } from "./patient-text";
+import type { Amount, Duration, Field, MedicineLine, Timing } from "./types";
+import { LIMITS } from "./rule-tables";
+
+const f = <T>(value: T | null, text = String(value ?? "")): Field<T> => ({ value, text, state: value === null ? "blank" : "ok", evidence: [] });
+const line = (o: Partial<MedicineLine>): MedicineLine => ({ id: "m", status: "new", name: f("Dolo"), generic: "PARACETAMOL", strength: f("650 mg"), form: f("tablet"), amount: f<Amount>(null), timing: f<Timing>(null), food: f<"before" | "after" | "with" | "empty">(null), duration: f<Duration>(null), condition: f<string>(null), route: f<string>(null), side: f<"left" | "right" | "both">(null), marks: [], evidence: [], ...o });
+const bd = { kind: "daily", morning: 1, noon: 0, evening: 0, night: 1 } as const;
+
+describe("the patient's half", () => {
+  test("a full line in three languages", () => {
+    const l = line({ timing: f<Timing>(bd), amount: f<Amount>({ value: 1, unit: "tablet" }), food: f("after" as const), duration: f<Duration>({ days: 5 }) });
+    expect(patientText(l, "en")).toBe("Morning 1 tablet, Night 1 tablet. After food. For 5 days.");
+    expect(patientText(l, "hi")).toBe("सुबह 1 गोली, रात 1 गोली। खाने के बाद। 5 दिन तक।");
+    expect(patientText(l, "ta")).toBe("காலை 1 மாத்திரை, இரவு 1 மாத்திரை. சாப்பிட்ட பிறகு. 5 நாட்கள்.");
+  });
+  test("half a tablet, weekly, and only for fever", () => {
+    expect(patientText(line({ timing: f<Timing>({ kind: "daily", morning: 0.5, noon: 0, evening: 0, night: 0 }) }), "hi")).toBe("सुबह आधी (½) गोली।");
+    expect(patientText(line({ timing: f<Timing>({ kind: "weekly", day: "Sunday" }) }), "hi")).toContain("रोज़ नहीं");
+    expect(patientText(line({ timing: f<Timing>({ kind: "asNeeded", maxPerDay: 3 }), condition: f("bukhar ho to") }), "ta")).toBe("காய்ச்சல் இருந்தால். தேவைப்பட்டால் மட்டும். ஒரு நாளைக்கு அதிகபட்சம் 3 முறை.");
+  });
+  test("a cream is never told to be eaten, and insulin is in units", () => {
+    const cream = patientText(line({ form: f("cream"), amount: f<Amount>({ value: 1, unit: "application" }), timing: f<Timing>({ kind: "daily", morning: 0, noon: 0, evening: 0, night: 1 }) }), "hi");
+    expect(cream).toBe("रात। त्वचा पर लगाएं। खाएं नहीं।");
+    const insulin = patientText(line({ form: f("injection"), amount: { value: null, text: "units", state: "ok", evidence: [] }, timing: f<Timing>({ kind: "daily", morning: 20, noon: 0, evening: 0, night: 10 }), food: f("before" as const) }), "hi");
+    expect(insulin).toBe("सुबह 20 यूनिट, रात 10 यूनिट। खाने से पहले। इंजेक्शन से।");
+  });
+  test("a gap says to ask, and is never filled", () => {
+    expect(patientText(line({}), "hi")).toBe("कब लेनी है, डॉक्टर से पूछें।");
+    expect(patientText(line({ status: "stopped" }), "ta")).toBe("இந்த மருந்தை இனி எடுக்க வேண்டாம்.");
+    expect(patientText(line({ status: "cancelled" }), "hi")).toBe("");
+  });
+  test("an eye drop names the eye", () => expect(patientText(line({ form: f("eye"), side: f("right" as const), amount: f<Amount>({ value: 1, unit: "drop" }), timing: f<Timing>({ kind: "times", perDay: 4 }) }), "hi")).toBe("दिन में 4 बार, 1 बूंद। दाईं आंख में।"));
+  test("the review date", () => expect(patientReview("2026-05-07", "hi")).toBe("7 मई 2026 को दोबारा दिखाएं"));
+  test("all three tables have the same phrases, with Latin digits only", () => {
+    expect(Object.keys(PHRASES.hi)).toEqual(Object.keys(PHRASES.en));
+    expect(Object.keys(PHRASES.ta)).toEqual(Object.keys(PHRASES.en));
+    for (const s of [...Object.values(PHRASES.hi), ...Object.values(PHRASES.ta)]) expect(s).not.toMatch(/[०-९௦-௯]/);
+  });
+});
+
+/** The review documents are written from the tables the app uses. UPDATE_DOCS=1 rewrites them. */
+describe("review documents match the code", () => {
+  const check = (path: string, start: string, end: string, body: string) => {
+    const old = existsSync(path) ? readFileSync(path, "utf8") : `${start}\n${end}\n`;
+    const next = `${old.slice(0, old.indexOf(start) + start.length)}\n${body}\n${old.slice(old.indexOf(end))}`;
+    if (process.env.UPDATE_DOCS) writeFileSync(path, next);
+    expect(readFileSync(path, "utf8")).toBe(next);
+  };
+  test("phrases", () => {
+    const rows = Object.keys(PHRASES.en).map((k) => `| ${k} | ${PHRASES.en[k]} | ${PHRASES.hi[k]} | ${PHRASES.ta[k]} |  |`);
+    const months = PATIENT_MONTHS.en.map((m, i) => `| month | ${m} | ${PATIENT_MONTHS.hi[i]} | ${PATIENT_MONTHS.ta[i]} |  |`);
+    check("data/phrases-review.md", "<!-- phrases:start -->", "<!-- phrases:end -->", ["", "| Key | English | Hindi | Tamil | Checked by |", "|---|---|---|---|---|", ...rows, ...months, ""].join("\n"));
+  });
+  test("limits", () => {
+    const show = (mg: number) => (mg < 1 ? `${mg * 1000} mcg` : `${mg} mg`);
+    const rows = [...LIMITS.values()].map((l) => `| ${l.ingredient} | ${show(l.maxDay)} | ${show(l.stopDay)} | ${l.maxTimes} | ${l.longTerm ? "yes" : ""} | ${l.quote.replace(/\|/g, "/").replace(/\s+/g, " ").slice(-150)} | ${l.source.replace("DailyMed set id ", "")} |  |`);
+    check("data/clinical-review.md", "<!-- limits:start -->", "<!-- limits:end -->", ["", "| Ingredient | Amber above, a day | Stop above, a day | Amber above, doses a day | Long term | Label words | Source and DailyMed set id | OK? |", "|---|---|---|---|---|---|---|---|", ...rows, ""].join("\n"));
+  });
+});

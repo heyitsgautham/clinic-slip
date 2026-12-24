@@ -1,0 +1,857 @@
+[
+ {
+  "ingredient": "PARACETAMOL",
+  "maxDay": 4000.0,
+  "stopDay": 4000.0,
+  "maxTimes": 6,
+  "longTerm": false,
+  "source": "US label, acetaminophen and ibuprofen injection, DailyMed set id be408a5a-48e4-43c0-9cb1-bbf830b54f5b",
+  "quote": "• Do not exceed the maximum total daily dose of COMBOGESIC IV (4,000 mg acetaminophen and 1,200 mg ibuprofen) in 24 hours"
+ },
+ {
+  "ingredient": "IBUPROFEN",
+  "maxDay": 3200.0,
+  "stopDay": 3200.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, ibuprofen, DailyMed set id 00872852-680a-41b3-901b-b991b12a176d",
+  "quote": "Do not exceed 3200 mg total daily dose"
+ },
+ {
+  "ingredient": "DICLOFENAC",
+  "maxDay": 150.0,
+  "stopDay": 225.0,
+  "maxTimes": 3,
+  "longTerm": false,
+  "source": "US label, diclofenac sodium, DailyMed set id 03c4f06f-6a49-4404-bf3b-0aafa33c81ef",
+  "quote": "For the relief of osteoarthritis, the recommended dosage is 100 to 150 mg/day in divided doses (50 mg twice a day or three times a day, or 75 mg twice a day)"
+ },
+ {
+  "ingredient": "NAPROXEN",
+  "maxDay": 1500.0,
+  "stopDay": 2250.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, naproxen, DailyMed set id 000155a8-709c-44e5-a75f-cd890f3a7caf",
+  "quote": "In patients who tolerate lower doses well, the dose may be increased to naproxen 1500 mg/ day for up to 6 months"
+ },
+ {
+  "ingredient": "KETOROLAC",
+  "maxDay": 40.0,
+  "stopDay": 60.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, ketorolac tromethamine, DailyMed set id 004588ba-e109-4a53-9c9d-a42dea9bb848",
+  "quote": "The recommended total daily dose of ketorolac tromethamine tablets (maximum 40 mg) is significantly lower than for ketorolac tromethamine injection (maximum 120"
+ },
+ {
+  "ingredient": "MEFENAMIC ACID",
+  "maxDay": 1250.0,
+  "stopDay": 2000.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, mefenamic acid, DailyMed set id 1e927779-411a-b5f5-e063-6394a90aae93",
+  "quote": "For the relief of acute pain in adults and adolescents ≥14 years of age, the recommended dose is 500 mg as an initial dose followed by 250 mg every 6 hours as needed, usually not to exceed one week"
+ },
+ {
+  "ingredient": "PIROXICAM",
+  "maxDay": 20.0,
+  "stopDay": 40.0,
+  "maxTimes": 1,
+  "longTerm": false,
+  "source": "US label, piroxicam, DailyMed set id 0373da3a-7779-4e26-87f1-cd346018282c",
+  "quote": "• Use the lowest effective dosage for shortest duration consistent with individual patient treatment goals ( 2 ) • OA and RA: 20 mg once daily ( 2 ) WARNING: RISK OF SERIOUS CARDIOVASCULAR AND GASTROINTESTINAL EVENTS"
+ },
+ {
+  "ingredient": "MELOXICAM",
+  "maxDay": 15.0,
+  "stopDay": 30.0,
+  "maxTimes": 1,
+  "longTerm": false,
+  "source": "US label, meloxicam, DailyMed set id 06a401f0-4380-4081-86ed-a309a25abf6b",
+  "quote": "In adults, the maximum recommended daily oral dose of meloxicam tablets is 15 mg regardless of formulation"
+ },
+ {
+  "ingredient": "CELECOXIB",
+  "maxDay": 400.0,
+  "stopDay": 800.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, celecoxib, DailyMed set id 00e67d5e-df6f-4dfd-8c2d-a001c8a99af0",
+  "quote": "1 ) RA: 100 mg to 200 mg twice daily"
+ },
+ {
+  "ingredient": "TRAMADOL",
+  "maxDay": 400.0,
+  "stopDay": 600.0,
+  "maxTimes": 6,
+  "longTerm": false,
+  "source": "US label, tramadol hydrochloride, DailyMed set id 007bf37f-0e46-426a-ac8c-be63d4b7414c",
+  "quote": "After titration, tramadol hydrochloride, tablets 50 mg to 100 mg can be administered as needed for pain relief every 4 to 6 hours not to exceed 400 mg/day ( 2"
+ },
+ {
+  "ingredient": "TIZANIDINE",
+  "maxDay": 36.0,
+  "stopDay": 48.0,
+  "maxTimes": 3,
+  "longTerm": false,
+  "source": "US label, tizanidine, DailyMed set id 01c0d3d3-2373-a1b7-822a-80a66291a248",
+  "quote": "2 ) Dosage can be increased by 2 mg to 4 mg per dose every 1 to 4 days; maximum total daily dosage is 36 mg ( 2"
+ },
+ {
+  "ingredient": "BACLOFEN",
+  "maxDay": 80.0,
+  "stopDay": 120.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, baclofen, DailyMed set id 00c6c924-ddfd-4a75-afd7-f6561ff9abbc",
+  "quote": "Start therapy at a low dosage and increase gradually until optimum effect is achieved (usually between 40-80 mg daily)"
+ },
+ {
+  "ingredient": "AMOXICILLIN",
+  "maxDay": 3000.0,
+  "stopDay": 4500.0,
+  "maxTimes": 3,
+  "longTerm": false,
+  "source": "US label, amoxicillin, DailyMed set id 00fbd46e-05fd-4f8a-9f59-a7a4d01c8e54",
+  "quote": "g every 12 hours or 250 mg every 8 hours 25 mg/kg/day in divided doses every 12 hours or 20 mg/kg/day in divided doses every 8 hours Severe 875 mg every 12 hours or 500 mg every 8 hours 45 mg/kg/day in divided doses every 12 hours or 40 mg/k"
+ },
+ {
+  "ingredient": "AZITHROMYCIN",
+  "maxDay": 500.0,
+  "stopDay": 1000.0,
+  "maxTimes": 1,
+  "longTerm": false,
+  "source": "US label, azithromycin, DailyMed set id 003307c5-3f73-4a5d-a704-bfdea3c656e8",
+  "quote": "n of Therapy Community-acquired pneumonia (mild severity) Pharyngitis/tonsillitis (second-line therapy) Skin/skin structure (uncomplicated) 500 mg as a single dose on Day 1, followed by 250 mg once daily on Days 2 through 5"
+ },
+ {
+  "ingredient": "CLARITHROMYCIN",
+  "maxDay": 1000.0,
+  "stopDay": 1500.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, clarithromycin, DailyMed set id 0be243c6-de02-45dd-8210-cab1bbc8dfa7",
+  "quote": "2 DOSAGE AND ADMINISTRATION Adults : clarithromycin tablets 250 mg or 500 mg every 12 hours for 7 to 14 days ( 2"
+ },
+ {
+  "ingredient": "CEFIXIME",
+  "maxDay": 400.0,
+  "stopDay": 800.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, cefixime, DailyMed set id 068e6edd-a5fe-40d8-8dcf-ac82b78dced4",
+  "quote": "2 DOSAGE AND ADMINISTRATION Adults: 400 mg daily (2"
+ },
+ {
+  "ingredient": "CEFUROXIME",
+  "maxDay": 1000.0,
+  "stopDay": 1500.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, cefuroxime axetil, DailyMed set id 119c4d09-2324-498f-9318-1f8db49ad4b6",
+  "quote": "lary sinusitis (mild to moderate) 250 mg every 12 hours 10 Acute bacterial exacerbations of chronic bronchitis (mild to moderate) 250 mg or 500 mg every 12 hours 10 Uncomplicated skin and skin-structure infections 250 mg or 500 mg every 12 h"
+ },
+ {
+  "ingredient": "CEFPODOXIME",
+  "maxDay": 800.0,
+  "stopDay": 1200.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, cefpodoxime proxetil, DailyMed set id 1b405104-650b-c8e3-e063-6294a90a9e8a",
+  "quote": "aily Dose Dose Frequency Duration Pharyngitis and/or tonsillitis 200 mg 100 mg Q 12 hours 5 to 10 days Acute community acquired - pneumonia 400 mg 200 mg Q 12 hours 14 days Acute bacterial exacerbations of chronic bronchitis 4"
+ },
+ {
+  "ingredient": "CEFALEXIN",
+  "maxDay": 4000.0,
+  "stopDay": 6000.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, cephalexin, DailyMed set id 02b5cd6f-3df8-43c1-879d-217fcf55231a",
+  "quote": "For more severe infections larger doses of oral cephalexin capsules may be needed, up to 4 grams daily in two to four equally divided doses"
+ },
+ {
+  "ingredient": "CIPROFLOXACIN",
+  "maxDay": 1500.0,
+  "stopDay": 2250.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, ciprofloxacin tablets, DailyMed set id 6fd3da0b-7428-ac8f-e053-2a91aa0aed9f",
+  "quote": "Adult Dosage Guidelines Infection Dose Frequency Duration Skin and Skin Structure 500 -750 mg every 12 hours 7 to 14 days Bone and Joint 500-750 mg every 12 hours 4 to 8 weeks Complicated"
+ },
+ {
+  "ingredient": "LEVOFLOXACIN",
+  "maxDay": 750.0,
+  "stopDay": 1500.0,
+  "maxTimes": 1,
+  "longTerm": false,
+  "source": "US label, levofloxacin, DailyMed set id 05d179f5-b200-8597-e063-6394a90a10cc",
+  "quote": "1) 750 mg 7 to 14 Community Acquired Pneumonia (1"
+ },
+ {
+  "ingredient": "OFLOXACIN",
+  "maxDay": 800.0,
+  "stopDay": 1200.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, ofloxacin tablets, DailyMed set id 1779c568-d7bb-4bd5-bc29-13bd52ba8a0a",
+  "quote": "DOSAGE AND ADMINISTRATION The usual dose of ofloxacin tablets is 200 mg to 400 mg orally every 12 h as described in the following dosing chart"
+ },
+ {
+  "ingredient": "NORFLOXACIN",
+  "maxDay": 800.0,
+  "stopDay": 1200.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, norfloxacin, DailyMed set id 36087c76-5da9-4fab-e88f-da1d5a579d8e",
+  "quote": "mirabilis 400 mg q12h 3 days 800 mg Uncomplicated UTI's due to other indicated organisms 400 mg q12h 7-10 days 800 mg Complicated UTI's 400 mg q12h 10-21 days 800 mg Sexually Transmitted Diseases Uncomplicated Gonorrhea 80"
+ },
+ {
+  "ingredient": "DOXYCYCLINE",
+  "maxDay": 200.0,
+  "stopDay": 400.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, doxycycline hyclate, DailyMed set id 0106a3d3-db4d-f6ee-e063-6294a90a25e9",
+  "quote": "Adults: The usual dose of oral doxycycline is 200 mg on the first day of treatment (administered 100 mg every 12 hours) followed by a maintenance dose of 100 mg/day"
+ },
+ {
+  "ingredient": "METRONIDAZOLE",
+  "maxDay": 4000.0,
+  "stopDay": 4000.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, metronidazole, DailyMed set id 02046a22-a5eb-4bb7-bec7-e5a2aa55e142",
+  "quote": "A maximum of 4 g should not be exceeded during a 24-hour period"
+ },
+ {
+  "ingredient": "TINIDAZOLE",
+  "maxDay": 2000.0,
+  "stopDay": 3000.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, tinidazole, DailyMed set id 32167dd7-5d37-457b-9b00-cd735de6b060",
+  "quote": "3 ) Giardiasis: Adults: a single 2 g dose taken with food"
+ },
+ {
+  "ingredient": "NITROFURANTOIN",
+  "maxDay": 400.0,
+  "stopDay": 600.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, nitrofurantoin, DailyMed set id 04af8b73-7e15-7da8-e063-6294a90af284",
+  "quote": "2 DOSAGE & ADMINISTRATION Adult Patients: 50 mg to 100 mg four times a day -the lower dosage level is recommended for uncomplicated urina"
+ },
+ {
+  "ingredient": "LINEZOLID",
+  "maxDay": 1200.0,
+  "stopDay": 1800.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, linezolid, DailyMed set id 16007ca5-7956-4414-af38-406a6623400e",
+  "quote": "ration (Days) Nosocomial pneumonia Community-acquired pneumonia, including concurrent bacteremia 10 mg/kg intravenous or oral every 8 hours 600 mg intravenous or oral every 12 hours 10 to 14 Complicated skin and skin structure infections Vancomycin-resistant En"
+ },
+ {
+  "ingredient": "FLUCONAZOLE",
+  "maxDay": 400.0,
+  "stopDay": 800.0,
+  "maxTimes": 1,
+  "longTerm": false,
+  "source": "US label, fluconazole, DailyMed set id 01df20c4-7b94-044e-e063-6394a90a406a",
+  "quote": "Doses up to 400 mg/day may be used, based on medical judgment of the patient’s response to therapy"
+ },
+ {
+  "ingredient": "TERBINAFINE",
+  "maxDay": 250.0,
+  "stopDay": 500.0,
+  "maxTimes": 1,
+  "longTerm": false,
+  "source": "US label, terbinafine, DailyMed set id 18b16aad-1877-4b07-b532-f0ef4843af91",
+  "quote": "2 Dosage Fingernail onychomycosis: One 250 mg tablet once daily for 6 weeks"
+ },
+ {
+  "ingredient": "ACICLOVIR",
+  "maxDay": 4000.0,
+  "stopDay": 6000.0,
+  "maxTimes": 5,
+  "longTerm": false,
+  "source": "US label, acyclovir, DailyMed set id 01ae85df-d1a0-44f7-b4c0-0ac74d2216d4",
+  "quote": "DOSAGE AND ADMINISTRATION Acute Treatment of Herpes Zoster : 800 mg every 4 hours orally, 5 times daily for 7 to 10 days"
+ },
+ {
+  "ingredient": "VALACICLOVIR",
+  "maxDay": 3000.0,
+  "stopDay": 4500.0,
+  "maxTimes": 3,
+  "longTerm": false,
+  "source": "US label, valacyclovir, DailyMed set id 021ab9d0-7b75-40cf-afde-446942d64388",
+  "quote": "o 9 recurrences/year 500 mg once daily HIV-1–infected patients 500 mg twice daily Reduction of transmission 500 mg once daily Herpes Zoster 1 gram 3 times daily for 7 days Pediatric Dosage ( 2"
+ },
+ {
+  "ingredient": "ALBENDAZOLE",
+  "maxDay": 800.0,
+  "stopDay": 1200.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, albendazole, DailyMed set id 06b5eefc-0b95-4862-b9b6-770063f2adf0",
+  "quote": "atients weighing 60 kg or greater, 400 mg twice daily; less than 60 kg, 15 mg/kg/day in divided doses twice daily (maximum total daily dose 800 mg)"
+ },
+ {
+  "ingredient": "PANTOPRAZOLE",
+  "maxDay": 80.0,
+  "stopDay": 240.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, pantoprazole sodium delayed-release, DailyMed set id 0502f935-af7a-4f1e-8c3e-29e20647c885",
+  "quote": "1) Adults 40 mg Once Daily for up to 8 weeks Children (5 years and older) ≥15 kg to < 40 kg 20 mg Once Daily for up to 8 weeks ≥ 40 kg 40 mg Maintenance of Healing of Erosive Esophagitis (2"
+ },
+ {
+  "ingredient": "OMEPRAZOLE",
+  "maxDay": 80.0,
+  "stopDay": 240.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, omeprazole, DailyMed set id 0344268f-d8e6-48d5-b1e1-f750ed1d8a52",
+  "quote": "1) * Dual Therapy: Omeprazole delayed-release capsules Clarithromycin 40 mg once daily for 14 days** 500 mg three times daily for 14 days (2"
+ },
+ {
+  "ingredient": "ESOMEPRAZOLE",
+  "maxDay": 80.0,
+  "stopDay": 240.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, esomeprazole magnesium delayed release capsules, DailyMed set id 277ce748-2809-4be0-81e7-6a4d604f2c6f",
+  "quote": "2) Healing of EE (12 year and older) Adults 20 mg or 40 mg 1 once daily for 4 to 8 weeks; some patients may require an additional 4 to 8 w"
+ },
+ {
+  "ingredient": "RABEPRAZOLE",
+  "maxDay": 40.0,
+  "stopDay": 120.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, rabeprazole sodium, DailyMed set id 04e88b86-e1dd-4c56-8359-45fbcc161f7d",
+  "quote": "2 DOSAGE AND ADMINISTRATION Indication Recommended Dosage ( 2 ) Healing of Erosive or Ulcerative Gastroesophageal Reflux Disease (GERD) 20 mg once daily for 4 to 8 weeks Maintenance of Healing of Erosive or Ulcerative GERD* studied"
+ },
+ {
+  "ingredient": "FAMOTIDINE",
+  "maxDay": 80.0,
+  "stopDay": 160.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, famotidine, DailyMed set id 002875d2-8c30-2d2e-e063-6294a90ae01e",
+  "quote": "1 ) Adult and Pediatric Patients 40 kg and greater Active DU 40 mg once daily; or 20 mg twice daily Active Gastric Ulcer 40 mg once daily GERD 20 mg twice daily Erosive Esophagitis 20 mg twice daily; or 40 mg twice da"
+ },
+ {
+  "ingredient": "ONDANSETRON",
+  "maxDay": 24.0,
+  "stopDay": 32.0,
+  "maxTimes": 3,
+  "longTerm": false,
+  "source": "US label, ondansetron, DailyMed set id 10afd68b-877f-4819-a314-39f2d56d5db9",
+  "quote": "t Recommended Dosage Regimen for Prevention of Nausea and Vomiting Indication Dosage Regimen Highly Emetogenic Cancer Chemotherapy A single 24 mg dose administered 30 minutes before the start of single-day highly emetogenic c"
+ },
+ {
+  "ingredient": "METOCLOPRAMIDE",
+  "maxDay": 40.0,
+  "stopDay": 60.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, metoclopramide, DailyMed set id 0034a97a-fb05-418a-a234-de278907cd2a",
+  "quote": "s, manifested primarily as acute dystonic reactions, occur in approximately 1 in 500 patients treated with the usual adult dosages of 30 to 40 mg/day of metoclopramide"
+ },
+ {
+  "ingredient": "LOPERAMIDE",
+  "maxDay": 16.0,
+  "stopDay": 16.0,
+  "maxTimes": 8,
+  "longTerm": false,
+  "source": "US label, loperamide hydrochloride, DailyMed set id 03c907d5-87f8-47a6-9544-5a24f5272739",
+  "quote": "The maximum daily dose is 16 mg (eight capsules)"
+ },
+ {
+  "ingredient": "DICYCLOMINE",
+  "maxDay": 160.0,
+  "stopDay": 240.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, dicyclomine hydrochloride, DailyMed set id 01413a77-48f8-1a8a-e063-6394a90ae494",
+  "quote": "After a week treatment with the starting dose, the dose may be escalated to 40 mg four times a day, unless side effects limit dosage escalation Discontinue dicyclomine hydrochlor"
+ },
+ {
+  "ingredient": "TELMISARTAN",
+  "maxDay": 80.0,
+  "stopDay": 160.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, telmisartan, DailyMed set id 09d31eee-cd22-4918-a889-3eb4d2969525",
+  "quote": "1 ) 40 mg once daily 40 to 80 mg once daily Cardiovascular Risk Reduction ( 2"
+ },
+ {
+  "ingredient": "AMLODIPINE",
+  "maxDay": 10.0,
+  "stopDay": 20.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, amlodipine besylate, DailyMed set id 003dd1ec-16f8-4f96-b6a8-c4689d35892a",
+  "quote": "2 DOSAGE AND ADMINISTRATION •Adult recommended starting dose: 5 mg once daily with maximum dose 10 mg once daily"
+ },
+ {
+  "ingredient": "LOSARTAN",
+  "maxDay": 100.0,
+  "stopDay": 200.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, losartan potassium, DailyMed set id 021cd76a-b093-4704-8410-5e7d01e20a54",
+  "quote": "The dosage can be increased to a maximum dose of 100 mg once daily as needed to control blood pressure [see Clinical Studies (14"
+ },
+ {
+  "ingredient": "OLMESARTAN",
+  "maxDay": 40.0,
+  "stopDay": 80.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, olmesartan medoxomil, DailyMed set id 04f0107b-4194-4412-9ebb-3219da5a9ac9",
+  "quote": "1) 20 mg once daily 20 to 40 mg once daily Pediatric Hypertension (6 years of age and older) ( 2"
+ },
+ {
+  "ingredient": "VALSARTAN",
+  "maxDay": 320.0,
+  "stopDay": 640.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, valsartan, DailyMed set id 03af7d09-314a-fe85-e063-6294a90afa25",
+  "quote": "2 ) 80-160 mg once daily 80-320 mg once daily 1-16 years ( 2"
+ },
+ {
+  "ingredient": "ATENOLOL",
+  "maxDay": 200.0,
+  "stopDay": 400.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, atenolol, DailyMed set id 09b21985-1818-449d-9b29-98f733cf7b9f",
+  "quote": "Some patients may require a dosage of 200 mg once a day for optimal effect"
+ },
+ {
+  "ingredient": "METOPROLOL",
+  "maxDay": 450.0,
+  "stopDay": 675.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, metoprolol tartrate, DailyMed set id 00de1f16-f979-4dbf-aa60-246ffac8d410",
+  "quote": "The effective dosage range of metoprolol tartrate tablets is 100 mg to 450 mg per day"
+ },
+ {
+  "ingredient": "NEBIVOLOL",
+  "maxDay": 40.0,
+  "stopDay": 80.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, nebivolol, DailyMed set id 04a64dad-6922-4737-ab46-98c185782b38",
+  "quote": "Dose can be increased at 2-week intervals up to 40 mg"
+ },
+ {
+  "ingredient": "BISOPROLOL",
+  "maxDay": 20.0,
+  "stopDay": 40.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, bisoprolol fumarate, DailyMed set id 084308e4-3b8b-40d6-acbf-d775772a8a73",
+  "quote": "If the antihypertensive effect of 5 mg is inadequate, the dose may be increased to 10 mg and then, if necessary, to 20 mg once daily"
+ },
+ {
+  "ingredient": "CARVEDILOL",
+  "maxDay": 100.0,
+  "stopDay": 150.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, carvedilol, DailyMed set id 010290af-81f4-0037-e063-6394a90a4638",
+  "quote": "A maximum dose of 50 mg twice daily has been administered to patients with mild-to-moderate heart failure weighing"
+ },
+ {
+  "ingredient": "RAMIPRIL",
+  "maxDay": 20.0,
+  "stopDay": 40.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, ramipril, DailyMed set id 01da05d8-e72e-4208-bf92-a5cd929f15ab",
+  "quote": "5 mg to 20 mg once daily"
+ },
+ {
+  "ingredient": "ENALAPRIL",
+  "maxDay": 40.0,
+  "stopDay": 80.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, enalapril maleate, DailyMed set id 074fe718-88d8-365c-e063-6394a90a299d",
+  "quote": "The usual dosage range is 10 mg to 40 mg per day administered in a single dose or two divided doses"
+ },
+ {
+  "ingredient": "LISINOPRIL",
+  "maxDay": 80.0,
+  "stopDay": 120.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, lisinopril, DailyMed set id 021831ab-dfeb-40fc-aede-4aa1fbb8d918",
+  "quote": "Doses up to 80 mg have been used but do not appear to give greater effect"
+ },
+ {
+  "ingredient": "HYDROCHLOROTHIAZIDE",
+  "maxDay": 100.0,
+  "stopDay": 200.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, hydrochlorothiazide, DailyMed set id 01ad3531-5ed9-434c-b7d5-02d72aa82e46",
+  "quote": "Adults For Edema - The usual adult dosage is 25 to 100 mg daily as a single or divided dose"
+ },
+ {
+  "ingredient": "CHLORTALIDONE",
+  "maxDay": 100.0,
+  "stopDay": 200.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, chlorthalidone, DailyMed set id 01065eda-7515-46bc-b858-a062c3aa35bd",
+  "quote": "If additional control is required, the dosage of chlorthalidone may be increased to 100 mg once daily or a second antihypertensive drug (step 2 therapy) may be added"
+ },
+ {
+  "ingredient": "SPIRONOLACTONE",
+  "maxDay": 400.0,
+  "stopDay": 600.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, spironolactone, DailyMed set id 0347c155-4164-46bb-a554-2d5b96489b6f",
+  "quote": "Primary hyperaldosteronism: Initiate treatment at 100 to 400 mg in preparation for surgery"
+ },
+ {
+  "ingredient": "TORSEMIDE",
+  "maxDay": 200.0,
+  "stopDay": 300.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, torsemide, DailyMed set id 03fbbb85-4e0f-4f3b-b4b0-87f84cb33d47",
+  "quote": "Titrate by factors of two; doses above 200 mg have not been studied"
+ },
+ {
+  "ingredient": "ATORVASTATIN",
+  "maxDay": 80.0,
+  "stopDay": 160.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, atorvastatin calcium, DailyMed set id 00afce9b-48c9-487a-a738-e359c005c707",
+  "quote": "2 ): Recommended starting dosage is 10 or 20 mg once daily; dosage range is 10 mg to 80 mg once daily"
+ },
+ {
+  "ingredient": "ROSUVASTATIN",
+  "maxDay": 40.0,
+  "stopDay": 80.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, rosuvastatin calcium, DailyMed set id 02797697-300a-43db-92cf-9b78f08626be",
+  "quote": "1 ) Adults : Recommended dosage range is 5 to 40 mg once daily"
+ },
+ {
+  "ingredient": "CLOPIDOGREL",
+  "maxDay": 75.0,
+  "stopDay": 300.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, clopidogrel, DailyMed set id 02f0eaf8-0fc2-425d-8259-cef00156e25d",
+  "quote": "1 ) - Initiate clopidogrel with a single 300 mg oral loading dose and then continue at 75 mg once daily"
+ },
+ {
+  "ingredient": "METFORMIN",
+  "maxDay": 2550.0,
+  "stopDay": 3825.0,
+  "maxTimes": 3,
+  "longTerm": true,
+  "source": "US label, metformin hydrochloride, DailyMed set id 011de1a5-1ac0-4831-9e8d-26ec79ba2205",
+  "quote": "1 ) Increase the dose in increments of 500 mg weekly or 850 mg every 2 weeks, up to a maximum dose of 2550 mg per day, given in divided doses ( 2"
+ },
+ {
+  "ingredient": "GLIMEPIRIDE",
+  "maxDay": 8.0,
+  "stopDay": 12.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, glimepiride, DailyMed set id 0003458f-352a-46fa-9d99-230daa76ae29",
+  "quote": "Maximum recommended dose is 8 mg once daily ( 2"
+ },
+ {
+  "ingredient": "GLIBENCLAMIDE",
+  "maxDay": 20.0,
+  "stopDay": 30.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, glyburide, DailyMed set id 05341afe-5b7a-462a-a196-689cb09f83fc",
+  "quote": "25 to 20 mg daily, which may be given as a single dose or in divided doses (See Dosage Inte"
+ },
+ {
+  "ingredient": "SITAGLIPTIN",
+  "maxDay": 100.0,
+  "stopDay": 200.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, sitagliptin, DailyMed set id 194c3718-5eb5-4cf5-85d0-2bb1ed8293b8",
+  "quote": "2 DOSAGE AND ADMINISTRATION The recommended dose of JANUVIA is 100 mg once daily"
+ },
+ {
+  "ingredient": "LINAGLIPTIN",
+  "maxDay": 5.0,
+  "stopDay": 10.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, linagliptin, DailyMed set id cbdbd4b2-c07b-00e1-e053-2995a90a5fc9",
+  "quote": "2 DOSAGE AND ADMINISTRATION The recommended dose of linagliptin is 5 mg once daily (2"
+ },
+ {
+  "ingredient": "DAPAGLIFLOZIN",
+  "maxDay": 10.0,
+  "stopDay": 20.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, dapagliflozin, DailyMed set id 01f90c94-71cb-4a1f-81ff-8004b850529b",
+  "quote": "Dosage can be increased to 10 mg orally once daily for additional glycemic control"
+ },
+ {
+  "ingredient": "EMPAGLIFLOZIN",
+  "maxDay": 25.0,
+  "stopDay": 50.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, empagliflozin, DailyMed set id 1782b947-4a72-4feb-a488-1469d9af82bd",
+  "quote": "2 ) For additional glycemic control, dose may be increased to 25 mg in patients tolerating JARDIANCE ( 2"
+ },
+ {
+  "ingredient": "PIOGLITAZONE",
+  "maxDay": 45.0,
+  "stopDay": 90.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, pioglitazone, DailyMed set id 060e3169-46a7-419d-9acc-05586cb2406b",
+  "quote": "• If there is inadequate glycemic control, the dose can be increased in 15 mg increments up to a maximum of 45 mg once daily"
+ },
+ {
+  "ingredient": "LEVOTHYROXINE",
+  "maxDay": 0.3,
+  "stopDay": 0.45,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, levothyroxine sodium, DailyMed set id 008de8fd-150f-4022-8ccb-c8bfa94875c7",
+  "quote": "Levothyroxine Sodium Tablets Dosing Guidelines for Hypothyroidism in Adults* *Dosages greater than 200 mcg/day are seldom required"
+ },
+ {
+  "ingredient": "MONTELUKAST",
+  "maxDay": 10.0,
+  "stopDay": 20.0,
+  "maxTimes": 1,
+  "longTerm": false,
+  "source": "US label, montelukast sodium, DailyMed set id 04b3faff-1ea1-4d2a-aa31-9d6e742e1759",
+  "quote": "Dosage (by age) ( 2 ): • 15 years and older: one 10-mg tablet"
+ },
+ {
+  "ingredient": "CETIRIZINE",
+  "maxDay": 10.0,
+  "stopDay": 30.0,
+  "maxTimes": 1,
+  "longTerm": false,
+  "source": "US label, cetirizine hydrochloride tablets, DailyMed set id 14a885e5-5e75-4a18-b5bc-6aaa748712db",
+  "quote": "Directions adults and children 6 years and over one 10 mg tablet once daily; do not take more than one 10 mg tablet in 24 hours"
+ },
+ {
+  "ingredient": "LEVOCETIRIZINE",
+  "maxDay": 5.0,
+  "stopDay": 15.0,
+  "maxTimes": 1,
+  "longTerm": false,
+  "source": "US label, levocetirizine dihydrochloride, DailyMed set id 0216f644-767c-ae88-f48f-cd29ac1547ed",
+  "quote": "Directions adults 65 years of age and older ask a doctor adults and children 12-64 years of age take 1 tablet (5 mg) once daily in the evening do not take more than 1 tablet (5 mg) in 24 hours 1/"
+ },
+ {
+  "ingredient": "FEXOFENADINE",
+  "maxDay": 180.0,
+  "stopDay": 360.0,
+  "maxTimes": 2,
+  "longTerm": false,
+  "source": "US label, fexofenadine hcl, DailyMed set id 00ef8467-30a0-7579-e063-6294a90a75af",
+  "quote": "Directions adults and children 12 years of age and over: take one 180 mg tablet with water every once a day; do not take more than 1 tablet in 24 hours"
+ },
+ {
+  "ingredient": "PREDNISOLONE",
+  "maxDay": 60.0,
+  "stopDay": 120.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, prednisolone oral, DailyMed set id 2dac9898-6492-4f34-ad86-83a902e0fe0b",
+  "quote": "The initial dosage of Prednisolone Oral Solution, USP may vary from 5 mg to 60 mg per day depending on the specific disease entity being treated"
+ },
+ {
+  "ingredient": "METHYLPREDNISOLONE",
+  "maxDay": 48.0,
+  "stopDay": 96.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, methylprednisolone, DailyMed set id 01f0126c-da22-4ac0-8755-3bc589602e6a",
+  "quote": "DOSAGE AND ADMINISTRATION The initial dosage of methylprednisolone tablets may vary from 4 mg to 48 mg of methylprednisolone per day depending on the specific disease entity being tr"
+ },
+ {
+  "ingredient": "ALPRAZOLAM",
+  "maxDay": 10.0,
+  "stopDay": 10.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, alprazolam, DailyMed set id 02840ea6-e4a0-96a0-e063-6394a90a19ae",
+  "quote": "Controlled trials of alprazolam tablets in the treatment of panic disorder included dosages in the range of 1 mg to 10 mg daily"
+ },
+ {
+  "ingredient": "CLONAZEPAM",
+  "maxDay": 20.0,
+  "stopDay": 20.0,
+  "maxTimes": 3,
+  "longTerm": false,
+  "source": "US label, clonazepam, DailyMed set id 00f323c0-e007-40df-ae7f-e6b3c7ba0aa8",
+  "quote": "Maximum recommended daily dose is 20 mg"
+ },
+ {
+  "ingredient": "ESCITALOPRAM",
+  "maxDay": 20.0,
+  "stopDay": 40.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, escitalopram, DailyMed set id 068bb338-23f3-4278-958b-c34b40456024",
+  "quote": "1 ) Initial: 10 mg once daily Recommended: 10 mg once daily Maximum: 20 mg once daily MDD in Pediatric Patients 12 years and older ( 2"
+ },
+ {
+  "ingredient": "SERTRALINE",
+  "maxDay": 200.0,
+  "stopDay": 300.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, sertraline, DailyMed set id 03e1f274-fa9a-4461-b7c9-31ba6428c107",
+  "quote": "1 ) 50 mg per day 200 mg per day OCD ( 2"
+ },
+ {
+  "ingredient": "FLUOXETINE",
+  "maxDay": 80.0,
+  "stopDay": 120.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, fluoxetine, DailyMed set id 05b0781b-50e2-4311-bde0-430b96e2ef8e",
+  "quote": "The maximum fluoxetine dose should not exceed 80 mg/day"
+ },
+ {
+  "ingredient": "AMITRIPTYLINE",
+  "maxDay": 150.0,
+  "stopDay": 300.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, amitriptyline hcl, DailyMed set id 227affe9-36ee-2423-e063-6394a90a58f6",
+  "quote": "If necessary, this may be increased to a total of 150 mg per day"
+ },
+ {
+  "ingredient": "GABAPENTIN",
+  "maxDay": 3600.0,
+  "stopDay": 5400.0,
+  "maxTimes": 3,
+  "longTerm": false,
+  "source": "US label, gabapentin, DailyMed set id 01b810b7-f4c8-4412-bbc5-b9220d8770d8",
+  "quote": "In clinical studies, efficacy was demonstrated over a range of doses from 1800 mg/day to 3600 mg/day with comparable effects across the dose range; however, in these clinical s"
+ },
+ {
+  "ingredient": "PREGABALIN",
+  "maxDay": 600.0,
+  "stopDay": 900.0,
+  "maxTimes": 3,
+  "longTerm": false,
+  "source": "US label, pregabalin, DailyMed set id 0101cd1f-4a95-40e9-86a8-ccde8d656e3d",
+  "quote": "Maximum dose of 600 mg/day"
+ },
+ {
+  "ingredient": "LEVETIRACETAM",
+  "maxDay": 3000.0,
+  "stopDay": 4500.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, levetiracetam, DailyMed set id 01aef7f7-6092-4e39-8451-dc02d8db9254",
+  "quote": "Additional dosing increments may be given (1000 mg/day additional every 2 weeks) to a maximum recommended daily dose of 3000 mg"
+ },
+ {
+  "ingredient": "CARBAMAZEPINE",
+  "maxDay": 1600.0,
+  "stopDay": 2400.0,
+  "maxTimes": 4,
+  "longTerm": true,
+  "source": "US label, carbamazepine, DailyMed set id 047bc284-060a-4db9-bf37-75d10f95a0a6",
+  "quote": "Dosage generally should not exceed 1000 mg daily in children 12 to 15 years of age, and 1200 mg daily in patients above 15 years of age"
+ },
+ {
+  "ingredient": "ALLOPURINOL",
+  "maxDay": 800.0,
+  "stopDay": 1200.0,
+  "maxTimes": 3,
+  "longTerm": true,
+  "source": "US label, allopurinol, DailyMed set id 005048dd-844f-468c-bf56-1a09727e3477",
+  "quote": "Increase by 100 mg weekly increments until serum uric acid of 6 mg/dl or less is reached (maximum 800 mg daily)"
+ },
+ {
+  "ingredient": "FEBUXOSTAT",
+  "maxDay": 80.0,
+  "stopDay": 160.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, febuxostat, DailyMed set id 04f80eb2-8171-4e18-93e4-514440e84b75",
+  "quote": "2 DOSAGE AND ADMINISTRATION Recommended dosage is 40 mg or 80 mg once daily"
+ },
+ {
+  "ingredient": "TAMSULOSIN",
+  "maxDay": 0.8,
+  "stopDay": 1.2,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, tamsulosin hydrochloride, DailyMed set id 00097e78-9c04-4e62-8260-ddb50e9a6a93",
+  "quote": "4 mg dose after 2 to 4 weeks of dosing, the dose of tamsulosin hydrochloride capsules can be increased to 0.8 mg once daily"
+ },
+ {
+  "ingredient": "FINASTERIDE",
+  "maxDay": 5.0,
+  "stopDay": 10.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, finasteride, DailyMed set id 13673a09-8a50-5cd0-e063-6294a90a3d5b",
+  "quote": "1 Monotherapy The recommended dose of finasteride tablet is one tablet (5 mg) taken once a day [see CLINICAL STUDIES (14"
+ },
+ {
+  "ingredient": "TRANEXAMIC ACID",
+  "maxDay": 3900.0,
+  "stopDay": 5850.0,
+  "maxTimes": 3,
+  "longTerm": false,
+  "source": "US label, tranexamic acid, DailyMed set id 031bf7c2-3b07-469d-bc5a-31fc6238e25f",
+  "quote": "2 DOSAGE AND ADMINISTRATION 1,300 mg three times a day (3,900 mg/day) for a maximum of 5 days during monthly menstruation ( 2"
+ },
+ {
+  "ingredient": "SALBUTAMOL",
+  "maxDay": 32.0,
+  "stopDay": 48.0,
+  "maxTimes": 4,
+  "longTerm": false,
+  "source": "US label, albuterol, DailyMed set id 230d66fc-f62c-42a6-adb3-0a0f879c8ad4",
+  "quote": "The total daily dose should not exceed 24 mg per day in pediatric patients from 6 to 12 years of age and 32 mg in adults and pediatric patients over 12 years of age"
+ },
+ {
+  "ingredient": "WARFARIN",
+  "maxDay": 10.0,
+  "stopDay": 20.0,
+  "maxTimes": 1,
+  "longTerm": true,
+  "source": "US label, warfarin sodium, DailyMed set id 0cbce382-9c88-4f58-ae0f-532a841e8f95",
+  "quote": "Typical maintenance doses are 2 to 10 mg once daily"
+ },
+ {
+  "ingredient": "HYDROXYCHLOROQUINE",
+  "maxDay": 400.0,
+  "stopDay": 800.0,
+  "maxTimes": 2,
+  "longTerm": true,
+  "source": "US label, hydroxychloroquine sulfate, DailyMed set id 04139607-f7c0-4fe1-a210-ffa5af347d56",
+  "quote": "Chronic dosage: 200 mg once daily to 400 mg daily, as a single dose or two divided doses"
+ }
+]

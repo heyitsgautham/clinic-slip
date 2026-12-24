@@ -1,0 +1,261 @@
+[
+ {
+  "kind": "weekly",
+  "name": "ALENDRONIC ACID",
+  "source": "US label, alendronate sodium, DailyMed set id 09765234-01bc-40f7-b9bb-c167056f3909",
+  "section": "dosage_and_administration",
+  "quote": "2 DOSAGE AND ADMINISTRATION 70 mg BINOSTO effervescent tablet once weekly"
+ },
+ {
+  "kind": "weekly",
+  "name": "RISEDRONIC ACID",
+  "source": "US label, risedronate sodium, DailyMed set id 24ed00e0-25e2-49a8-97fc-66c1b417dc0b",
+  "section": "dosage_and_administration",
+  "quote": "2 DOSAGE AND ADMINISTRATION Treatment of Postmenopausal Osteoporosis: 5 mg daily, 35 mg once-a-week, 75 mg two consecutive days each month, 150 mg once-a-month ( 2"
+ },
+ {
+  "kind": "weekly",
+  "name": "SEMAGLUTIDE",
+  "source": "US label, semaglutide, DailyMed set id f5e548d0-cc79-4c34-a3f5-e20a5b8b6564",
+  "section": "warnings_and_cautions",
+  "quote": "7 mg once weekly) in patients with type 1 diabetes mellitus or in combination with insulin has not been evaluated"
+ },
+ {
+  "kind": "weekly",
+  "name": "DULAGLUTIDE",
+  "source": "US label, dulaglutide, DailyMed set id 0a4716d0-9c9c-4bc3-a8f1-6784599aae89",
+  "section": "warnings_and_cautions",
+  "quote": "5 mg once weekly, pancreatitis occurred in 1 patient exposed to TRULICITY 1"
+ },
+ {
+  "kind": "allergy",
+  "name": "PENICILLINS",
+  "source": "US label, amoxicillin and clavulanate potassium, DailyMed set id 00b86913-50c8-443f-8467-f4f499d358af",
+  "section": "contraindications",
+  "quote": ", anaphylaxis or Stevens-Johnson syndrome) to amoxicillin, clavulanate, or to other beta-lactam antibacterial drugs (e"
+ },
+ {
+  "kind": "allergy",
+  "name": "CEPHALOSPORINS",
+  "source": "US label, cefixime, DailyMed set id 068e6edd-a5fe-40d8-8dcf-ac82b78dced4",
+  "section": "contraindications",
+  "quote": "4 CONTRAINDICATIONS Cefixime for oral suspension is contraindicated in patients with known allergy to cefixime or other cephalosporins"
+ },
+ {
+  "kind": "allergy",
+  "name": "PENICILLIN AND CEPHALOSPORIN",
+  "source": "US label, cefixime, DailyMed set id 068e6edd-a5fe-40d8-8dcf-ac82b78dced4",
+  "section": "warnings_and_cautions",
+  "quote": "apy with cefixime is instituted, careful inquiry should be made to determine whether the patient has had previous hypersensitivity reactions to cephalosporins, penicillins, or other drugs"
+ },
+ {
+  "kind": "allergy",
+  "name": "MACROLIDES",
+  "source": "US label, azithromycin, DailyMed set id 003307c5-3f73-4a5d-a704-bfdea3c656e8",
+  "section": "contraindications",
+  "quote": "4 CONTRAINDICATIONS • Patients with known hypersensitivity to azithromycin, erythromycin, any macrolide or ketolide drug"
+ },
+ {
+  "kind": "allergy",
+  "name": "QUINOLONES",
+  "source": "US label, ciprofloxacin, DailyMed set id 05b2836d-cd3d-4d7f-970c-66ec2d788667",
+  "section": "contraindications",
+  "quote": "A history of hypersensitivity to other quinolones may also contraindicate the use of ciprofloxacin"
+ },
+ {
+  "kind": "allergy",
+  "name": "TETRACYCLINES",
+  "source": "US label, doxycycline, DailyMed set id 00b2aa98-dea2-90c3-e063-6294a90a35d6",
+  "section": "contraindications",
+  "quote": "CONTRAINDICATIONS This drug is contraindicated in persons who have shown hypersensitivity to any of the tetracyclines"
+ },
+ {
+  "kind": "allergy",
+  "name": "SULFONAMIDE ANTIBIOTICS",
+  "source": "US label, sulfamethoxazole and trimethoprim, DailyMed set id 079c828c-148f-45b9-966e-d8906043b2a2",
+  "section": "contraindications",
+  "quote": "CONTRAINDICATIONS Sulfamethoxazole and trimethoprim tablets are contraindicated in patients with a known hypersensitivity to trimethoprim or sulfonamides, in patients with a history of drug-induced immune thrombocytopenia with use of trimethoprim and/or sulfonamides, and i"
+ },
+ {
+  "kind": "allergy",
+  "name": "SULFASALAZINE",
+  "source": "US label, sulfasalazine, DailyMed set id 029716bd-ee1a-484c-bf1f-ec8d02d5281b",
+  "section": "contraindications",
+  "quote": "CONTRAINDICATIONS Sulfasalazine Tablets are contraindicated in: Patients with intestinal or urinary obstruction, Patients with porphyria as sulfonamides have been reported to precipitate an acute attack, Patients hypersensitive to sulfasalazine, its metabolites, sulfonami"
+ },
+ {
+  "kind": "allergy",
+  "name": "NSAIDS",
+  "source": "US label, ibuprofen, DailyMed set id 00872852-680a-41b3-901b-b991b12a176d",
+  "section": "contraindications",
+  "quote": "Ibuprofen tablets should not be given to patients who have experienced asthma, urticaria, or allergic-type reactions after taking aspirin or other NSAIDs"
+ },
+ {
+  "kind": "allergy",
+  "name": "NITROIMIDAZOLES",
+  "source": "US label, metronidazole, DailyMed set id 02046a22-a5eb-4bb7-bec7-e5a2aa55e142",
+  "section": "contraindications",
+  "quote": "CONTRAINDICATIONS Hypersensitivity Metronidazole tablet are contraindicated in patients with a prior history of hypersensitivity to metronidazole or other nitroimidazole derivatives"
+ },
+ {
+  "kind": "allergy",
+  "name": "PPIS",
+  "source": "US label, pantoprazole sodium, DailyMed set id 014f9762-6948-46b7-8659-5c89f35ad8bf",
+  "section": "contraindications",
+  "quote": "4 CONTRAINDICATIONS Pantoprazole sodium is contraindicated in patients with known hypersensitivity reactions including anaphylaxis to the formulation or any substituted benzimidazole"
+ },
+ {
+  "kind": "allergy",
+  "name": "ACE INHIBITORS",
+  "source": "US label, ramipril, DailyMed set id 01da05d8-e72e-4208-bf92-a5cd929f15ab",
+  "section": "contraindications",
+  "quote": "CONTRAINDICATIONS Angioedema related to previous treatment with an ACE inhibitor, or a history of hereditary or idiopathic angioedema"
+ },
+ {
+  "kind": "allergy",
+  "name": "CETIRIZINE GROUP",
+  "source": "US label, hydroxyzine pamoate, DailyMed set id 02616eee-a1a4-4afc-b84e-69fd28755138",
+  "section": "contraindications",
+  "quote": "Hydroxyzine is contraindicated in patients with known hypersensitivity to hydroxyzine products, and in patients with known hypersensitivity to cetirizine hydrochloride or levocetirizine hydrochloride"
+ },
+ {
+  "kind": "allergy",
+  "name": "CARBAMAZEPINE GROUP",
+  "source": "US label, oxcarbazepine, DailyMed set id 03bec567-a9c3-4d82-9679-fec5324d0df6",
+  "section": "warnings_and_cautions",
+  "quote": "1 ) • Cross Hypersensitivity Reaction to Carbamazepine: Discontinue immediately if hypersensitivity occurs ( 5"
+ },
+ {
+  "kind": "pregnancy",
+  "name": "DOXYCYCLINE",
+  "source": "US label, doxycycline, DailyMed set id 00b2aa98-dea2-90c3-e063-6294a90a35d6",
+  "section": "warnings",
+  "quote": "WARNINGS The use of drugs of the tetracycline class during tooth development (last half of pregnancy, infancy and childhood to the age of 8 years) may cause permanent discoloration of the teeth (yellow-gray-brown)"
+ },
+ {
+  "kind": "pregnancy",
+  "name": "TELMISARTAN",
+  "source": "US label, telmisartan, DailyMed set id 09d31eee-cd22-4918-a889-3eb4d2969525",
+  "section": "boxed_warning",
+  "quote": "WARNING: FETAL TOXICITY When pregnancy is detected, discontinue telmisartan as soon as possible [see Warnings and Precautions (5"
+ },
+ {
+  "kind": "pregnancy",
+  "name": "RAMIPRIL",
+  "source": "US label, ramipril, DailyMed set id 01da05d8-e72e-4208-bf92-a5cd929f15ab",
+  "section": "boxed_warning",
+  "quote": "WARNING: FETAL TOXICITY See full prescribing information for complete boxed warning • When pregnancy is detected, discontinue ramipril as soon as possible ( 5"
+ },
+ {
+  "kind": "pregnancy",
+  "name": "ISOTRETINOIN",
+  "source": "US label, isotretinoin, DailyMed set id 0114567b-3bac-490d-b9eb-03a6c5d90935",
+  "section": "boxed_warning",
+  "quote": "CONTRAINDICATIONS AND WARNINGS Isotretinoin capsules must not be used by patients who are or may become pregnant"
+ },
+ {
+  "kind": "pregnancy",
+  "name": "METHOTREXATE",
+  "source": "US label, methotrexate, DailyMed set id 04a95db9-a124-4b97-bd71-1c37a6b3b0c8",
+  "section": "boxed_warning",
+  "quote": "WARNING: EMBRYO-FETAL TOXICITY, HYPERSENSITIVITY REACTIONS, SEVERE ADVERSE REACTIONS, and RISK OF MEDICATION ERRORS • Methotrexate tablets can cause embryo-fetal toxicity, including fetal death"
+ },
+ {
+  "kind": "pregnancy",
+  "name": "VALPROATE",
+  "source": "US label, divalproex sodium, DailyMed set id 00332c65-edad-a153-9c78-628931daa732",
+  "section": "boxed_warning",
+  "quote": "Fetal Risk Valproate can cause major congenital malformations, particularly neural tube defects (e"
+ },
+ {
+  "kind": "pregnancy",
+  "name": "WARFARIN",
+  "source": "US label, warfarin sodium, DailyMed set id 0cbce382-9c88-4f58-ae0f-532a841e8f95",
+  "section": "contraindications",
+  "quote": "4 CONTRAINDICATIONS Warfarin sodium is contraindicated in: Pregnancy Warfarin sodium is contraindicated in women who are pregnant except in pregnant women with mechanical heart valves, who are at high risk of thromboembolism [see Warnings and Precautions ( 5"
+ },
+ {
+  "kind": "pregnancy",
+  "name": "ATORVASTATIN",
+  "source": "US label, atorvastatin calcium, DailyMed set id 01eadde8-37f3-4474-995f-22c1a65adf12",
+  "section": "contraindications",
+  "quote": "S Active Liver Disease, Which May Include Unexplained Persistent Elevations in Hepatic Transaminase Levels Hypersensitivity to Any Component of This Medication Pregnancy [ see Use in Specific Populations (8"
+ },
+ {
+  "kind": "child",
+  "name": "AMOXICILLIN",
+  "source": "US label, amoxicillin and clavulanate potassium, DailyMed set id 00cf4429-e37c-4490-b22d-3cd796124296",
+  "section": "dosage_and_administration",
+  "quote": "3 ) Pediatric patients aged 12 weeks (3 months) and older: 25 to 45 mg/kg/day every 12 hours or 20 to 40 mg/kg/day every 8 hours, up to the adult dose"
+ },
+ {
+  "kind": "child",
+  "name": "AZITHROMYCIN",
+  "source": "US label, azithromycin, DailyMed set id 003307c5-3f73-4a5d-a704-bfdea3c656e8",
+  "section": "dosage_and_administration",
+  "quote": "• Pediatric Patients ( ) Infection Recommended Dose/Duration of Therapy Acute otitis media (6 months of age and older) 30 mg/kg as a single dose or 10 mg/kg once daily for 3 days or 10 mg/kg as a single dose on Day 1 followed by 5 mg/kg/day on Days 2 through 5"
+ },
+ {
+  "kind": "child",
+  "name": "CEFIXIME",
+  "source": "US label, cefixime, DailyMed set id 068e6edd-a5fe-40d8-8dcf-ac82b78dced4",
+  "section": "dosage_and_administration",
+  "quote": "1) Pediatric patients (6 months and older): 8 mg/kg/day (2"
+ },
+ {
+  "kind": "child",
+  "name": "CEFPODOXIME",
+  "source": "US label, cefpodoxime proxetil, DailyMed set id 4587a7c1-cd6c-4946-a0dd-fcfe0c8504b9",
+  "section": "dosage_and_administration",
+  "quote": "Q 12 hours 7 days Infants and Pediatric Patients (age 2 months through 12 years): Type of Infection Total Daily Dose Dose Frequency Duration Acute otitis media 10 mg/kg/day (Max 400 mg/day) 5 mg/kg Q 12 h (Max 200 mg/dose) 5 days Pharyngitis and/or tonsillitis 10 mg/kg/day (Max 200 mg/day) 5"
+ },
+ {
+  "kind": "child",
+  "name": "CEFALEXIN",
+  "source": "US label, cephalexin, DailyMed set id 02b5cd6f-3df8-43c1-879d-217fcf55231a",
+  "section": "dosage_and_administration",
+  "quote": "1 ) Pediatric patients (over 1 year of age) Otitis media: 75 to 100 mg/kg in equally divided doses every 6 hours ( 2"
+ },
+ {
+  "kind": "child",
+  "name": "METRONIDAZOLE",
+  "source": "US label, metronidazole, DailyMed set id 02046a22-a5eb-4bb7-bec7-e5a2aa55e142",
+  "section": "dosage_and_administration",
+  "quote": "Pediatric patients : 35 to 50 mg/kg/24 hours, divided into three doses, orally for 10 days"
+ },
+ {
+  "kind": "child",
+  "name": "ONDANSETRON",
+  "source": "US label, ondansetron hydrochloride, DailyMed set id 00327696-c496-4c83-a63e-9e29fd6246d4",
+  "section": "dosage_and_administration",
+  "quote": "4 to 11 years of age : 4 mg administered 30 minutes before the start of chemotherapy, with a subsequent 4 mg dose 4 and 8 hours after the first dose"
+ },
+ {
+  "kind": "child",
+  "name": "COTRIMOXAZOLE",
+  "source": "US label, sulfamethoxazole and trimethoprim, DailyMed set id 079c828c-148f-45b9-966e-d8906043b2a2",
+  "section": "dosage_and_administration",
+  "quote": "Children The recommended dose for children with urinary tract infections or acute otitis media is 40 mg/kg sulfamethoxazole and 8 mg/kg trimethoprim per 24 hours, given in two divided doses every 12 hours for 10 days"
+ },
+ {
+  "kind": "weekly",
+  "name": "METHOTREXATE",
+  "source": "US label, methotrexate, DailyMed set id 04a95db9-a124-4b97-bd71-1c37a6b3b0c8",
+  "section": "",
+  "quote": "Methotrexate tablets when inadvertently administered once daily have resulted in death"
+ },
+ {
+  "kind": "child",
+  "name": "PARACETAMOL",
+  "source": "Indian Academy of Pediatrics, Fever: Friend or Foe, https://iapindia.org/pdf/Fever%E2%80%93Friend-or-Foe.pdf",
+  "section": "",
+  "quote": "It is to be used in a dose of 15 to 20 mg/kg per dose and not exceeding 60 mg/kg/day."
+ },
+ {
+  "kind": "child",
+  "name": "IBUPROFEN",
+  "source": "US label, ibuprofen, DailyMed set id 1eaa7790-f1a1-4f51-b10a-cbbaf033f684",
+  "section": "",
+  "quote": "Do not exceed 40 mg/kg or 2,400 mg, whichever is less, total daily dose in pediatric patients 6 months to 17 years of age"
+ }
+]

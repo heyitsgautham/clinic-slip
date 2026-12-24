@@ -1,0 +1,194 @@
+# name | maker | INGREDIENTS | products | source (only when typed in by hand)
+# --- stomach
+Pan | Alkem | PANTOPRAZOLE | tab 20 40; inj 40
+Pan D | Alkem | PANTOPRAZOLE + DOMPERIDONE | cap =40+30; tab =40+10
+Pan L | Alkem | PANTOPRAZOLE + LEVOSULPIRIDE | cap =40+75
+Pantop | Aristo | PANTOPRAZOLE | tab 20 40; inj 40
+Pantop D | Aristo | PANTOPRAZOLE + DOMPERIDONE | tab =40+10; cap =40+30
+Pantocid | Sun | PANTOPRAZOLE | tab 20 40; inj 40
+Pantocid D | Sun | PANTOPRAZOLE + DOMPERIDONE | tab =40+10
+Pantocid DSR | Sun | PANTOPRAZOLE + DOMPERIDONE | cap =40+30
+Omez | Dr Reddy's | OMEPRAZOLE | cap 10 20 40
+Omez D | Dr Reddy's | OMEPRAZOLE + DOMPERIDONE | cap =20+10
+Omez DSR | Dr Reddy's | OMEPRAZOLE + DOMPERIDONE | cap =20+30
+Razo | Dr Reddy's | RABEPRAZOLE | tab 10 20
+Razo D | Dr Reddy's | RABEPRAZOLE + DOMPERIDONE | cap =20+30
+Rablet | Lupin | RABEPRAZOLE | tab 10 20
+Rablet D | Lupin | RABEPRAZOLE + DOMPERIDONE | cap =20+30
+Veloz D | Torrent | RABEPRAZOLE + DOMPERIDONE | cap =20+30
+Happi D | Zydus | RABEPRAZOLE + DOMPERIDONE | cap =20+30
+Nexpro RD | Torrent | ESOMEPRAZOLE + DOMPERIDONE | cap =40+30
+Rantac | JB | RANITIDINE | tab 150 300
+Aciloc | Cadila | RANITIDINE | tab 150 300
+Gelusil | Pfizer | ALUMINIUM HYDROXIDE + MAGNESIUM HYDROXIDE + SIMETICONE | syr -; tab -
+Mucaine | Pfizer | ALUMINIUM HYDROXIDE + MAGNESIUM HYDROXIDE + OXETACAINE | syr -
+Sucrafil O | Fourrts | SUCRALFATE + OXETACAINE | syr -
+Normaxin | Systopic | CHLORDIAZEPOXIDE + CLIDINIUM + DICYCLOMINE | tab =5+2.5+10
+Aristozyme | Aristo | DIASTASE + PEPSIN | syr -; cap -
+Unienzyme | Unichem | FUNGAL DIASTASE + PAPAIN + ACTIVATED CHARCOAL | tab -
+Cremaffin | Abbott | LIQUID PARAFFIN + MAGNESIUM HYDROXIDE | syr -
+Duphalac | Abbott | LACTULOSE | syr 3.335g/5
+Udiliv | Abbott | URSODEOXYCHOLIC ACID | tab 150 300
+Vertin | Abbott | BETAHISTINE | tab 8 16 24
+Stemetil | Abbott | PROCHLORPERAZINE | tab 5
+Rekool D | Alkem | RABEPRAZOLE + DOMPERIDONE | cap =20+30
+Enterogermina | Sanofi | BACILLUS CLAUSII | syr -; cap -
+Bifilac | Tablets India | PROBIOTIC | cap -; sachet -
+Sporlac | Sanzyme | LACTIC ACID BACILLUS | tab -; sachet -
+Vizylac | Torrent | LACTIC ACID BACILLUS | cap -
+Darolac | Aristo | PROBIOTIC | cap -; sachet -
+Econorm | Dr Reddy's | SACCHAROMYCES BOULARDII | sachet 250; cap 250
+# --- heart and pressure
+Telma | Glenmark | TELMISARTAN | tab 20 40 80
+Telma H | Glenmark | TELMISARTAN + HYDROCHLOROTHIAZIDE | tab 40=40+12.5 80=80+12.5
+Telma AM | Glenmark | TELMISARTAN + AMLODIPINE | tab 40=40+5 80=80+5
+Telma CT | Glenmark | TELMISARTAN + CHLORTALIDONE | tab 40/6.25=40+6.25 40/12.5=40+12.5 80/12.5=80+12.5
+Telma AMH | Glenmark | TELMISARTAN + AMLODIPINE + HYDROCHLOROTHIAZIDE | tab 40=40+5+12.5 80=80+5+12.5
+Telma LN | Glenmark | TELMISARTAN + CILNIDIPINE | tab 40=40+10 80=80+10
+Telma MCT | Glenmark | TELMISARTAN + CHLORTALIDONE + METOPROLOL | tab 25=40+6.25+25 50=40+6.25+50 12.5/25=40+12.5+25
+Telma NB | Glenmark | TELMISARTAN + NEBIVOLOL | tab =40+5
+Telmikind | Mankind | TELMISARTAN | tab 20 40 80
+Telmikind AM | Mankind | TELMISARTAN + AMLODIPINE | tab 40=40+5 80=80+5
+Telmikind H | Mankind | TELMISARTAN + HYDROCHLOROTHIAZIDE | tab 40=40+12.5 80=80+12.5
+Amlong | Micro Labs | AMLODIPINE | tab 2.5 5 10
+Stamlo | Dr Reddy's | AMLODIPINE | tab 2.5 5 10
+Stamlo Beta | Dr Reddy's | AMLODIPINE + ATENOLOL | tab 50=5+50 25=5+25
+Amlopres | Cipla | AMLODIPINE | tab 2.5 5 10
+Amlokind | Mankind | AMLODIPINE | tab 2.5 5 10
+Amlokind AT | Mankind | AMLODIPINE + ATENOLOL | tab =5+50
+Olmez | Ritz Pharma | OLMESARTAN | tab 20 40 | https://drugcarts.com/product/olmezest-20-tablet | unconfirmed
+Olmezest | Sun | OLMESARTAN | tab 10 20 40
+Olmezest H | Sun | OLMESARTAN + HYDROCHLOROTHIAZIDE | tab 20=20+12.5 40=40+12.5
+Olmezest AM | Sun | OLMESARTAN + AMLODIPINE | tab 20=20+5 40=40+5
+Metolar XR | Cipla | METOPROLOL | cap 12.5 25 50 100
+Met XL | Ajanta | METOPROLOL | tab 12.5 25 50 100
+Natrilix SR | Serdia | INDAPAMIDE | tab 1.5
+Angispan TR | USV | NITROGLYCERIN | cap 2.5 6.5
+Atorva | Zydus | ATORVASTATIN | tab 5 10 20 40 80
+Rosuvas | Sun | ROSUVASTATIN | tab 5 10 20 40
+Nucoril OD | Emcure | NICORANDIL | tab 5 10
+# --- sugar and thyroid
+Glycomet | USV | METFORMIN | tab 250 500 850
+Glycomet SR | USV | METFORMIN | tab 500 850 1000
+Glycomet GP | USV | METFORMIN + GLIMEPIRIDE | tab 0.5=500+0.5 1=500+1 2=500+2 3=850+3 4=1000+4
+Glycomet GP Forte | USV | METFORMIN + GLIMEPIRIDE | tab 1=1000+1 2=1000+2 3=1000+3 4=1000+4
+Glycomet Trio | USV | METFORMIN + GLIMEPIRIDE + VOGLIBOSE | tab 1=500+1+0.2 2=500+2+0.2
+Glyciphage G | Franco-Indian | METFORMIN + GLIMEPIRIDE | tab 1=500+1 2=500+2
+Zoryl | Intas | GLIMEPIRIDE | tab 1 2 3 4
+Zoryl M | Intas | METFORMIN + GLIMEPIRIDE | tab 0.5=500+0.5 1=500+1 2=500+2 3=500+3 4=500+4
+Amaryl | Sanofi | GLIMEPIRIDE | tab 1 2 3
+Amaryl M | Sanofi | METFORMIN + GLIMEPIRIDE | tab 1=500+1 2=500+2
+Amaryl MV | Sanofi | METFORMIN + GLIMEPIRIDE + VOGLIBOSE | tab 1=500+1+0.2 2=500+2+0.3
+Glimisave M | Eris | METFORMIN + GLIMEPIRIDE | tab 0.5=500+0.5 1=500+1 2=500+2 3=500+3 4=500+4
+Gemer | Sun | METFORMIN + GLIMEPIRIDE | tab 0.5=500+0.5 1=500+1 2=500+2 3=500+3 4=500+4
+Diamicron XR | Serdia | GLICLAZIDE | tab 30 60
+Obimet SR | Abbott | METFORMIN | tab 500 1000
+Zita | Glenmark | SITAGLIPTIN | tab 25 50 100
+Human Mixtard | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | https://www.novonordisk.co.in/ | unconfirmed
+Novomix | Novo Nordisk | INSULIN ASPART BIPHASIC | inj 100iu/1
+Novorapid | Novo Nordisk | INSULIN ASPART | inj 100iu/1
+Basalog | Biocon | INSULIN GLARGINE | inj 100iu/1
+Lantus | Sanofi | INSULIN GLARGINE | inj 100iu/1
+Ryzodeg | Novo Nordisk | INSULIN DEGLUDEC + INSULIN ASPART | inj 100iu/1
+Ozempic | Novo Nordisk | SEMAGLUTIDE | inj 0.25 0.5 1
+Rybelsus | Novo Nordisk | SEMAGLUTIDE | tab 3 7 14
+Trulicity | Eli Lilly | DULAGLUTIDE | inj 0.75 1.5
+Biopride | Lividus | GLIMEPIRIDE | tab 1 2 | https://www.medibuddy.in/order-medicines/1000408730 | unconfirmed
+Biopride | Grownbury | CINITAPRIDE | tab 1 | https://www.medindia.net/drug-price/cinitapride/biopride.htm | unconfirmed
+Linamac | Macleods | LINAGLIPTIN | tab 5
+Linamac | - | LENALIDOMIDE | cap 5 10 25 | https://nhrc.nic.in/media/press-release/nhrc-takes-suo-motu-cognizance-a-newspaper-article-on-a-large-number-drugs-being-sold-in-india-with-identical-brand-names-for-treating-entirely-different-ailments | official
+Medzole | - | METRONIDAZOLE | syr - | https://www.thelancet.com/journals/lansea/article/PIIS2772-3682(24)00075-1/fulltext | unconfirmed
+Medzole | - | ITRACONAZOLE | cap 100 200 | https://nhrc.nic.in/media/press-release/nhrc-takes-suo-motu-cognizance-a-newspaper-article-on-a-large-number-drugs-being-sold-in-india-with-identical-brand-names-for-treating-entirely-different-ailments | official
+Medzole | - | ALBENDAZOLE | tab 400 | https://nhrc.nic.in/media/press-release/nhrc-takes-suo-motu-cognizance-a-newspaper-article-on-a-large-number-drugs-being-sold-in-india-with-identical-brand-names-for-treating-entirely-different-ailments | official
+Medzole DSR | - | DOMPERIDONE + PANTOPRAZOLE | cap - | https://nhrc.nic.in/media/press-release/nhrc-takes-suo-motu-cognizance-a-newspaper-article-on-a-large-number-drugs-being-sold-in-india-with-identical-brand-names-for-treating-entirely-different-ailments | official
+Medzol | - | PANTOPRAZOLE | tab 40 | https://www.thelancet.com/journals/lansea/article/PIIS2772-3682(24)00075-1/fulltext | unconfirmed
+Medzol | Themis | MIDAZOLAM | inj 1/1
+Thyronorm | Abbott | LEVOTHYROXINE | tab 12.5mcg 25mcg 37.5mcg 50mcg 62.5mcg 75mcg 88mcg 100mcg 112mcg 125mcg 137mcg 150mcg
+Eltroxin | GSK | LEVOTHYROXINE | tab 25mcg 50mcg 75mcg 100mcg 125mcg 150mcg
+Thyrox | Macleods | LEVOTHYROXINE | tab 12.5mcg 25mcg 50mcg 75mcg 88mcg 100mcg 112mcg 125mcg 137mcg 150mcg
+# --- chest, nose, allergy
+Asthalin | Cipla | SALBUTAMOL | tab 2 4; syr 2/5; inh 100mcg; resp 2.5/2.5
+Foracort | Cipla | FORMOTEROL + BUDESONIDE | inh 100=6mcg+100mcg 200=6mcg+200mcg 400=6mcg+400mcg
+Montair | Cipla | MONTELUKAST | tab 4 5 10
+Montair LC | Cipla | MONTELUKAST + LEVOCETIRIZINE | tab =10+5
+Montek LC | Sun | MONTELUKAST + LEVOCETIRIZINE | tab =10+5
+D-Cold Total | Reckitt | PARACETAMOL + PHENYLEPHRINE + CAFFEINE + DIPHENHYDRAMINE | tab -
+Cheston Cold | Cipla | CETIRIZINE + PARACETAMOL + PHENYLEPHRINE | tab =5+325+10
+Wikoryl | Alembic | PARACETAMOL + PHENYLEPHRINE + CHLORPHENIRAMINE | tab =325+5+2
+Sinarest | Centaur | PARACETAMOL + PHENYLEPHRINE + CHLORPHENIRAMINE | tab =500+10+2
+Ascoril D | Glenmark | DEXTROMETHORPHAN + PHENYLEPHRINE + CHLORPHENIRAMINE | syr =10+5+2/5
+Ascoril LS | Glenmark | LEVOSALBUTAMOL + AMBROXOL + GUAIFENESIN | syr =1+30+50/5
+Ascoril | Glenmark | TERBUTALINE + BROMHEXINE + GUAIFENESIN | syr =1.25+4+50/5
+Grilinctus | Franco-Indian | DEXTROMETHORPHAN + CHLORPHENIRAMINE + GUAIFENESIN + AMMONIUM CHLORIDE | syr -
+Benadryl | JNTL | DIPHENHYDRAMINE + AMMONIUM CHLORIDE + SODIUM CITRATE | syr -
+Tusq DX | Blue Cross | DEXTROMETHORPHAN + PHENYLEPHRINE + CHLORPHENIRAMINE | syr -
+Kofarest | Centaur | TERBUTALINE + AMBROXOL + GUAIFENESIN | syr -
+Otrivin | GSK Consumer | XYLOMETAZOLINE | nasal 0.1% 0.05%
+Nasivion | P&G Health | OXYMETAZOLINE | nasal 0.05% 0.025% 0.01%
+Avamys | GSK | FLUTICASONE FUROATE | nasal 27.5mcg
+Nebasulf | Pfizer | NEOMYCIN + BACITRACIN + SULFACETAMIDE | skin -
+# --- nerves and mood
+Paxidep | Sun | PAROXETINE | tab 12.5 25
+# --- skin, eye, ear
+Quadriderm | Fulford | BETAMETHASONE + GENTAMICIN + TOLNAFTATE + CLIOQUINOL | cream -
+Panderm Plus | Macleods | CLOBETASOL + OFLOXACIN + ORNIDAZOLE + TERBINAFINE | cream -
+Neosporin | GSK | NEOMYCIN + POLYMYXIN B + BACITRACIN | ointment -
+Candid B | Glenmark | CLOTRIMAZOLE + BECLOMETASONE | cream =1%+0.025%
+Betnovate | GSK | BETAMETHASONE | cream 0.1%; ointment 0.1%
+Betnovate N | GSK | BETAMETHASONE + NEOMYCIN | cream =0.1%+0.5%
+Betnovate C | GSK | BETAMETHASONE + CLIOQUINOL | cream =0.1%+3%
+Betnovate GM | GSK | BETAMETHASONE + GENTAMICIN + MICONAZOLE | cream -
+Caladryl | Piramal | CALAMINE + DIPHENHYDRAMINE | skin -
+Vigamox | Novartis | MOXIFLOXACIN | eye 0.5%
+Milflox | Sun | MOXIFLOXACIN | eye 0.5%
+Tobrex | Novartis | TOBRAMYCIN | eye 0.3%
+Systane | Alcon | POLYETHYLENE GLYCOL + PROPYLENE GLYCOL | eye -
+Tears Plus | Allergan | POLYVINYL ALCOHOL + POVIDONE | eye -
+Candibiotic | Glenmark | BECLOMETASONE + CHLORAMPHENICOL + CLOTRIMAZOLE + LIGNOCAINE | ear -
+Nevanac | Novartis | NEPAFENAC | eye 0.1%
+# --- vitamins and women's health
+Shelcal | Torrent | CALCIUM CARBONATE + CHOLECALCIFEROL | tab 250=250+125iu 500=500+250iu
+Shelcal HD | Torrent | CALCIUM CARBONATE + CHOLECALCIFEROL | tab =500+500iu
+Shelcal XT | Torrent | CALCIUM + CHOLECALCIFEROL + MECOBALAMIN + L-METHYLFOLATE + PYRIDOXAL PHOSPHATE | tab -
+Cipcal | Cipla | CALCIUM CARBONATE + CHOLECALCIFEROL | tab 250=250+125iu 500=500+250iu
+Uprise D3 | Alkem | CHOLECALCIFEROL | cap 60000iu 2000iu
+Calcirol | Cadila | CHOLECALCIFEROL | sachet 60000iu; cap 60000iu
+D-Rise | USV | CHOLECALCIFEROL | cap 60000iu 2000iu 1000iu
+Arachitol | Abbott | CHOLECALCIFEROL | inj 300000iu/1 600000iu/1
+Folvite | Pfizer | FOLIC ACID | tab 5
+Livogen | P&G Health | FERROUS FUMARATE + FOLIC ACID | tab =152+1.5
+Orofer XT | Emcure | FERROUS ASCORBATE + FOLIC ACID | tab =100+1.5
+Ferium XT | Emcure | FERROUS ASCORBATE + FOLIC ACID | tab =100+1.5
+Dexorange | Franco-Indian | FERRIC AMMONIUM CITRATE + FOLIC ACID + CYANOCOBALAMIN | syr -; cap -
+Autrin | Pfizer | FERROUS FUMARATE + FOLIC ACID + CYANOCOBALAMIN | cap -
+Becosules | Pfizer | B COMPLEX + VITAMIN C | cap -; syr -
+Becosules Z | Pfizer | B COMPLEX + VITAMIN C + ZINC | cap -
+Polybion | P&G Health | B COMPLEX | syr -; cap -
+Cobadex CZS | GSK | B COMPLEX + ZINC + CHROMIUM + SELENIUM | tab -
+Zincovit | Apex | MULTIVITAMIN + MINERALS | tab -; syr -
+Supradyn | Bayer | MULTIVITAMIN + MINERALS | tab -
+A to Z | Alkem | MULTIVITAMIN + MINERALS | tab -; syr -
+Limcee | Abbott | VITAMIN C | tab 500
+Evion | P&G Health | VITAMIN E | cap 200 400 600
+Nurokind | Mankind | MECOBALAMIN | tab 1500mcg
+Nurokind LC | Mankind | MECOBALAMIN + LEVOCARNITINE + FOLIC ACID | tab -
+Meganeuron | Aristo | MECOBALAMIN | inj -; cap -
+Zinconia | Zuventus | ZINC ACETATE | tab 50; syr 20/5
+Folitrax | Ipca | METHOTREXATE | tab 2.5 5 7.5 10 15
+Folitrax Plus | Ipca | METHOTREXATE + FOLIC ACID | tab -
+Saaz | Ipca | SULFASALAZINE | tab 500 1000
+Fosamax | MSD | ALENDRONIC ACID | tab 10 70
+Osteofos | Cipla | ALENDRONIC ACID | tab 10 35 70
+Penidure LA | Pfizer | BENZATHINE BENZYLPENICILLIN | inj 600000iu 1200000iu 2400000iu
+i-pill | Piramal | LEVONORGESTREL | tab 1.5
+Krimson 35 | Sun | CYPROTERONE + ETHINYLESTRADIOL | tab =2+0.035
+Contiflo OD | Sun | TAMSULOSIN | cap 400mcg
+Raciper | Sun | ESOMEPRAZOLE | tab 20 40
+Esomac | Cipla | ESOMEPRAZOLE | tab 20 40
+Cresar | Cipla | TELMISARTAN | tab 20 40 80
+Metolar | Cipla | METOPROLOL | tab 25 50 100
+Atorlip | Cipla | ATORVASTATIN | tab 5 10 20 40 80
+Budecort | Cipla | BUDESONIDE | inh 100mcg 200mcg 400mcg
+1-AL | FDC | LEVOCETIRIZINE | tab 5
+Onabet | Glenmark | SERTACONAZOLE | cream 2%
+Volini | Sun | DICLOFENAC | gel -

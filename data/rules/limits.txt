@@ -1,0 +1,96 @@
+# INGREDIENT | usual maximum a day, adult | stop above | most doses a day | long term? | label to search | words that must be in the label
+PARACETAMOL | 4000mg | 4000mg | 6 | | acetaminophen injection | (maximum daily dose|total daily dose)[^.]{0,80}(4,?000 mg|4 g)
+IBUPROFEN | 3200mg | 3200mg | 4 | | ibuprofen | not exceed 3200 mg
+DICLOFENAC | 150mg | 225mg | 3 | | diclofenac sodium delayed-release | 100 to 150 mg/day|100 mg to 150 mg|150 mg/day
+NAPROXEN | 1500mg | 2250mg | 2 | | naproxen tablets | 1500 mg
+KETOROLAC | 40mg | 60mg | 4 | | ketorolac tromethamine | 40 mg
+MEFENAMIC ACID | 1250mg | 2000mg | 4 | | mefenamic acid | 250 mg every (6|six) hours
+PIROXICAM | 20mg | 40mg | 1 | | piroxicam | 20 mg given once|20 mg (once|per|daily)
+MELOXICAM | 15mg | 30mg | 1 | | meloxicam | maximum recommended daily oral dose[^.]{0,40}15 mg
+CELECOXIB | 400mg | 800mg | 2 | | celecoxib | 200 mg twice (daily|per day)
+TRAMADOL | 400mg | 600mg | 6 | | tramadol hydrochloride tablets | not (to )?exceed 400 mg
+TIZANIDINE | 36mg | 48mg | 3 | | tizanidine | 36 mg
+BACLOFEN | 80mg | 120mg | 4 | | baclofen tablets | 80 mg
+AMOXICILLIN | 3000mg | 4500mg | 3 | | amoxicillin | 875 mg every 12 hours
+AZITHROMYCIN | 500mg | 1000mg | 1 | | azithromycin tablets | 500 mg (once daily|daily|once a day)|500 mg as a single dose
+CLARITHROMYCIN | 1000mg | 1500mg | 2 | | clarithromycin | 500 mg every 12 hours
+CEFIXIME | 400mg | 800mg | 2 | | cefixime | 400 mg (daily|once)
+CEFUROXIME | 1000mg | 1500mg | 2 | | cefuroxime axetil | 500 mg every 12 hours|500 (mg )?every 12 hours
+CEFPODOXIME | 800mg | 1200mg | 2 | | cefpodoxime | 400 mg every 12 hours|400 mg
+CEFALEXIN | 4000mg | 6000mg | 4 | | cephalexin | 4 g(rams)?
+CIPROFLOXACIN | 1500mg | 2250mg | 2 | | ciprofloxacin tablets | 750 mg every 12 hours|500 mg to 750 mg|500 to 750 mg
+LEVOFLOXACIN | 750mg | 1500mg | 1 | | levofloxacin tablets | 750 mg
+OFLOXACIN | 800mg | 1200mg | 2 | | ofloxacin tablets | 400 mg
+NORFLOXACIN | 800mg | 1200mg | 2 | | norfloxacin | 400 mg
+DOXYCYCLINE | 200mg | 400mg | 2 | | doxycycline hyclate | 200 mg on the first day|100 mg every 12 hours
+METRONIDAZOLE | 4000mg | 4000mg | 4 | | metronidazole tablets | maximum of 4 g
+TINIDAZOLE | 2000mg | 3000mg | 2 | | tinidazole | single (oral )?dose of 2 g|2 g dose|2 g once
+NITROFURANTOIN | 400mg | 600mg | 4 | | nitrofurantoin | 100 mg
+LINEZOLID | 1200mg | 1800mg | 2 | | linezolid | 600 mg[^.]{0,40}every 12 hours
+FLUCONAZOLE | 400mg | 800mg | 1 | | fluconazole tablets | 400 mg
+TERBINAFINE | 250mg | 500mg | 1 | | terbinafine | (one 250 mg tablet|250 mg) once daily
+ACICLOVIR | 4000mg | 6000mg | 5 | | acyclovir tablets | 800 mg every 4 hours
+VALACICLOVIR | 3000mg | 4500mg | 3 | | valacyclovir | 1 gram 3 times
+ALBENDAZOLE | 800mg | 1200mg | 2 | | albendazole | 800 mg
+PANTOPRAZOLE | 80mg | 240mg | 2 | | pantoprazole sodium delayed-release | 40 mg (once|twice) daily|40 mg
+OMEPRAZOLE | 80mg | 240mg | 2 | | omeprazole delayed-release capsules | 40 mg once daily|40 mg
+ESOMEPRAZOLE | 80mg | 240mg | 2 | | esomeprazole magnesium delayed-release | 40 mg (once|twice) daily|40 mg
+RABEPRAZOLE | 40mg | 120mg | 2 | | rabeprazole sodium | 20 mg (to be )?(administered |taken )?(once|twice) daily|one 20 mg
+FAMOTIDINE | 80mg | 160mg | 2 | | famotidine tablets | 40 mg (once|twice) daily|40 mg
+ONDANSETRON | 24mg | 32mg | 3 | | ondansetron tablets | 24 mg
+METOCLOPRAMIDE | 40mg | 60mg | 4 | | metoclopramide tablets | 40 mg
+LOPERAMIDE | 16mg | 16mg | 8 | | loperamide | (maximum daily (dose|dosage)|not exceed)[^.]{0,30}16 mg
+DICYCLOMINE | 160mg | 240mg | 4 | | dicyclomine | 40 mg four times a day|160 mg
+TELMISARTAN | 80mg | 160mg | 1 | long | telmisartan | 80 mg
+AMLODIPINE | 10mg | 20mg | 1 | long | amlodipine besylate | maximum dose (is )?10 mg
+LOSARTAN | 100mg | 200mg | 2 | long | losartan potassium | maximum dose of 100 mg
+OLMESARTAN | 40mg | 80mg | 1 | long | olmesartan medoxomil | 40 mg
+VALSARTAN | 320mg | 640mg | 2 | long | valsartan | 320 mg
+ATENOLOL | 200mg | 400mg | 2 | long | atenolol | 200 mg
+METOPROLOL | 450mg | 675mg | 2 | long | metoprolol tartrate | 450 mg
+NEBIVOLOL | 40mg | 80mg | 1 | long | nebivolol | 40 mg
+BISOPROLOL | 20mg | 40mg | 1 | long | bisoprolol fumarate | 20 mg
+CARVEDILOL | 100mg | 150mg | 2 | long | carvedilol | 50 mg twice daily
+RAMIPRIL | 20mg | 40mg | 2 | long | ramipril | 20 mg
+ENALAPRIL | 40mg | 80mg | 2 | long | enalapril maleate | 40 mg
+LISINOPRIL | 80mg | 120mg | 1 | long | lisinopril | 80 mg
+HYDROCHLOROTHIAZIDE | 100mg | 200mg | 2 | long | hydrochlorothiazide tablets | 100 mg
+CHLORTALIDONE | 100mg | 200mg | 1 | long | chlorthalidone | 100 mg
+SPIRONOLACTONE | 400mg | 600mg | 2 | long | spironolactone | 400 mg
+TORSEMIDE | 200mg | 300mg | 1 | long | torsemide | 200 mg
+ATORVASTATIN | 80mg | 160mg | 1 | long | atorvastatin calcium | 80 mg
+ROSUVASTATIN | 40mg | 80mg | 1 | long | rosuvastatin calcium | 40 mg
+CLOPIDOGREL | 75mg | 300mg | 1 | long | clopidogrel | 75 mg once daily
+METFORMIN | 2550mg | 3825mg | 3 | long | metformin hydrochloride tablets | 2550 mg
+GLIMEPIRIDE | 8mg | 12mg | 1 | long | glimepiride | 8 mg
+GLIBENCLAMIDE | 20mg | 30mg | 2 | long | glyburide | 20 mg
+SITAGLIPTIN | 100mg | 200mg | 1 | long | sitagliptin | 100 mg once daily
+LINAGLIPTIN | 5mg | 10mg | 1 | long | linagliptin | 5 mg once daily
+DAPAGLIFLOZIN | 10mg | 20mg | 1 | long | dapagliflozin | 10 mg
+EMPAGLIFLOZIN | 25mg | 50mg | 1 | long | empagliflozin | 25 mg
+PIOGLITAZONE | 45mg | 90mg | 1 | long | pioglitazone | 45 mg
+LEVOTHYROXINE | 300mcg | 450mcg | 1 | long | levothyroxine sodium tablets | (greater|more) than (200|300) mcg|200 mcg
+MONTELUKAST | 10mg | 20mg | 1 | | montelukast sodium | 10 ?-?mg
+CETIRIZINE | 10mg | 30mg | 1 | | cetirizine hydrochloride tablets | (more than|one) (one|10 ?mg)[^.]{0,30}(24 hours|daily)|10 mg
+LEVOCETIRIZINE | 5mg | 15mg | 1 | | levocetirizine | 5 mg
+FEXOFENADINE | 180mg | 360mg | 2 | | fexofenadine | 180 ?mg|2 tablets in 24 hours
+PREDNISOLONE | 60mg | 120mg | 4 | | prednisolone oral | 60 mg
+METHYLPREDNISOLONE | 48mg | 96mg | 4 | | methylprednisolone tablets | 48 mg
+ALPRAZOLAM | 10mg | 10mg | 4 | | alprazolam tablets | 10 mg
+CLONAZEPAM | 20mg | 20mg | 3 | | clonazepam tablets | 20 mg
+ESCITALOPRAM | 20mg | 40mg | 1 | long | escitalopram | 20 mg
+SERTRALINE | 200mg | 300mg | 1 | long | sertraline | 200 mg
+FLUOXETINE | 80mg | 120mg | 2 | long | fluoxetine capsules | 80 mg
+AMITRIPTYLINE | 150mg | 300mg | 4 | | amitriptyline | 150 mg
+GABAPENTIN | 3600mg | 5400mg | 3 | | gabapentin | 3600 mg
+PREGABALIN | 600mg | 900mg | 3 | | pregabalin | 600 mg
+LEVETIRACETAM | 3000mg | 4500mg | 2 | long | levetiracetam tablets | 3000 mg
+CARBAMAZEPINE | 1600mg | 2400mg | 4 | long | carbamazepine tablets | 1600 mg|1200 mg
+ALLOPURINOL | 800mg | 1200mg | 3 | long | allopurinol | 800 mg
+FEBUXOSTAT | 80mg | 160mg | 1 | long | febuxostat | 80 mg
+TAMSULOSIN | 0.8mg | 1.2mg | 1 | long | tamsulosin | 0\.8 mg
+FINASTERIDE | 5mg | 10mg | 1 | long | finasteride tablets | 5 mg
+TRANEXAMIC ACID | 3900mg | 5850mg | 3 | | tranexamic acid tablets | 3,?900 mg
+SALBUTAMOL | 32mg | 48mg | 4 | | albuterol tablets | 32 mg
+WARFARIN | 10mg | 20mg | 1 | long | warfarin sodium | 10 mg
+HYDROXYCHLOROQUINE | 400mg | 800mg | 2 | long | hydroxychloroquine sulfate | 200 mg to 400 mg|400 mg daily|200 to 400 mg

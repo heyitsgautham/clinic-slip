@@ -1,0 +1,381 @@
+// Words, scripts, sounds and numbers. Everything keeps offsets into the original string.
+
+/** Lower case, one spelling for Hindi signs that vary between keyboards. Never use its length as an offset. */
+export function fold(word: string): string {
+  return word
+    .normalize("NFKD")
+    .replace(/[\u093C\u0300-\u036F\u200B-\u200D]/g, "")
+    .replace(/\u0901/g, "\u0902")
+    .normalize("NFC")
+    .toLowerCase();
+}
+
+const list = (s: string) => s.trim().split(/\s+/);
+
+// ---------- Numbers ----------
+
+const NUMBER_WORDS: Record<string, string> = {
+  "0": "zero oh shunya sifar शून्य சைபர்",
+  "1": "one ek एक oru onnu onru ondru ஒரு ஒன்று ஒண்ணு",
+  "2": "two do दो rendu irandu randu இரண்டு ரெண்டு",
+  "3": "three teen tin तीन moonu munu moondru muunu மூன்று மூணு",
+  "4": "four char chaar चार naalu nalu naangu நான்கு நாலு",
+  "5": "five paanch panch paach पांच पाच anju ainthu aindhu anji ஐந்து அஞ்சு",
+  "6": "six chhe chhah che chhai chah छह छः छे छै छ aaru ஆறு",
+  "7": "seven saat sat सात ezhu yezhu elu ஏழு",
+  "8": "eight aath aat ath आठ ettu எட்டு",
+  "9": "nine nau नौ ombadhu onbathu ombathu ஒன்பது",
+  "10": "ten das dus दस pathu paththu patthu பத்து",
+  "11": "eleven gyarah gyaarah ग्यारह",
+  "12": "twelve barah baarah बारह pannendu பன்னிரண்டு",
+  "13": "thirteen terah तेरह",
+  "14": "fourteen chaudah चौदह pathinaalu பதினான்கு",
+  "15": "fifteen pandrah pandra पंद्रह पन्द्रह pathinanju பதினைந்து",
+  "16": "sixteen solah सोलह",
+  "17": "seventeen satrah सत्रह",
+  "18": "eighteen atharah अठारह",
+  "19": "nineteen unnis उन्नीस",
+  "20": "twenty bees bis बीस irubadhu irubathu இருபது",
+  "21": "ikkis इक्कीस",
+  "22": "bais बाईस",
+  "23": "teis तेईस",
+  "24": "chaubis चौबीस",
+  "25": "pachees pachchees pacchis pachis पच्चीस irubathanju",
+  "28": "atthais अट्ठाईस",
+  "30": "thirty tees तीस muppadhu muppathu முப்பது",
+  "35": "paintees पैंतीस",
+  "40": "forty fourty chalis chaalis चालीस naarpadhu narpathu நாற்பது",
+  "45": "paintalis पैंतालीस",
+  "50": "fifty pachas pachaas पचास ambadhu aimbadhu aimbathu ஐம்பது",
+  "60": "sixty साठ arubadhu அறுபது",
+  "70": "seventy sattar सत्तर",
+  "75": "pachhattar pachattar पचहत्तर",
+  "80": "eighty assi अस्सी enbadhu எண்பது",
+  "90": "ninety nabbe नब्बे",
+  "0.5": "half aadha aadhi aadhe adha adhi आधा आधी आधे arai அரை",
+  "1.5": "dedh derh डेढ onnarai ondrarai ஒன்றரை",
+  "2.5": "dhai dhaai adhai ढाई अढाई rendarai இரண்டரை",
+  "0.75": "pauna पौना mukkaal முக்கால்",
+};
+const WORD_VALUE = new Map<string, number>();
+for (const [n, words] of Object.entries(NUMBER_WORDS)) for (const w of list(words)) WORD_VALUE.set(fold(w), Number(n));
+
+const HUNDRED = new Set(list("hundred sau सौ nooru நூறு noothi").map(fold));
+const THOUSAND = new Set(list("thousand hazaar hazar हजार aayiram ஆயிரம் k").map(fold));
+const LAKH = new Set(list("lakh lac lakhs लाख").map(fold));
+const TAMIL_HUNDREDS: Record<string, number> = { ainooru: 500, ainoothi: 500, arunooru: 600, arunoothi: 600, irunooru: 200, irunoothi: 200, "ஐநூறு": 500, "அறுநூறு": 600, "இருநூறு": 200 };
+const PLUS_HALF = new Set(list("saadhe sadhe saade sade साढे").map(fold));
+const MINUS_QUARTER = new Set(list("paune पौने").map(fold));
+const PLUS_QUARTER = new Set(list("sawa sava सवा").map(fold));
+
+/** "kar do", "likh do": here "do" is give, not two. "do not" is English. */
+const GIVE_BEFORE = new Set(list("kar karr likh de rehne rahne hata chhod chod bata dikha laga band de rakh कर लिख दे रहने हटा छोड बता दिखा लगा रख to can will should could").map(fold));
+const DO_AFTER = new Set(list("not it this that you we i the nt n't your").map(fold));
+
+export type Token = {
+  /** Folded word, or a plain number such as "2.5". */
+  c: string;
+  start: number;
+  end: number;
+  n?: number;
+  /** The number was spoken as words. */
+  spoken?: boolean;
+};
+
+type Raw = { w: string; f: string; start: number; end: number };
+
+const DIGITS: [RegExp, number][] = [
+  [/[\u0966-\u096F]/g, 0x0966],
+  [/[\u0BE6-\u0BEF]/g, 0x0be6],
+];
+function latinDigits(text: string): string {
+  let t = text;
+  for (const [re, base] of DIGITS) t = t.replace(re, (d) => String(d.charCodeAt(0) - base));
+  return t;
+}
+
+function rawTokens(text: string): Raw[] {
+  const out: Raw[] = [];
+  const t = latinDigits(text);
+  const re = /\d+(?:,\d{2,3})*(?:\.\d+)?|\.\d+|[½¼¾]|[\p{L}\p{M}]+(?:['’][\p{L}]+)?|[^\s\p{L}\p{M}\d]/gu;
+  for (let m = re.exec(t); m; m = re.exec(t)) out.push({ w: m[0], f: fold(m[0]), start: m.index, end: m.index + m[0].length });
+  // "B.D." and "t. d. s" are one word.
+  const joined: Raw[] = [];
+  for (let i = 0; i < out.length; i++) {
+    let j = i;
+    let letters = "";
+    while (out[j] && /^[a-z]$/.test(out[j].f) && out[j + 1]?.w === ".") {
+      letters += out[j].f;
+      j += 2;
+    }
+    if (letters && out[j] && /^[a-z]$/.test(out[j].f) && letters.length < 3) letters += out[j++].f;
+    if (letters.length >= 2) {
+      joined.push({ w: letters, f: letters, start: out[i].start, end: out[j - 1].end });
+      i = j - 1;
+    } else joined.push(out[i]);
+  }
+  return joined;
+}
+
+const small = (r: Raw | undefined): number | null => {
+  if (!r) return null;
+  if (/^\d|^\.\d/.test(r.w)) return Number(r.w.replace(/,/g, ""));
+  return WORD_VALUE.get(r.f) ?? null;
+};
+const isWordNumber = (r: Raw | undefined) => !!r && WORD_VALUE.has(r.f);
+
+/** "Telma eighty, one month" is 80 and then one month. "Twenty one days" is 21. */
+const ONE_OF = new Set(list("day week month year tablet capsule spoon teaspoon puff drop unit sachet time hour").map(fold));
+const startsNext = (t: Raw[], i: number) => t[i]?.f === "one" && !!t[i + 1] && ONE_OF.has(t[i + 1].f);
+
+/** Reads one number at i. Returns the value and the index after it. */
+function readNumber(t: Raw[], i: number): { value: number; next: number } | null {
+  const r = t[i];
+  if (!r) return null;
+  if (r.w === "½") return { value: 0.5, next: i + 1 };
+  if (r.w === "¼") return { value: 0.25, next: i + 1 };
+  if (r.w === "¾") return { value: 0.75, next: i + 1 };
+  if (r.f === "point" && isDigit(t[i + 1])) return point(t, i, 0);
+  if (PLUS_HALF.has(r.f) || MINUS_QUARTER.has(r.f) || PLUS_QUARTER.has(r.f)) {
+    const base = small(t[i + 1]);
+    const add = PLUS_HALF.has(r.f) ? 0.5 : PLUS_QUARTER.has(r.f) ? 0.25 : -0.25;
+    if (base === null) return PLUS_QUARTER.has(r.f) ? { value: 1.25, next: i + 1 } : null;
+    if (t[i + 2] && HUNDRED.has(t[i + 2].f)) return { value: (base + add) * 100, next: i + 3 };
+    return { value: base + add, next: i + 2 };
+  }
+  if (TAMIL_HUNDREDS[r.f]) {
+    const rest = small(t[i + 1]);
+    return rest !== null && isWordNumber(t[i + 1]) && rest < 100 && rest >= 10 ? { value: TAMIL_HUNDREDS[r.f] + rest, next: i + 2 } : { value: TAMIL_HUNDREDS[r.f], next: i + 1 };
+  }
+  if (HUNDRED.has(r.f) && r.f !== fold("noothi")) return { value: 100, next: i + 1 };
+  if (r.f === fold("do") && ((t[i - 1] && GIVE_BEFORE.has(t[i - 1].f)) || (t[i + 1] && DO_AFTER.has(t[i + 1].f)))) return null;
+  const first = small(r);
+  if (first === null) return null;
+  let value = first;
+  let next = i + 1;
+  const spoken = isWordNumber(r);
+
+  // 1/2 and 2 1/2
+  if (!spoken && t[next]?.w === "/" && ["2", "4"].includes(t[next + 1]?.w ?? "") && [1, 3].includes(first) && first < Number(t[next + 1].w) && t[next].start === r.end)
+    return { value: first / Number(t[next + 1].w), next: next + 2 };
+  if (!spoken && Number.isInteger(first) && first < 10 && t[next]?.w === "1" && t[next + 1]?.w === "/" && t[next + 2]?.w === "2") return { value: first + 0.5, next: next + 3 };
+  if (t[next]?.w === "½") return { value: first + 0.5, next: next + 1 };
+  if (t[next]?.f === "and" && ((t[next + 1]?.f === "a" && t[next + 2]?.f === "half") || t[next + 1]?.f === "half")) return { value: first + 0.5, next: next + (t[next + 1].f === "a" ? 3 : 2) };
+  if (t[next]?.f === "point" && isDigit(t[next + 1])) return point(t, next, first);
+
+  if (t[next] && HUNDRED.has(t[next].f)) {
+    value *= 100;
+    next++;
+    if (t[next]?.f === "and") next++;
+    const rest = twoDigits(t, next);
+    if (rest) return { value: value + rest.value, next: rest.next };
+    if (t[next - 1]?.f === "and") next--;
+  } else if (spoken && first >= 1 && first <= 9 && Number.isInteger(first)) {
+    // "six fifty" and "chhe pachas" mean 650. "six five zero" means 650.
+    const rest = twoDigits(t, next);
+    if (rest && rest.value >= 10 && isWordNumber(t[next])) return { value: value * 100 + rest.value, next: rest.next };
+    let digits = String(first);
+    let j = next;
+    while (isWordNumber(t[j]) && (small(t[j]) ?? 10) < 10 && Number.isInteger(small(t[j]))) digits += String(small(t[j++]));
+    if (digits.length >= 3 && !/^[012]0[012]$/.test(digits) && !/^[01]{3}$/.test(digits)) return { value: Number(digits), next: j };
+  } else if (spoken && first >= 20 && first % 10 === 0) {
+    const unit = small(t[next]);
+    if (unit !== null && !startsNext(t, next) && isWordNumber(t[next]) && unit >= 1 && unit <= 9 && /^[a-z]+$/.test(r.f) && ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"].includes(t[next].f)) {
+      value += unit;
+      next++;
+    }
+  }
+  if (t[next] && THOUSAND.has(t[next].f) && !(t[next].f === "k" && t[next].start !== t[next - 1].end)) return { value: value * 1000, next: next + 1 };
+  if (t[next] && LAKH.has(t[next].f)) return { value: value * 100000, next: next + 1 };
+  return { value, next };
+}
+
+const isDigit = (r: Raw | undefined) => {
+  const v = small(r);
+  return v !== null && Number.isInteger(v) && v >= 0;
+};
+function point(t: Raw[], at: number, whole: number) {
+  let j = at + 1;
+  let frac = "";
+  while (isDigit(t[j]) && (frac === "" || (small(t[j]) ?? 10) < 10)) {
+    frac += String(small(t[j++]));
+    if (/^\d/.test(t[j - 1].w)) break;
+  }
+  return { value: Number(`${whole}.${frac}`), next: j };
+}
+function twoDigits(t: Raw[], i: number): { value: number; next: number } | null {
+  const a = small(t[i]);
+  if (a === null || a >= 100 || !Number.isInteger(a) || a < 1) return null;
+  const b = small(t[i + 1]);
+  if (isWordNumber(t[i]) && a >= 20 && a % 10 === 0 && b !== null && b >= 1 && b <= 9 && !startsNext(t, i + 1) && isWordNumber(t[i + 1]) && /^[a-z]/.test(t[i + 1].f) && !["do", "teen", "char", "ek"].includes(t[i + 1].f)) return { value: a + b, next: i + 2 };
+  return { value: a, next: i + 1 };
+}
+
+/** Words with every spoken number turned into digits, still tied to where they were said. */
+export function tokens(text: string): Token[] {
+  const raw = rawTokens(text);
+  const out: Token[] = [];
+  for (let i = 0; i < raw.length; ) {
+    const n = readNumber(raw, i);
+    if (n) {
+      out.push({ c: String(Math.round(n.value * 10000) / 10000), n: n.value, start: raw[i].start, end: raw[n.next - 1].end, spoken: !/^[\d.½¼¾]/.test(raw[i].w) });
+      i = n.next;
+    } else {
+      out.push({ c: raw[i].f, start: raw[i].start, end: raw[i].end });
+      i++;
+    }
+  }
+  return out;
+}
+
+const DROP = new Set([",", ";", ":", "!", '"', "'", "(", ")", "[", "]", "“", "”", "‘", "’", "…", "."]);
+/** One line of folded words with single spaces, padded with a space at each end. */
+export function plain(text: string): string {
+  return ` ${tokens(text)
+    .filter((t) => !DROP.has(t.c))
+    .map((t) => t.c)
+    .join(" ")} `;
+}
+
+const cache = new Map<string, RegExp>();
+/** Finds whole words in `plain` text. Word boundaries are spaces, so it works in every script. */
+export function find(s: string, alternatives: string): RegExpExecArray | null {
+  let re = cache.get(alternatives);
+  if (!re) {
+    re = new RegExp(`(?<= )(?:${alternatives.split("|").map((p) => fold(p)).join("|")})(?= )`, "u");
+    cache.set(alternatives, re);
+  }
+  return re.exec(s);
+}
+
+// ---------- Finding a quote in the stored text ----------
+
+const wordChar = /[\p{L}\p{M}\p{N}]/u;
+const edges = (text: string, start: number, end: number) => {
+  const before = text[start - 1] ?? " ";
+  const after = text[end] ?? " ";
+  const inNumber = (/\d/.test(text[start] ?? "") && before === "." && /\d/.test(text[start - 2] ?? "")) || (/\d/.test(text[end - 1] ?? "") && after === "." && /\d/.test(text[end + 1] ?? ""));
+  const digitThenUnit = /\d/.test(text[end - 1] ?? "") && /[\p{L}]/u.test(after);
+  const unitAfterDigit = /[\p{L}]/u.test(text[start] ?? "") && /\d/.test(before);
+  return !inNumber && (!wordChar.test(before) || !wordChar.test(text[start] ?? " ") || unitAfterDigit) && (!wordChar.test(after) || !wordChar.test(text[end - 1] ?? " ") || digitThenUnit);
+};
+
+/** Every place the quote's words occur, ignoring case, spacing and punctuation, never ignoring a word or digit. */
+export function locate(text: string, quote: string): { start: number; end: number }[] {
+  const squeeze = (s: string) => {
+    const chars: string[] = [];
+    const at: number[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      const keep = wordChar.test(c) || "½¼¾%°".includes(c) || (/[.\-/+,]/.test(c) && /\d/.test(s[i - 1] ?? "") && /\d/.test(s[i + 1] ?? ""));
+      if (keep) {
+        chars.push(c.toLowerCase());
+        at.push(i);
+      }
+    }
+    return { s: chars.join(""), at };
+  };
+  const q = squeeze(quote).s;
+  if (!q) return [];
+  const t = squeeze(text);
+  const out: { start: number; end: number }[] = [];
+  for (let i = t.s.indexOf(q); i !== -1; i = t.s.indexOf(q, i + 1)) {
+    const start = t.at[i];
+    const end = t.at[i + q.length - 1] + 1;
+    if (edges(text, start, end)) out.push({ start, end });
+  }
+  return out;
+}
+
+// ---------- Sound ----------
+
+const DEV: Record<string, string> = {
+  क: "k", ख: "k", ग: "g", घ: "g", ङ: "n", च: "ch", छ: "ch", ज: "j", झ: "j", ञ: "n", ट: "t", ठ: "t", ड: "d", ढ: "d", ण: "n", त: "t", थ: "t", द: "d", ध: "d", न: "n", प: "p", फ: "f", ब: "b", भ: "b", म: "m", य: "y", र: "r", ल: "l", व: "v", श: "s", ष: "s", स: "s", ह: "h", ळ: "l",
+  अ: "a", आ: "a", इ: "i", ई: "i", उ: "u", ऊ: "u", ए: "e", ऐ: "e", ओ: "o", औ: "o", ऑ: "o", ऍ: "e", ऋ: "ri",
+  "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "े": "e", "ै": "e", "ो": "o", "ौ": "o", "ॉ": "o", "ॅ": "e", "ृ": "ri", "ं": "n", "ः": "", "्": "",
+};
+const TAM: Record<string, string> = {
+  க: "k", ங: "n", ச: "s", ஞ: "n", ட: "t", ண: "n", த: "t", ந: "n", ப: "p", ம: "m", ய: "y", ர: "r", ல: "l", வ: "v", ழ: "l", ள: "l", ற: "r", ன: "n", ஜ: "j", ஷ: "s", ஸ: "s", ஹ: "h", ஃ: "",
+  அ: "a", ஆ: "a", இ: "i", ஈ: "i", உ: "u", ஊ: "u", எ: "e", ஏ: "e", ஐ: "e", ஒ: "o", ஓ: "o", ஔ: "o",
+  "ா": "a", "ி": "i", "ீ": "i", "ு": "u", "ூ": "u", "ெ": "e", "ே": "e", "ை": "e", "ொ": "o", "ோ": "o", "ௌ": "o", "்": "",
+};
+const CONSONANT = /[\u0915-\u0939\u0B95-\u0BB9]/;
+const SIGN = /[\u093E-\u094D\u0BBE-\u0BCD]/;
+
+/** Writes Hindi or Tamil script in Roman letters, for matching medicine names only. */
+export function roman(s: string): string {
+  const t = fold(s);
+  if (!/[\u0900-\u097F\u0B80-\u0BFF]/.test(t)) return t;
+  let out = "";
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    out += DEV[c] ?? TAM[c] ?? c;
+    const next = t[i + 1] ?? "";
+    // A bare consonant carries an "a", except at the end of a word.
+    if (CONSONANT.test(c) && !SIGN.test(next) && next && /[\p{L}\p{M}]/u.test(next)) out += "a";
+  }
+  return out;
+}
+
+const soundCache = new Map<string, string>();
+/** Spells a name the way it sounds, so "Telmaa" and "Telma" agree. */
+export function sound(name: string): string {
+  const hit = soundCache.get(name);
+  if (hit !== undefined) return hit;
+  const s = roman(name)
+    // The H of "Telma H" is a different medicine, so it must survive.
+    .replace(/[\s-]+h$/, "9")
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/ph/g, "f")
+    .replace(/ck/g, "k")
+    .replace(/([gktdbs])h/g, "$1")
+    .replace(/ch/g, "C")
+    .replace(/x/g, "ks")
+    .replace(/q/g, "k")
+    .replace(/c(?=[eiy])/g, "s")
+    .replace(/c/g, "k")
+    .replace(/w/g, "v")
+    .replace(/ee|ea/g, "i")
+    .replace(/oo|ou/g, "u")
+    .replace(/ae|ai/g, "e")
+    .replace(/y/g, "i")
+    .replace(/(?<=.)h/g, "")
+    .replace(/([a-zC])\1+/g, "$1")
+    .replace(/(?<=[^aeiou])e$/, "");
+  if (soundCache.size > 20000) soundCache.clear();
+  soundCache.set(name, s);
+  return s;
+}
+
+const NEAR = new Map<string, number>();
+for (const [pair, cost] of Object.entries({ bv: 0.4, bp: 0.4, dt: 0.4, gk: 0.4, sz: 0.3, jz: 0.3, Cs: 0.4, Cj: 0.4, js: 0.5, mn: 0.5, fp: 0.4, fv: 0.4, lr: 0.6 })) {
+  NEAR.set(pair, cost);
+  NEAR.set(pair[1] + pair[0], cost);
+}
+const vowel = (c: string) => "aeiou".includes(c);
+const weight = (c: string) => (vowel(c) ? 0.45 : 1);
+
+/** 1 when two sound spellings are the same, 0 when nothing agrees. */
+export function alike(a: string, b: string): number {
+  if (a === b) return 1;
+  if (!a || !b) return 0;
+  const n = b.length;
+  let prev: number[] = [0];
+  for (let j = 1; j <= n; j++) prev[j] = prev[j - 1] + weight(b[j - 1]);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [prev[0] + weight(a[i - 1])];
+    for (let j = 1; j <= n; j++) {
+      const x = a[i - 1];
+      const y = b[j - 1];
+      const swap = x === y ? 0 : vowel(x) && vowel(y) ? 0.3 : (NEAR.get(x + y) ?? 1);
+      row[j] = Math.min(prev[j - 1] + swap, prev[j] + weight(x), row[j - 1] + weight(y));
+    }
+    prev = row;
+  }
+  const size = (s: string) => [...s].reduce((sum, c) => sum + weight(c), 0);
+  return Math.max(0, 1 - prev[n] / Math.max(size(a), size(b)));
+}
+
+const ascii = /^[ -~]*$/;
+export const key = (s: string) => (ascii.test(s) ? s.toLowerCase() : roman(s)).replace(/[^a-z0-9]/g, "");
+export const isIndic = (s: string) => /[\u0900-\u097F\u0B80-\u0BFF]/.test(s);

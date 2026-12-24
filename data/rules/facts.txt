@@ -1,0 +1,41 @@
+# kind | name | label to search | words that must be in the label
+weekly | METHOTREXATE | methotrexate tablets | (daily|every day)[^.]{0,120}(fatal|toxicity)|(fatal|toxicity)[^.]{0,160}daily
+weekly | ALENDRONIC ACID | alendronate sodium | 70 mg[^.]{0,40}once[ -]weekly
+weekly | RISEDRONIC ACID | risedronate sodium | 35 mg[^.]{0,40}once[ -]a[ -]week
+weekly | SEMAGLUTIDE | semaglutide injection | once weekly
+weekly | DULAGLUTIDE | dulaglutide | once weekly
+allergy | PENICILLINS | amoxicillin | (hypersensitivity|anaphylaxis)[^.]{0,120}(penicillins|beta-lactam)
+allergy | CEPHALOSPORINS | cefixime | (allergy|hypersensitivity)[^.]{0,80}cephalosporin
+allergy | PENICILLIN AND CEPHALOSPORIN | cefixime | penicillin
+allergy | MACROLIDES | azithromycin | (hypersensitivity|allerg)[^.]{0,100}(macrolide|ketolide)
+allergy | QUINOLONES | ciprofloxacin | (hypersensitivity|allerg)[^.]{0,120}quinolone
+allergy | TETRACYCLINES | doxycycline | hypersensitivity to any of the tetracyclines
+allergy | SULFONAMIDE ANTIBIOTICS | sulfamethoxazole trimethoprim | hypersensitivity to trimethoprim or sulfonamides
+allergy | SULFASALAZINE | sulfasalazine | sulfonamides
+allergy | SILVER SULFADIAZINE | silver sulfadiazine | sulfonamide
+allergy | NSAIDS | ibuprofen | (asthma|urticaria|allergic)[^.]{0,120}(aspirin|other NSAIDs)
+allergy | NITROIMIDAZOLES | metronidazole | hypersensitivity[^.]{0,60}nitroimidazole
+allergy | PPIS | pantoprazole | (hypersensitivity|any component)[^.]{0,120}benzimidazole
+allergy | ACE INHIBITORS | ramipril | angioedema[^.]{0,120}ACE inhibitor
+allergy | CETIRIZINE GROUP | hydroxyzine | (cetirizine|levocetirizine)
+allergy | CARBAMAZEPINE GROUP | oxcarbazepine | carbamazepine
+allergy | STATINS | atorvastatin | hypersensitivity
+pregnancy | DOXYCYCLINE | doxycycline | tooth development[^.]{0,120}(pregnancy)|pregnan
+pregnancy | TELMISARTAN | telmisartan | (pregnancy is detected|fetal toxicity)
+pregnancy | RAMIPRIL | ramipril | (pregnancy is detected|fetal toxicity)
+pregnancy | ISOTRETINOIN | isotretinoin | (must not be used|contraindicated)[^.]{0,80}pregnan
+pregnancy | METHOTREXATE | methotrexate | contraindicated[^.]{0,120}pregnan|pregnan[^.]{0,120}contraindicated|embryo-fetal
+pregnancy | VALPROATE | divalproex | (fetal risk|neural tube|birth defects|malformations)
+pregnancy | WARFARIN | warfarin | pregnan
+pregnancy | ATORVASTATIN | atorvastatin | pregnan
+child | IBUPROFEN | ibuprofen oral suspension | (maximum daily dose is|daily dose)[^.]{0,20}40 mg/kg|40 mg/kg
+child | AMOXICILLIN | amoxicillin | 45 mg/kg/day
+child | AZITHROMYCIN | azithromycin | 10 mg/kg|12 mg/kg
+child | CEFIXIME | cefixime | 8 mg/kg/day
+child | CEFPODOXIME | cefpodoxime | 10 mg/kg/day
+child | CEFUROXIME | cefuroxime axetil | (30|20) mg/kg/day
+child | CEFALEXIN | cephalexin | 100 mg/kg
+child | METRONIDAZOLE | metronidazole tablets | 35 to 50 mg/kg|50 mg/kg
+child | ONDANSETRON | ondansetron | 4 (years|to 11)[^.]{0,120}4 mg
+child | PARACETAMOL | acetaminophen injection | 15 mg/kg every 6 hours
+child | COTRIMOXAZOLE | sulfamethoxazole trimethoprim | 8 mg/kg trimethoprim
