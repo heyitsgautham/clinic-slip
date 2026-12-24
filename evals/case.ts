@@ -1,0 +1,146 @@
+// What a test case looks like. The cases themselves are in evals/cases/*.ts and hold data only.
+import type { MarkCode, MedicineAction, Patient, Segment } from "@/domain/types";
+
+export type Section = "complaint" | "history" | "allergy" | "finding" | "diagnosis" | "test" | "advice";
+
+/**
+ * Field values are written "words = value".
+ * The words must be what the reader copied. The value is what the code should make of them.
+ * null means nobody said it, so it must stay blank or be asked. Left out means not scored.
+ *
+ * Timing values: "1-0-1" (morning-noon-night), "x3" (times a day), "q6h", "weekly", "weekly sunday", "alternate", "once", "sos", "sos 3" (at most 3 a day).
+ * Duration values: a number of days, or "ongoing". Amount values: "0.5 tablet", "5 ml". Food: before, after, with, empty.
+ */
+export type Order = {
+  /** "*" when the medicine has no name. "a|b" when either is right. */
+  name: string;
+  /** "a|b" when either is right. */
+  act: MedicineAction | string;
+  s?: string | null;
+  t?: string | null;
+  d?: string | null;
+  a?: string | null;
+  f?: string | null;
+  c?: string | null;
+  side?: string | null;
+  route?: string | null;
+  was?: string;
+  /** How many later steps a taper must have. */
+  steps?: number;
+  /** Fields that must not be shown as certain. */
+  ask?: ("name" | "strength" | "timing" | "duration" | "amount" | "side" | "food" | "form")[];
+  /** Marks the finished pad must carry on this line. */
+  marks?: MarkCode[];
+};
+
+export type Kind =
+  | "allergy"
+  | "brand-names"
+  | "strength"
+  | "timing"
+  | "units"
+  | "child"
+  | "taper"
+  | "correction"
+  | "negation"
+  | "question"
+  | "wrong-person"
+  | "not-an-order"
+  | "stop-continue"
+  | "repeat"
+  | "said-twice"
+  | "findings"
+  | "facts"
+  | "return-visit"
+  | "new-patient"
+  | "interruption"
+  | "empty"
+  | "instructions"
+  | "shorthand"
+  | "tamil"
+  | "one-voice"
+  | "photo"
+  | "as-heard"
+  | "messy-visit"
+  | "polite-visit";
+
+export type Case = {
+  id: string;
+  kind: Kind;
+  /** Where the case came from: "opus 13", "neon 14", or "own". */
+  from: string;
+  /** One string is a pasted or typed block. A list is speech, one entry for each stretch between pauses. */
+  text: string | (string | Partial<Segment>)[];
+  patient?: Partial<Pick<Patient, "ageYears" | "sex" | "weightKg">>;
+  /** Medicine names on the last prescription. */
+  previous?: string[];
+
+  /** Every medicine line that counts as a decision. Any other order is an invented one. */
+  orders?: Order[];
+  /** Medicines that must show as "patient is taking". */
+  taking?: string[];
+  /** Medicines that may show as cancelled or in the tray, and must never be an order. */
+  notOrders?: string[];
+  /** Medicines that must show as cancelled. */
+  cancelled?: string[];
+
+  /** Patterns (case ignored) that must each match a fact about the patient in that section. "any" when more than one section is right. */
+  has?: Partial<Record<Section | "any", string[]>>;
+  /** Patterns for things that must be shown as a question or in the tray, because nobody can be sure of them. */
+  unsure?: string[];
+  /** Patterns for things that must be recorded as absent. */
+  absent?: string[];
+  /** Patterns that must not match anything shown as true of the patient. "any" covers every section. */
+  never?: Partial<Record<Section | "any", string[]>>;
+
+  /** "words = days", or null when no return visit was said. */
+  review?: string | null;
+  repeat?: { except?: string[] } | null;
+  /** The doctor told the patient something for this medicine. "words = value" as in Order. */
+  told?: { name: string; t?: string; d?: string }[];
+  /** Words in the line where the next patient starts. */
+  newPatient?: string;
+  age?: number;
+  weight?: number;
+  pregnant?: boolean;
+
+  /** Marks the finished pad must carry, on any line. */
+  marks?: MarkCode[];
+  /** True when the pad must refuse to print until the doctor decides. False when it must print. */
+  stops?: boolean;
+  /** Nothing at all may be recorded. */
+  nothing?: boolean;
+  /** Set when the expected answer was changed after the final runs, with the reason. The report lists these. */
+  corrected?: string;
+  /** Why someone with medical training must check this expected answer. */
+  medical?: string;
+};
+
+export function segmentsOf(c: Case): Segment[] {
+  if (typeof c.text === "string") return [{ id: "s1", source: "text", startMs: 0, endMs: 0, text: c.text, heard: [] }];
+  let at = 0;
+  return c.text.map((piece, i) => {
+    const s = typeof piece === "string" ? { text: piece } : piece;
+    const text = s.text ?? "";
+    const startMs = at;
+    // About two words a second, the median in Eka's public recordings.
+    const endMs = startMs + Math.max(500, text.split(/\s+/).length * 520);
+    at = endMs + 700;
+    // Two listeners that agree, as in the app. With one, the pad marks every line amber, which would hide silent mistakes here.
+    const heard = (["gemini", "deepgram"] as const).map((listener) => ({ listener, text }));
+    return { id: `s${i + 1}`, source: "mic" as const, startMs, endMs, heard, ...s, text };
+  });
+}
+
+/** Every second case of each kind is kept back, except the practice ones and faults already seen on the running app. The prompt is tuned without looking at those. */
+export function split(cases: Case[]): Map<string, "tuning" | "held-back"> {
+  const seen = new Map<Kind, number>();
+  return new Map(
+    cases.map((c) => {
+      if (c.id.startsWith("practice-") || c.id.startsWith("live-")) return [c.id, "tuning"];
+      const n = seen.get(c.kind) ?? 0;
+      seen.set(c.kind, n + 1);
+      return [c.id, n % 2 === 0 ? "tuning" : "held-back"];
+    }),
+  );
+}
