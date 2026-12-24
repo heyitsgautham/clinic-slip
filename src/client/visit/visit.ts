@@ -242,13 +242,13 @@ const ABOUT_A_VALUE = new Set<MarkCode>(["listeners-differ", "said-twice-differs
 
 /** What one line is asking: each value in doubt with why, and anything about the line as a whole. */
 export function asksOf(line: MedicineLine) {
+  // A stopped medicine needs only one answer: whether it really stops. A cancelled one needs none.
+  const asked: readonly Asked[] = line.status === "cancelled" ? [] : line.status === "stopped" ? ["name"] : ASKED;
+  const questions = asked.flatMap((key) => {
+    const field = line[key] as Field<unknown>;
+    return field.state === "check" && field.question ? [{ key, field }] : [];
+  });
   const settled = line.status === "cancelled" || line.status === "stopped";
-  const questions = settled
-    ? []
-    : ASKED.flatMap((key) => {
-        const field = line[key] as Field<unknown>;
-        return field.state === "check" && field.question ? [{ key, field }] : [];
-      });
   const ambers = settled ? [] : line.marks.filter((m) => m.level === "amber" && !m.kept);
   const isWhy = (m: Mark) => questions.length > 0 && ABOUT_A_VALUE.has(m.code);
   return { questions, why: ambers.filter(isWhy), alone: ambers.filter((m) => !isWhy(m)) };

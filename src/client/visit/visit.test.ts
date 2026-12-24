@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { buildPad } from "@/domain/pad";
 import type { Proposal, Segment } from "@/domain/types";
 import {
   addEdit,
   applyReply,
+  asksOf,
   blankPatient,
   changePatient,
   EMPTY_PROPOSAL,
   isCurrentReply,
   newVisit,
+  openAsks,
   putSegment,
   secondPatientAt,
   splitVisit,
@@ -121,5 +124,49 @@ describe("the doctor's changes", () => {
     const visit = putSegment(fresh(), segment("s1", "Calpol 5 ml"));
     expect(changePatient(visit, { ...visit.patient, name: "Asha" }).revision).toBe(1);
     expect(changePatient(visit, { ...visit.patient, weightKg: 14 }).revision).toBe(2);
+  });
+});
+
+describe("what the page asks", () => {
+  const stopped = (source: Segment["source"]) => {
+    const words = "Ecosprin band karna";
+    const medicine: Proposal["medicines"][number] = {
+      quotes: [{ segmentId: "s1", quote: words }],
+      action: "stop",
+      name: "Ecosprin",
+      strength: null,
+      form: null,
+      amount: null,
+      timing: null,
+      food: null,
+      duration: null,
+      condition: null,
+      route: null,
+      side: null,
+      previously: null,
+    };
+    const heard: Segment["heard"] = [
+      { listener: "gemini", text: words },
+      { listener: "deepgram", text: words },
+    ];
+    return buildPad({
+      proposal: { ...EMPTY_PROPOSAL, medicines: [medicine] },
+      segments: [{ ...segment("s1", words), source, heard }],
+      patient: blankPatient("p", "hi"),
+      previous: null,
+      edits: [],
+      habits: { medicines: [], corrections: {} },
+      today: "2026-12-24",
+    });
+  };
+
+  it("asks whether a medicine heard as stopped really stops", () => {
+    const pad = stopped("mic");
+    expect(asksOf(pad.medicines[0]).questions.map((q) => q.field.question)).toEqual(["Stop Ecosprin?"]);
+    expect(openAsks(pad)).toBe(1);
+  });
+
+  it("asks nothing when the stop was typed", () => {
+    expect(openAsks(stopped("text"))).toBe(0);
   });
 });
