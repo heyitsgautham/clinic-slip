@@ -1,0 +1,220 @@
+@import "tailwindcss";
+
+/*
+  A sheet of paper on a doctor's desk.
+  Press blue is what the printer put there. Ink black is what was heard and checked.
+  Highlighter asks. Pencil is what the patient already takes. Red pen stops.
+*/
+:root {
+  color-scheme: light;
+
+  --paper: #ffffff;
+  --paper-shade: #f3f5f4;
+  --press: #1d3f91;
+  --press-soft: #4c5f98;
+  --press-line: #aebbdc;
+  --ink: #14171c;
+  --ink-soft: #474d57;
+  --pencil: #5b626c;
+  --rule: #d5dade;
+  --marker: #ffd95e;
+  --marker-pale: #fff4d0;
+  --marker-ink: #6b4300;
+  --pen: #b3201a;
+  --pen-pale: #fdecea;
+  --desk: #42554f;
+  --desk-deep: #2f3e39;
+  --desk-edge: #5d726b;
+  --desk-ink: #f3f7f5;
+  --desk-soft: #cbd8d2;
+  --light: #ff5a4d;
+
+  --face: var(--face-latin), var(--face-deva), var(--face-tamil), "Noto Sans", sans-serif;
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  background: var(--desk);
+  scroll-padding-block: 5rem 9rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--face);
+  font-size: 1rem;
+  line-height: 1.45;
+  font-variant-numeric: lining-nums;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+a,
+summary,
+label {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: var(--marker);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--press);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.on-desk :focus-visible,
+.on-desk:focus-visible {
+  outline-color: var(--marker);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[lang="hi"] {
+  line-height: 1.55;
+}
+
+[lang="ta"] {
+  line-height: 1.55;
+}
+
+/* ---------- Controls ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1.5px solid var(--press);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--press);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+
+.btn:hover:not(:disabled) {
+  background: #eaeffb;
+}
+
+.btn:active:not(:disabled) {
+  background: #d8e1f6;
+}
+
+.btn-main {
+  background: var(--press);
+  color: #fff;
+}
+
+.btn-main:hover:not(:disabled) {
+  background: #163276;
+}
+
+.btn-main:active:not(:disabled) {
+  background: #102659;
+}
+
+.btn-pen {
+  border-color: var(--pen);
+  color: var(--pen);
+}
+
+.btn-pen:hover:not(:disabled) {
+  background: var(--pen-pale);
+}
+
+.btn-plain {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0.6rem;
+}
+
+.btn:disabled {
+  border-color: var(--rule);
+  background: var(--paper-shade);
+  color: var(--pencil);
+}
+
+.btn-small {
+  min-height: 2.75rem;
+  padding: 0.2rem 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.field {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.7rem;
+  border: 1.5px solid #858d97;
+  border-radius: 8px;
+  background: #fff;
+  caret-color: var(--press);
+}
+
+.field::placeholder {
+  color: #666d77;
+  opacity: 1;
+}
+
+.field:focus-visible {
+  border-color: var(--press);
+  outline-offset: 0;
+}
+
+textarea.field {
+  resize: vertical;
+}
+
+.label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    /* Not a short duration: that would make every property on the page change a frame late. */
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

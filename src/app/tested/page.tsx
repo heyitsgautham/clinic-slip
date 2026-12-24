@@ -1,0 +1,141 @@
+import type { Metadata } from "next";
+import { Credit } from "@/ui/Credit";
+import { Ask, Cross, StopSign, Tick } from "@/ui/icons";
+import { Markdown } from "@/ui/Markdown";
+import { Shell } from "@/ui/Shell";
+import { caseResults, speechResults, sums, VERDICTS, verdictOf, type Result, type Verdict } from "@/ui/tested";
+import { ThisVisit } from "@/ui/ThisVisit";
+import "@/ui/pad.css";
+import "@/ui/pages.css";
+
+export const metadata: Metadata = { title: "How we tested it" };
+
+const seconds = (ms: number | null) => (ms === null ? null : `${(ms / 1000).toFixed(1)} s`);
+
+function Fact({ name, value }: { name: string; value: string | null }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>{value ?? <span className="not-measured">not measured</span>}</dd>
+    </div>
+  );
+}
+
+export default function Page() {
+  const list = caseResults();
+  const speech = speechResults();
+  const s = list && sums(list);
+  return (
+    <Shell title="How we tested it" intro="Every case we ran, with the failures first. Where there is no real number yet, it says so.">
+      <section aria-labelledby="summary">
+        <h2 id="summary">Reading the words</h2>
+        <p>
+          Each case is a short visit made to be awkward. A <b>silent</b> mistake is the worst kind, because the page would show something
+          wrong in black, or drop it without a mark. The target for those is zero.
+        </p>
+        <dl className="facts-row">
+          <Fact name="Completely right" value={s && `${s.right} of ${s.total}`} />
+          <Fact name="With a silent mistake" value={s && `${s.silent} of ${s.total}`} />
+          <Fact name="With a mistake you would see" value={s && `${s.seen} of ${s.total}`} />
+          <Fact name="No answer at all" value={s && `${s.noAnswer} of ${s.total}`} />
+          <Fact name="Typical time to read a visit" value={s && seconds(s.typicalMs)} />
+          <Fact name="Slowest 1 in 20" value={s && seconds(s.slowMs)} />
+        </dl>
+        <p className="quiet">
+          No doctor has checked these expected answers yet. Someone with medical training should, before any number here is trusted.
+        </p>
+      </section>
+
+      <section aria-labelledby="yours">
+        <h2 id="yours">Your visit, just now</h2>
+        <ThisVisit />
+      </section>
+
+      <section aria-labelledby="cases">
+        <h2 id="cases">Every case</h2>
+        {list ? <Cases list={list} /> : <p className="not-measured">Not measured yet.</p>}
+      </section>
+
+      <section aria-labelledby="speech">
+        <h2 id="speech">Hearing the words</h2>
+        {speech ? (
+          <>
+            <Markdown source={speech.first} />
+            {speech.rest && (
+              <details className="all-tables">
+                <summary className="btn">Every table, and how the test was done</summary>
+                <Markdown source={speech.rest} />
+              </details>
+            )}
+          </>
+        ) : (
+          <p className="not-measured">Not measured yet.</p>
+        )}
+      </section>
+
+      <Credit />
+    </Shell>
+  );
+}
+
+const title = (r: Result) => r.title ?? r.id.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
+
+function Cases({ list }: { list: Result[] }) {
+  const sorted = [...list].sort((a, b) => VERDICTS.indexOf(verdictOf(a)) - VERDICTS.indexOf(verdictOf(b)));
+  return (
+    <>
+      <p>
+        <b>Silent</b> means shown as certain when it was wrong, or lost without a word. <b>Seen</b> means the page asked, or showed a gap,
+        where it should have been sure. Open a case to see what went wrong.
+      </p>
+      <ul className="case-list">
+        {sorted.map((r) => (
+          <li key={r.id}>
+            <details>
+              <summary>
+                <VerdictMark verdict={verdictOf(r)} />
+                <span>{title(r)}</span>
+                <span>{seconds(r.ms)}</span>
+              </summary>
+              <div className="case-body">
+                {r.input && <p>“{r.input}”</p>}
+                {r.error ? (
+                  <p>It gave no answer. {r.error}</p>
+                ) : r.problems.length > 0 ? (
+                  <ul>
+                    {r.problems.map((p, i) => (
+                      <li key={i}>
+                        <b>
+                          {p.silent ? "Silent" : "Seen"}, {p.type.replace("-", " ")}.
+                        </b>{" "}
+                        {p.what}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Everything expected was there, and nothing else.</p>
+                )}
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+const MARKS: Record<Verdict, { word: string; tone: string; Icon: typeof Tick }> = {
+  silent: { word: "Silent", tone: "fail", Icon: StopSign },
+  "no-answer": { word: "No answer", tone: "fail", Icon: Cross },
+  seen: { word: "Seen", tone: "asked", Icon: Ask },
+  right: { word: "Right", tone: "pass", Icon: Tick },
+};
+
+function VerdictMark({ verdict }: { verdict: Verdict }) {
+  const { word, tone, Icon } = MARKS[verdict];
+  return (
+    <span className={`verdict verdict-${tone}`}>
+      <Icon size={18} /> {word}
+    </span>
+  );
+}

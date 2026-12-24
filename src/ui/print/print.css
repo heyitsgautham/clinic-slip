@@ -1,0 +1,589 @@
+/* ---------- The printed sheet. Every size is in millimetres or points, so it is the same on paper. ---------- */
+
+.sheets {
+  --u: 8.4pt;
+  color: var(--ink);
+  font-size: var(--u);
+  line-height: 1.3;
+}
+
+.sheets-A4 {
+  --u: 11pt;
+}
+
+.sheets p {
+  margin: 0;
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 148mm;
+  height: 210mm;
+  padding: 6mm 9mm 4mm;
+  overflow: hidden;
+  background: #fff;
+}
+
+.sheets-A4 .sheet {
+  width: 210mm;
+  height: 297mm;
+  padding: 11mm 14mm 8mm;
+}
+
+/* The hidden copy that every height is read from. */
+.measure {
+  position: absolute;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.measure .sheet-room {
+  height: 100%;
+  overflow: hidden;
+}
+
+.measure [data-block] {
+  display: flow-root;
+}
+
+.measure .cut {
+  position: absolute;
+}
+
+.sheet-letterhead {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 4mm;
+  padding-bottom: 1.4mm;
+  border-bottom: 0.7mm double var(--press);
+  color: var(--press);
+  font-size: 0.9em;
+  line-height: 1.25;
+}
+
+.sheet-letterhead > :last-child {
+  text-align: right;
+}
+
+.sheet-letterhead .doctor {
+  font-size: 1.75em;
+}
+
+.sheet-letterhead .clinic-name {
+  font-size: 1.2em;
+}
+
+.sheet-margin {
+  flex: none;
+  box-sizing: border-box;
+  margin-top: -6mm;
+}
+
+.sheets-A4 .sheet-margin {
+  margin-top: -11mm;
+}
+
+.sheet-margin span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin-inline: -9mm;
+  border-bottom: 1px dashed var(--press-line);
+  color: var(--press-soft);
+  font-size: 1.1em;
+}
+
+.sheet-patient {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 5mm;
+  padding-block: 1.3mm;
+  border-bottom: 0.25mm solid var(--press-line);
+}
+
+.sheet-patient :last-child {
+  margin-left: auto;
+}
+
+.sheet-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 1.5mm;
+}
+
+.half-chemist {
+  flex: 1 0 auto;
+}
+
+.sheet-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 4mm;
+  padding-top: 1.2mm;
+  border-top: 0.25mm solid var(--press-line);
+  color: var(--ink-soft);
+  font-size: 0.88em;
+}
+
+.sheet-sample {
+  flex-basis: 100%;
+}
+
+.sheet-sample b {
+  color: var(--pen);
+}
+
+.p-allergy {
+  display: inline-block;
+  margin-bottom: 0.8mm !important;
+  padding: 0.3mm 1.5mm;
+  border: 0.4mm solid var(--pen);
+  color: var(--pen);
+  font-weight: 700;
+}
+
+.p-fact {
+  padding-bottom: 0.6mm;
+}
+
+.p-fact b {
+  color: var(--press);
+}
+
+.p-rx {
+  display: block;
+  width: 5mm;
+  height: 5.3mm;
+  color: var(--press);
+}
+
+.p-med {
+  display: grid;
+  grid-template-columns: 1.2em minmax(0, 1.25fr) minmax(0, 1fr) 4.6em;
+  gap: 0 2mm;
+  padding-block: 0.6mm;
+  border-bottom: 0.2mm solid var(--rule);
+  line-height: 1.25;
+}
+
+.p-no {
+  color: var(--press-soft);
+}
+
+.p-name b {
+  font-size: 1.14em;
+  font-weight: 700;
+}
+
+.p-generic {
+  font-size: 0.92em;
+}
+
+.p-dose {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.p-was {
+  color: var(--ink-soft);
+}
+
+.p-more {
+  grid-column: 2 / -1;
+  font-size: 0.95em;
+}
+
+.blank {
+  display: inline-block;
+  min-width: 13mm;
+  border-bottom: 0.25mm solid var(--ink);
+  font-weight: 400;
+}
+
+.blank small {
+  color: var(--ink-soft);
+  font-size: 0.8em;
+}
+
+.p-doubt {
+  text-decoration: underline wavy var(--pen);
+  text-decoration-thickness: 0.2mm;
+  text-underline-offset: 0.18em;
+}
+
+.p-doubt small {
+  color: var(--pen);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+.p-sign {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6mm;
+  padding-bottom: 1mm;
+}
+
+.p-sign b {
+  color: var(--press);
+}
+
+.p-signature {
+  flex: none;
+  width: 40mm;
+  padding-top: 3.5mm;
+  border-bottom: 0.25mm solid var(--ink-soft);
+  color: var(--ink-soft);
+  font-size: 0.88em;
+}
+
+.cut {
+  height: 3mm;
+  margin-inline: -9mm;
+  border-bottom: 0.35mm dashed var(--press-soft);
+  margin-bottom: 1.5mm;
+}
+
+/* ---------- The half the patient keeps ---------- */
+
+.half-patient {
+  font-size: 1.12em;
+}
+
+.half-patient[lang] {
+  line-height: 1.38;
+}
+
+.t-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 2mm;
+  align-items: center;
+  padding-block: 0.7mm;
+  border-bottom: 0.2mm solid var(--rule);
+}
+
+.t-head {
+  align-items: end;
+  border-bottom: 0.4mm solid var(--ink);
+}
+
+.t-title {
+  font-size: 1.25em;
+  font-weight: 700;
+}
+
+.t-times {
+  display: grid;
+  grid-auto-columns: 14mm;
+  grid-auto-flow: column;
+  text-align: center;
+}
+
+.sheets-A4 .t-times {
+  grid-auto-columns: 17mm;
+}
+
+.t-head .t-times {
+  font-size: 0.84em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.t-head svg {
+  display: block;
+  width: 5.5mm;
+  height: 5.5mm;
+  margin-inline: auto;
+}
+
+.t-name {
+  font-size: 1.08em;
+  font-weight: 700;
+}
+
+.t-dose {
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.t-none {
+  color: var(--pencil);
+}
+
+.t-line {
+  padding-top: 0.9mm;
+}
+
+/* ---------- Looking at it before it prints ---------- */
+
+.print-only {
+  position: absolute;
+  top: 0;
+  left: -400vw;
+  width: max-content;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.handover {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--desk);
+  color: var(--desk-ink);
+}
+
+.handover[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.hand-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 1.5rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--desk-deep);
+}
+
+.hand-tools > .desk-btn {
+  margin-right: auto;
+}
+
+.pick-desk {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pick-desk legend,
+.hand-margin span {
+  color: var(--desk-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pick-desk > div {
+  display: flex;
+  border: 1.5px solid var(--desk-edge);
+  border-radius: 8px;
+}
+
+.pick-desk label {
+  position: relative;
+  cursor: pointer;
+}
+
+.pick-desk input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pick-desk span {
+  display: grid;
+  place-items: center;
+  min-height: 2.6rem;
+  padding-inline: 0.85rem;
+  border-radius: 6px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pick-desk input:checked + span {
+  background: var(--desk-ink);
+  color: var(--desk-deep);
+}
+
+.pick-desk input:focus-visible + span {
+  outline: 3px solid var(--marker);
+  outline-offset: 2px;
+}
+
+.hand-margin {
+  display: block;
+  width: 7.5rem;
+}
+
+.hand-margin .field {
+  min-height: 2.75rem;
+  color: var(--ink);
+}
+
+.hand-view {
+  overflow: auto;
+  padding: 1.5rem;
+}
+
+.hand-view .sheets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+  zoom: var(--fit, 1.2);
+}
+
+.hand-view .sheet {
+  box-shadow: 0 10px 24px -10px rgb(12 20 17 / 0.7);
+}
+
+.hand-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.6rem 1.5rem calc(0.6rem + env(safe-area-inset-bottom));
+  background: var(--desk-deep);
+}
+
+.hand-foot p {
+  margin: 0 auto 0 0;
+  color: var(--desk-soft);
+}
+
+.hand-foot .hand-warn {
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  background: var(--marker-pale);
+  color: var(--marker-ink);
+  font-weight: 600;
+}
+
+.print-blocked {
+  padding: 2rem;
+  font-size: 1.25rem;
+}
+
+@media (max-width: 1019px) {
+  .hand-tools {
+    flex-wrap: nowrap;
+    gap: 0.9rem;
+    padding: 0.5rem 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .hand-tools > * {
+    flex: none;
+  }
+
+  .hand-tools > .desk-btn {
+    padding-inline: 0.7rem;
+  }
+
+  .pick-desk span {
+    padding-inline: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .hand-view {
+    padding: 1rem;
+  }
+
+  .hand-foot {
+    padding-inline: 1rem;
+  }
+
+  .hand-foot p {
+    flex-basis: 100%;
+  }
+
+  .hand-foot .btn {
+    flex: 1;
+  }
+}
+
+/* ---------- Paper itself ---------- */
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .screen,
+  .dock,
+  .hand-tools,
+  .hand-foot,
+  .measure,
+  .sr {
+    display: none !important;
+  }
+
+  .print-only {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    visibility: visible;
+  }
+
+  .handover[open] {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    background: none;
+    color: var(--ink);
+  }
+
+  .hand-view {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .hand-view .sheets {
+    display: block;
+    zoom: 1;
+  }
+
+  .hand-view .sheet {
+    box-shadow: none;
+  }
+
+  .sheet {
+    break-after: page;
+    break-inside: avoid;
+  }
+
+  .sheet:last-child {
+    break-after: auto;
+  }
+
+  .sheet-margin span {
+    visibility: hidden;
+  }
+
+  .print-blocked {
+    color: #000;
+  }
+}

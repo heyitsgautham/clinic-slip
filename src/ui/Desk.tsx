@@ -1,0 +1,258 @@
+"use client";
+
+// Everything that lies around the paper: the ways in, the samples, the hard cases, and the line that says what is going on.
+
+import { useId, useRef, useState } from "react";
+import type { Patient } from "@/domain/types";
+import type { Visit } from "@/client/visit/visit";
+import { CASES, REPEAT_TRY, type HardCase } from "@/samples/cases";
+import { SAMPLES } from "@/samples/visits";
+import { ageSex, plural } from "./format";
+import { Camera, Mic, Pen, Printer, Sound, Square, StopSign } from "./icons";
+
+// ---------- Samples and hard cases ----------
+
+type TryProps = {
+  visit: Visit;
+  /** True while recording. Opening another visit then would cut a patient off mid-sentence. */
+  busy: boolean;
+  onSample: (id: string) => void;
+  onCase: (c: HardCase) => void;
+  onBlank: () => void;
+};
+
+export function TryList({ visit, busy, onSample, onCase, onBlank }: TryProps) {
+  return (
+    <nav className="try" aria-label="Visits to try" inert={busy}>
+      <h2>Samples</h2>
+      <ul className="try-row">
+        {SAMPLES.map((s) => (
+          <li key={s.id}>
+            <button
+              type="button"
+              className="try-item"
+              aria-current={visit.sampleId === s.id ? "true" : undefined}
+              onClick={() => onSample(s.id)}
+            >
+              <b>{s.title}</b>
+              <small>{s.about}</small>
+            </button>
+          </li>
+        ))}
+        <li>
+          <button type="button" className="try-item" onClick={onBlank}>
+            <b>Blank page</b>
+            <small>Speak, type, or add audio or a photo.</small>
+          </button>
+        </li>
+      </ul>
+      <h2>
+        Hard cases<span className="wide-only">, run live</span>
+      </h2>
+      <ul className="try-row">
+        {CASES.map((c) => (
+          <li key={c.id}>
+            <button type="button" className="try-item" aria-current={visit.caseId === c.id ? "true" : undefined} onClick={() => onCase(c)}>
+              <b>{c.title}</b>
+              <small>{c.watch}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+// ---------- Type or paste ----------
+
+export type Typed = { text: string; doctorOnly: boolean };
+
+export function TypePanel({
+  start,
+  about,
+  patient,
+  offline,
+  onWrite,
+  onPatient,
+}: {
+  start: string;
+  about: HardCase | null;
+  patient: Patient;
+  offline: boolean;
+  onWrite: (typed: Typed) => void;
+  onPatient: () => void;
+}) {
+  const id = useId();
+  const [text, setText] = useState(start);
+  const [doctorOnly, setDoctorOnly] = useState(false);
+  const who = [ageSex(patient), patient.weightKg === null ? "no weight" : `${patient.weightKg} kg`].filter(Boolean).join(", ");
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (text.trim()) onWrite({ text: text.trim(), doctorOnly });
+      }}
+    >
+      {about && (
+        <p className="watch-for">
+          <b>What to look for.</b> {about.watch} Change any word and run it again.
+        </p>
+      )}
+      <label className="label" htmlFor={id}>
+        What was said
+      </label>
+      <textarea
+        id={id}
+        className="field"
+        rows={about ? 7 : 8}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={"Dolo 650 TDS after food 3 days, review 5 days\n\nor a whole conversation, in English, Hindi or Tamil"}
+        data-first
+        maxLength={12000}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
+        }}
+      />
+      <label className="check">
+        <input type="checkbox" checked={doctorOnly} onChange={(e) => setDoctorOnly(e.target.checked)} />
+        <span>All of this is the doctor speaking</span>
+      </label>
+      {about && (
+        <p className="quiet">
+          Patient: {who || "no details"}.{" "}
+          <button type="button" className="link" onClick={onPatient}>
+            Change
+          </button>
+        </p>
+      )}
+      {offline && (
+        <p className="note-amber">
+          You are offline. These words will be saved and read when the connection is back. You can still add lines by hand with the + marks
+          on the page.
+        </p>
+      )}
+      <div className="panel-acts">
+        <button type="submit" className="btn btn-main" disabled={!text.trim()}>
+          Write it on the page
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export const RepeatHint = ({ onTry }: { onTry: (text: string) => void }) => (
+  <p>
+    <b>One sentence wrote this.</b> Say “{REPEAT_TRY}” yourself, or{" "}
+    <button type="button" className="link" onClick={() => onTry(REPEAT_TRY)}>
+      type it
+    </button>
+    .
+  </p>
+);
+
+// ---------- The bar under the thumb ----------
+
+export type BarProps = {
+  recording: boolean;
+  /** Something else took the microphone. */
+  paused: boolean;
+  starting: boolean;
+  /** 0 to 1, how loud the room is now. */
+  level: number;
+  clock: string;
+  stops: number;
+  empty: boolean;
+  /** The count of open questions. Beside print on a desk, above the buttons on a phone. */
+  asks: React.ReactNode;
+  onMic: () => void;
+  onType: () => void;
+  onAudio: (file: File) => void;
+  onPhoto: (file: File) => void;
+  onPrint: () => void;
+  children: React.ReactNode;
+};
+
+export function Bar(p: BarProps) {
+  const on = p.recording && !p.paused;
+  return (
+    <div className="bar on-desk">
+      <div className="bar-status">
+        {p.recording ? (
+          <p className="recording">
+            <span className={p.paused ? "rec-light rec-paused" : "rec-light"} aria-hidden="true" />
+            <b>{p.paused ? "Paused" : "Recording"}</b> <span className="rec-clock">{p.clock}</span>
+            <span className="rec-level" aria-hidden="true">
+              <i style={{ transform: `scaleX(${Math.min(1, p.level)})` }} />
+            </span>
+          </p>
+        ) : null}
+        <div className="status-text">{p.children}</div>
+      </div>
+      <div className="bar-row">
+        <button type="button" className="way way-type" onClick={p.onType}>
+          <Pen size={22} />
+          <span>Type or paste</span>
+        </button>
+        <FileWay
+          label="Audio file"
+          accept="audio/*,video/mp4,.m4a,.ogg,.opus"
+          onFile={p.onAudio}
+          className="way-audio"
+          icon={<Sound size={22} />}
+        />
+        <button type="button" className={`mic ${on ? "mic-on" : ""}`} onClick={p.onMic} disabled={p.starting} aria-pressed={on}>
+          <span className="mic-dot">{on ? <Square size={24} /> : <Mic size={28} />}</span>
+          <span>{on ? "Finish" : p.starting ? "Starting" : p.paused ? "Carry on" : "Speak"}</span>
+        </button>
+        <FileWay label="Photo" accept="image/*" onFile={p.onPhoto} className="way-photo" icon={<Camera size={22} />} />
+        <div className="way-out">
+          {p.asks}
+          <button type="button" className={`way-print ${p.stops ? "way-print-stop" : ""}`} onClick={p.onPrint} disabled={p.empty}>
+            {p.stops ? <StopSign size={22} /> : <Printer size={22} />}
+            <span>{p.stops ? `${p.stops} to check` : "Print"}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FileWay({
+  label,
+  accept,
+  onFile,
+  icon,
+  className,
+}: {
+  label: string;
+  accept: string;
+  onFile: (file: File) => void;
+  icon: React.ReactNode;
+  className: string;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className={`way ${className}`} onClick={() => input.current?.click()}>
+        {icon}
+        <span>{label}</span>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        hidden
+        aria-label={label}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onFile(file);
+          // Lets the same file be picked again after a failure.
+          e.target.value = "";
+        }}
+      />
+    </>
+  );
+}
+
+export const waitingWords = (n: number) => `${plural(n, "piece")} of sound waiting`;

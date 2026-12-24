@@ -1,0 +1,583 @@
+"use client";
+
+import { useState } from "react";
+import type { Edit, FactLine, FactSection, Mark, MedicineLine, Pad, Patient } from "@/domain/types";
+import { changesSince } from "@/client/visit/changes";
+import type { Settings } from "@/client/visit/settings";
+import { asksOf, countMedicines, secondPatientAt, type Asked, type Visit } from "@/client/visit/visit";
+import { Bit, Choices } from "./bits";
+import {
+  ageSex,
+  conditionInEnglish,
+  countedByTime,
+  dayDate,
+  inDays,
+  isDenied,
+  isOpenStop,
+  longDate,
+  plural,
+  REASONS,
+  shortDate,
+  vitalsLine,
+} from "./format";
+import { Ask, Plus, RxSign, StopSign, Tick, Undo } from "./icons";
+
+export type View =
+  | { kind: "line"; id: string; field?: Asked }
+  | { kind: "fact"; section: FactSection; id: string }
+  | { kind: "review" }
+  | { kind: "tray" }
+  | { kind: "patient" }
+  | { kind: "add"; section: FactSection | "medicines" }
+  | { kind: "type"; text?: string };
+
+type Props = {
+  visit: Visit;
+  pad: Pad;
+  settings: Settings;
+  open: (view: View) => void;
+  view: View | null;
+  onEdit: (edit: Edit) => void;
+  onUndo: (edit: Edit) => void;
+  /** False on the first paint, so a finished page doesn't perform. */
+  live: boolean;
+};
+
+export function Paper(props: Props) {
+  const { visit, pad, settings, open, live } = props;
+  const orders = pad.medicines.filter((m) => m.status === "new" || m.status === "continue" || m.status === "changed");
+  const by = (status: MedicineLine["status"]) => pad.medicines.filter((m) => m.status === status);
+  const taking = by("taking");
+  const stopped = by("stopped");
+  const cancelled = by("cancelled");
+  const changes = visit.previous ? changesSince(visit.previous, pad, visit.patient.vitals) : [];
+
+  return (
+    <article className="paper" data-live={live || undefined} aria-label="Prescription">
+      <h2 className="sr">Prescription</h2>
+      <Letterhead settings={settings} />
+      <PatientStrip visit={visit} pad={pad} open={open} />
+      <div className="columns">
+        <div className="col-story">
+          <Facts {...props} section="complaints" title="Complaint" lines={pad.complaints} />
+          <Facts {...props} section="history" title="History" lines={pad.history} />
+          <Facts {...props} section="findings" title="Examination" lines={pad.findings} before={vitalsLine(visit.patient.vitals)} />
+          <Facts {...props} section="diagnosis" title="Diagnosis" lines={pad.diagnosis} />
+          <Facts {...props} section="tests" title="Tests" lines={pad.tests} />
+        </div>
+        <div className="col-orders">
+          <div className="rx-head">
+            <h3>
+              <span className="sr">Medicines</span>
+              <RxSign className="rx-sign" />
+            </h3>
+            {visit.previous && (
+              <p className="since">
+                <b>Since {shortDate(visit.previous.date)}</b> {changes.length ? changes.join(". ") + "." : "No change yet."}
+              </p>
+            )}
+            <AddButton onClick={() => open({ kind: "add", section: "medicines" })} label="Add a medicine" />
+          </div>
+          <VisitMarks {...props} />
+          <ol className="orders">
+            {orders.map((line, i) => (
+              <Medicine key={line.id} {...props} line={line} number={i + 1} />
+            ))}
+            {orders.length === 0 && (
+              <li className="empty">{visit.previous ? "Say “same medicines”, or say each one." : "No medicines yet."}</li>
+            )}
+          </ol>
+          {taking.length > 0 && (
+            <Group title="Already taking" note="not ordered today">
+              {taking.map((line) => (
+                <Medicine key={line.id} {...props} line={line} />
+              ))}
+            </Group>
+          )}
+          {stopped.length > 0 && (
+            <Group title="Stop taking">
+              {stopped.map((line) => (
+                <Medicine key={line.id} {...props} line={line} />
+              ))}
+            </Group>
+          )}
+          {cancelled.length > 0 && (
+            <Group title="Cancelled" note="said, then taken back">
+              {cancelled.map((line) => (
+                <Medicine key={line.id} {...props} line={line} />
+              ))}
+            </Group>
+          )}
+          <div className="closing">
+            <Facts {...props} section="advice" title="Advice" lines={pad.advice} />
+            <Review {...props} />
+          </div>
+        </div>
+      </div>
+      <Foot pad={pad} open={open} hours={settings.letterhead.hours} />
+    </article>
+  );
+}
+
+function Letterhead({ settings: { letterhead: l } }: { settings: Settings }) {
+  return (
+    <header className="letterhead">
+      <div>
+        <p className="doctor">{l.doctor}</p>
+        <p>{l.degrees}</p>
+        <p>{l.regNo}</p>
+      </div>
+      <div className="clinic">
+        <p className="clinic-name">{l.clinic}</p>
+        <p>{l.address}</p>
+        <p>{l.phone}</p>
+      </div>
+    </header>
+  );
+}
+
+function PatientStrip({ visit, pad, open }: { visit: Visit; pad: Pad; open: Props["open"] }) {
+  const p = withHeard(visit);
+  const who = ageSex(p);
+  return (
+    <div className="patient">
+      <button type="button" className="patient-line" onClick={() => open({ kind: "patient" })}>
+        <Slot label="Patient" value={p.name} wide />
+        <Slot label="Age / sex" value={who} />
+        <Slot label="Weight" value={p.weightKg === null ? "" : `${p.weightKg} kg`} />
+        <Slot label="Date" value={longDate(visit.date)} />
+        <span className="sr">Change the patient</span>
+      </button>
+      <div className={`allergy ${pad.allergies.some((a) => !isDenied(a.text)) ? "allergy-known" : ""}`}>
+        <span className="allergy-label">Allergy</span>
+        {pad.allergies.length ? (
+          pad.allergies.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              className={`allergy-name ${isDenied(a.text) ? "allergy-denied" : ""} ${a.state === "check" ? "doubt" : ""}`}
+              onClick={() => open({ kind: "fact", section: "allergies", id: a.id })}
+            >
+              {a.text}
+            </button>
+          ))
+        ) : (
+          <button type="button" className="gap" onClick={() => open({ kind: "add", section: "allergies" })}>
+            not asked yet
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Age and weight that were spoken fill the strip until the doctor types their own. */
+export const withHeard = (visit: Visit): Patient => ({
+  ...visit.patient,
+  ageYears: visit.patient.ageYears ?? visit.proposal.patient.ageYears,
+  weightKg: visit.patient.weightKg ?? visit.proposal.patient.weightKg,
+});
+
+function Slot({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
+  return (
+    <span className={`slot ${wide ? "slot-wide" : ""}`}>
+      <span className="slot-label">{label}</span>
+      <span className={value ? "slot-value" : "slot-value slot-empty"}>{value || <span className="sr">not given</span>}</span>
+    </span>
+  );
+}
+
+function AddButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button type="button" className="add" onClick={onClick} aria-label={label} title={label}>
+      <Plus size={16} />
+    </button>
+  );
+}
+
+function Facts({
+  section,
+  title,
+  lines,
+  before = [],
+  open,
+  view,
+}: Props & { section: FactSection; title: string; lines: FactLine[]; before?: string[] }) {
+  return (
+    <section className="facts" aria-label={title}>
+      <h3>{title}</h3>
+      <AddButton onClick={() => open({ kind: "add", section })} label={`Add to ${title.toLowerCase()}`} />
+      <ul>
+        {before.map((text) => (
+          <li key={text} className="fact-typed">
+            {text}
+          </li>
+        ))}
+        {lines.map((line) => (
+          <li key={line.id}>
+            <button
+              type="button"
+              className="fact"
+              aria-current={view?.kind === "fact" && view.id === line.id ? "true" : undefined}
+              onClick={() => open({ kind: "fact", section, id: line.id })}
+            >
+              <span className={line.state === "check" ? "doubt" : ""}>{line.text}</span>
+              {line.state === "check" && <span className="sr"> (check this)</span>}
+              {line.note && <small> {line.note}</small>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Group({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section className="group" aria-label={title}>
+      <h3>
+        {title}
+        {note && <small> {note}</small>}
+      </h3>
+      <ul>{children}</ul>
+    </section>
+  );
+}
+
+const STATUS_WORD: Partial<Record<MedicineLine["status"], string>> = { continue: "Continue", changed: "Changed" };
+
+function Medicine({ line, number, open, view, onEdit, onUndo, visit }: Props & { line: MedicineLine; number?: number }) {
+  const isOrder = number !== undefined;
+  const stops = line.marks.filter((m) => m.level === "stop");
+  const openStops = stops.filter(isOpenStop);
+  const { questions, why, alone } = asksOf(line);
+  // A stop already explains the value it is about, so the same choice isn't offered twice.
+  const stopChoices = openStops.length ? questions : [];
+  const notes = line.marks.filter((m) => m.level === "note");
+  const pick = (key: Asked) => (text: string) => onEdit({ kind: "field", lineId: line.id, field: key, text });
+
+  return (
+    <li className={`med med-${line.status} ${openStops.length ? "med-stop" : ""}`} data-line={line.id}>
+      <button
+        type="button"
+        className="med-line"
+        aria-current={view?.kind === "line" && view.id === line.id ? "true" : undefined}
+        onClick={() => open({ kind: "line", id: line.id })}
+      >
+        {isOrder && <span className="med-no">{number}</span>}
+        <span className="med-name">
+          <span className="med-title">
+            <Bit field={line.name} gap="name" /> <Bit field={line.strength} gap={isOrder && needsStrength(line) ? "strength" : undefined} />
+            {line.form.text && <Bit field={line.form} className="med-form" />}
+          </span>
+          {(line.generic || STATUS_WORD[line.status] || notes.length > 0) && (
+            <span className="med-under">
+              {STATUS_WORD[line.status] && (
+                <b className="status">
+                  {STATUS_WORD[line.status]}
+                  {line.previously && ` from ${line.previously}`}
+                </b>
+              )}
+              {line.generic && <span className="generic">{line.generic}</span>}
+              {/* The reason is one tap away, with the words. */}
+              {notes.length > 0 && <span className="unchecked">not fully checked</span>}
+            </span>
+          )}
+        </span>
+        <span className="med-when">
+          <Bit field={conditionInEnglish(line)} />
+          <Bit field={line.timing} gap={isOrder ? "when" : undefined} />
+          {!countedByTime(line) && <Bit field={line.amount} />}
+          {line.saidTwice && (
+            <small className="told">
+              <Tick size={14} /> told the patient
+            </small>
+          )}
+        </span>
+        <span className="med-food">
+          <Bit field={line.food} />
+          <Bit field={line.side} />
+          <Bit field={line.route} />
+        </span>
+        <span className="med-days">
+          <Bit field={line.duration} gap={isOrder ? "days" : undefined} />
+        </span>
+      </button>
+
+      {line.steps?.map((step, i) => (
+        <p key={i} className="med-step">
+          <span>then</span> {step.text}
+        </p>
+      ))}
+
+      {stops.map((mark) => (
+        <Stop key={mark.code} mark={mark} line={line} {...{ onEdit, onUndo, open, visit }}>
+          {stopChoices.map(({ key, field }) => (
+            <div key={key} className="ask-row">
+              <span>{field.question}</span>
+              {field.choices && <Choices choices={field.choices} onPick={pick(key)} />}
+            </div>
+          ))}
+        </Stop>
+      ))}
+
+      {!openStops.length && questions.length > 0 && (
+        <div className="ask">
+          {why.map((mark) => (
+            <p key={mark.code} className="ask-why">
+              {mark.code === "listeners-differ" ? "Two listeners heard this differently." : mark.message}
+            </p>
+          ))}
+          {questions.map(({ key, field }) => (
+            <Question key={key} text={field.question ?? ""}>
+              {field.choices?.length ? (
+                <>
+                  <Choices choices={field.choices} onPick={pick(key)} />
+                  {/* A lone "Yes" needs a way to say no. */}
+                  {field.choices.length === 1 && (
+                    <button type="button" className="choice" onClick={() => open({ kind: "line", id: line.id, field: key })}>
+                      <b>Change it</b>
+                    </button>
+                  )}
+                </>
+              ) : (
+                <div className="choices">
+                  {field.text && (
+                    <button type="button" className="choice" onClick={() => pick(key)(field.text)}>
+                      <b>It’s right</b>
+                    </button>
+                  )}
+                  <button type="button" className="choice" onClick={() => open({ kind: "line", id: line.id, field: key })}>
+                    <b>{field.text ? "Change it" : "Fill it in"}</b>
+                  </button>
+                </div>
+              )}
+            </Question>
+          ))}
+        </div>
+      )}
+
+      {!openStops.length &&
+        alone.map((mark) => (
+          <div key={mark.code} className="ask">
+            <Question text={mark.message}>
+              <div className="choices">
+                <button
+                  type="button"
+                  className="choice"
+                  onClick={() => onEdit({ kind: "keep", lineId: line.id, code: mark.code, reason: "Checked" })}
+                >
+                  <b>It’s right</b>
+                </button>
+                <button type="button" className="choice" onClick={() => open({ kind: "line", id: line.id })}>
+                  <b>Change it</b>
+                </button>
+              </div>
+            </Question>
+          </div>
+        ))}
+    </li>
+  );
+}
+
+function Question({ text, children }: { text: string; children?: React.ReactNode }) {
+  return (
+    <div className="ask-line">
+      <span className="ask-q">
+        <Ask size={18} />
+        <span className="sr">Check: </span>
+        {text}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** Creams, sprays and the like are often said without a strength, and that is complete. */
+const needsStrength = (line: MedicineLine) => !/cream|gel|lotion|ointment|powder|spray|balm|soap|shampoo/i.test(line.form.text);
+
+export function Stop({
+  mark,
+  line,
+  onEdit,
+  onUndo,
+  open,
+  visit,
+  children,
+}: Pick<Props, "onEdit" | "onUndo" | "open" | "visit"> & { mark: Mark; line?: MedicineLine; children?: React.ReactNode }) {
+  const [asking, setAsking] = useState(false);
+  const [own, setOwn] = useState("");
+  const lineId = line?.id ?? mark.lineIds[0] ?? "visit";
+
+  if (mark.kept) {
+    const kept = visit.edits.find((e) => e.kind === "keep" && e.lineId === lineId && e.code === mark.code);
+    return (
+      <p className="kept">
+        <span>
+          <b>Kept by the doctor.</b> {mark.message} Reason: {mark.kept.reason}
+        </span>
+        {kept && (
+          <button type="button" className="btn btn-plain btn-small" onClick={() => onUndo(kept)}>
+            <Undo size={16} /> Undo
+          </button>
+        )}
+      </p>
+    );
+  }
+
+  // The other half of a clash, such as the allergy, was said somewhere else. Its own words explain the stop best.
+  const because = mark.evidence
+    .filter((e) => !line?.evidence.some((own) => own.segmentId === e.segmentId && own.start < e.end && e.start < own.end))
+    .map((e) => visit.segments.find((s) => s.id === e.segmentId)?.text.slice(e.start, e.end) ?? "")
+    .filter((words, i, all) => words && all.indexOf(words) === i);
+
+  const keep = (reason: string) => {
+    const clean = reason.trim();
+    if (clean) onEdit({ kind: "keep", lineId, code: mark.code, reason: clean });
+  };
+
+  return (
+    <div className="stop" data-stop>
+      <p className="stop-q" tabIndex={-1}>
+        <StopSign size={22} />
+        <span>
+          <b>Stop.</b> {mark.message}
+          {because.map((words) => (
+            <span key={words} className="stop-words">
+              Heard: “{words}”
+            </span>
+          ))}
+        </span>
+      </p>
+      {children}
+      {asking ? (
+        <form
+          className="reasons"
+          onSubmit={(e) => {
+            e.preventDefault();
+            keep(own);
+          }}
+        >
+          <p className="reasons-q" id={`why-${lineId}-${mark.code}`}>
+            Why keep it? This is printed for the chemist.
+          </p>
+          <div className="choices">
+            {(REASONS[mark.code] ?? []).map((r) => (
+              <button key={r} type="button" className="choice" onClick={() => keep(r)}>
+                <b>{r}</b>
+              </button>
+            ))}
+          </div>
+          <div className="reason-own">
+            <input
+              className="field"
+              value={own}
+              onChange={(e) => setOwn(e.target.value)}
+              aria-labelledby={`why-${lineId}-${mark.code}`}
+              placeholder="Or type a reason"
+              maxLength={120}
+            />
+            <button type="submit" className="btn btn-small" disabled={!own.trim()}>
+              Keep it
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="stop-acts">
+          {mark.code === "child-dose" && withHeard(visit).weightKg === null && (
+            <button type="button" className="btn btn-pen btn-small" onClick={() => open({ kind: "patient" })}>
+              Add the weight
+            </button>
+          )}
+          {line && (
+            <button type="button" className="btn btn-pen btn-small" onClick={() => open({ kind: "line", id: line.id })}>
+              Change it
+            </button>
+          )}
+          {line && (
+            <button type="button" className="btn btn-pen btn-small" onClick={() => onEdit({ kind: "remove", lineId: line.id })}>
+              Take it off
+            </button>
+          )}
+          <button type="button" className="btn btn-pen btn-small" onClick={() => setAsking(true)}>
+            Keep it
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VisitMarks({ pad, onEdit, onUndo, open, visit }: Props) {
+  // A mark about a line is shown on that line.
+  // The question about a second patient has its own buttons at the foot of the screen.
+  const second = secondPatientAt(visit);
+  const loose = pad.marks.filter(
+    (m) =>
+      !m.lineIds.some((id) => pad.medicines.some((l) => l.id === id)) &&
+      !(second && m.evidence.some((e) => e.segmentId === second.segmentId && e.start === second.start)),
+  );
+  return loose.map((mark) =>
+    mark.level === "stop" ? (
+      <Stop key={mark.code + mark.message} mark={mark} {...{ onEdit, onUndo, open, visit }} />
+    ) : (
+      <div key={mark.code + mark.message} className={mark.level === "amber" ? "ask ask-visit" : "med-note"}>
+        {mark.level === "amber" ? <Question text={mark.message} /> : mark.message}
+      </div>
+    ),
+  );
+}
+
+function Review({ pad, open, onEdit }: Props) {
+  const { review } = pad;
+  const text = review.value ? inDays(review.value.days) : review.text;
+  return (
+    <section className="facts" aria-label="Come back">
+      <h3>Come back</h3>
+      <AddButton onClick={() => open({ kind: "review" })} label="Set when to come back" />
+      <div className="review-line">
+        {text ? (
+          <button type="button" className="fact" onClick={() => open({ kind: "review" })}>
+            <span className={review.state === "check" ? "doubt" : ""}>{text}</span>
+            {review.value && <small> {dayDate(review.value.date)}</small>}
+          </button>
+        ) : (
+          <span className="gap">when</span>
+        )}
+      </div>
+      {review.state === "check" && review.question && (
+        <div className="ask">
+          <Question text={review.question}>
+            {review.choices && <Choices choices={review.choices} onPick={(value) => onEdit({ kind: "review", text: value })} />}
+          </Question>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Foot({ pad, open, hours }: { pad: Pad; open: Props["open"]; hours: string }) {
+  const c = countMedicines(pad);
+  const words = [
+    c.news && `${c.news} new`,
+    c.changed && `${c.changed} changed`,
+    c.continued && `${c.continued} continued`,
+    c.stopped && `${c.stopped} stopped`,
+    c.cancelled && `${c.cancelled} cancelled`,
+    c.taking && `${c.taking} already taking`,
+  ].filter(Boolean);
+  const important = pad.tray.some((t) => t.important);
+  return (
+    <footer className="foot">
+      <p className="counts">
+        <b>{plural(c.heard, "medicine")} heard</b>
+        {words.length > 0 && `: ${words.join(", ")}`}
+      </p>
+      <button type="button" className={`tray-tab ${important ? "tray-important" : ""}`} onClick={() => open({ kind: "tray" })}>
+        {important && <Ask size={18} />}
+        Heard, not used <b>{pad.tray.length}</b>
+      </button>
+      <p className="hours">{hours}</p>
+    </footer>
+  );
+}
