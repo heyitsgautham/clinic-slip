@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { patientLabels, patientReview, patientText } from "@/domain/patient-text";
+import { needsAsking, patientLabels, patientReview, patientText } from "@/domain/patient-text";
 import type { Field, MedicineLine, Pad, PatientLang, Timing } from "@/domain/types";
 import type { Settings } from "@/client/visit/settings";
 import type { Visit } from "@/client/visit/visit";
@@ -344,12 +344,13 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
         <div className="t-row">
           <div>
             <p className="t-name" lang="en">
-              {[m.name.text, m.strength.text].filter(Boolean).join(" ")}
+              {[m.name.text, !needsAsking(m) && m.strength.text].filter(Boolean).join(" ")}
             </p>
             <p className="t-how">{patientText(m, lang)}</p>
           </div>
           <span className="t-times">
-            {timing?.kind === "daily" && times.map(({ key }) => <span key={key}>{dose(m, timing, key)}</span>)}
+            {/* A dose the doctor hasn't confirmed must not reach the patient as a number to follow. */}
+            {timing?.kind === "daily" && !needsAsking(m) && times.map(({ key }) => <span key={key}>{dose(m, timing, key)}</span>)}
           </span>
         </div>
       ),
