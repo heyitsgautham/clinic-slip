@@ -314,7 +314,7 @@ export function PadScreen() {
         <header className="top">
           <h1>Parcha</h1>
           <p className="top-note">
-            <b>Demo. Invented patients only.</b> Sound goes to outside speech services, and is deleted here at sign-off.
+            <b>Demo. Invented patients only.</b> Sound, words and photos go to outside services to be read. The sound here is deleted at sign-off.
           </p>
           {/* Leaving the page would hide the recording light, so the links wait. They keep their place, so nothing moves. */}
           <nav className="top-links" aria-label="Pages" style={{ visibility: listening.recording ? "hidden" : undefined }}>
