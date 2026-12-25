@@ -49,4 +49,8 @@ const KINDS: [string, number[]][] = [
 ];
 
 /** Goes by the file's own first bytes, because the type a browser sends can be wrong. */
-export const imageKind = (bytes: Uint8Array): string | null => KINDS.find(([, head]) => head.every((b, i) => bytes[i] === b))?.[0] ?? null;
+export const imageKind = (bytes: Uint8Array): string | null => {
+  const kind = KINDS.find(([, head]) => head.every((b, i) => bytes[i] === b))?.[0] ?? null;
+  // A sound file starts with RIFF as well, and only the next name in it says which it is.
+  return kind === "image/webp" && String.fromCharCode(...bytes.slice(8, 12)) !== "WEBP" ? null : kind;
+};

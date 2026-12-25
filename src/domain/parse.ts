@@ -45,11 +45,12 @@ const WHENEVER = `(?:hone par|ho to|ho tab|ho toh|hua to|hone pe|होने �
 /** Rehydration drinks are sipped, so "din bhar thoda thoda" is an answer and not a riddle. */
 const SIPS = "din bhar|dinbhar|दिन भर|throughout the day|through the day|all day|thoda thoda|thodi thodi|थोड़ा थोड़ा|थोडा थोडा|little by little|small sips|sips|sip|sipping|every few minutes|frequently|peete rahiye|peete raho|pite rahiye|pite raho|keep drinking|keep sipping|पीते रहिए|पीते रहो|naal muzhukka|konjam konjama|konjam konjamaaga|நாள் முழுக்க|நாள் முழுவதும்|கொஞ்சம் கொஞ்சமா|கொஞ்சம் கொஞ்சமாக";
 
+const SPOONS = "(?:chhota|chhoti|chhote|chota|chote|choti|bada|badi|bade|tea|table|छोटा|छोटे|बड़ा|बडा|बड़े|बडे) (?:chammach|chamach|chammache|chamche|chamcha|spoons?|चम्मच)|tsf|tsfs|tspf|tsps|tspn|teaspoonful|teaspoonfuls|teaspoonsful|tbsf|tbs|tbsps|chammachi|chamachi|spoonfuls|chammach|chamach|chamcha|chamche|chammache|चम्मच|spoon|spoons|spoonful|teaspoon|teaspoons|tsp|tablespoon|tablespoons|tbsp|karandi|கரண்டி|ஸ்பூன்";
 const UNITS: [Amount["unit"], string][] = [
   ["tablet", "tab|tabs|tablet|tablets|goli|goliyan|goliya|golian|golis|gholi|टैबलेट|टेबलेट|गोली|गोलियां|गोलिया|maathirai|mathirai|maathira|matthirai|மாத்திரை|மாத்திரைகள்|pill|pills"],
   ["capsule", "cap|caps|capsule|capsules|कैप्सूल|காப்ஸ்யூல்"],
   ["ml", "ml|mls|millilitre|millilitres|milliliter|milliliters|milli|एमएल|मिली|cc|எம்எல்|மில்லி"],
-  ["spoon", "(?:chhota|chhoti|chhote|chota|chote|choti|bada|badi|bade|tea|table|छोटा|छोटे|बड़ा|बडा|बड़े|बडे) (?:chammach|chamach|chammache|chamche|chamcha|spoons?|चम्मच)|tsf|tsfs|tspf|tsps|tspn|teaspoonful|teaspoonfuls|teaspoonsful|tbsf|tbs|tbsps|chammachi|chamachi|spoonfuls|chammach|chamach|chamcha|chamche|chammache|चम्मच|spoon|spoons|spoonful|teaspoon|teaspoons|tsp|tablespoon|tablespoons|tbsp|karandi|கரண்டி|ஸ்பூன்"],
+  ["spoon", SPOONS],
   ["drop", "drop|drops|boond|boondein|boonde|bund|बूंद|बूंदें|sottu|chottu|சொட்டு|gtt|gtts"],
   ["puff", "puff|puffs|पफ|பஃப்|rotacap|rotacaps|inhalation|inhalations|spray|sprays"],
   ["unit", "unit|units|iu|u|यूनिट|யூனிட்"],
@@ -116,7 +117,7 @@ function slotCounts(s: string, amount: number | null, units: boolean): { t: Timi
   const slotOf = (w: string) => SLOT_ORDER.find((k) => find(` ${w} `, SLOTS[k]));
   const isUnit = (w: string) => !!find(` ${w} `, UNIT_WORDS);
   const skip = (w: string) => isUnit(w) || !!find(` ${w} `, "ko|me|mein|at|in|the|every|each|before|after|and|aur|ek|को|में|और|-|se|pehle|ke|ki|baad|roz|roj|rozana|daily|रोज|रोजाना|din|दिन|thinamum|dhinamum|தினமும்");
-  const blocked = (w: string | undefined) => !!w && !!find(` ${w} `, `${TIMES}|${DAY}|days|dino|${WEEK}|weeks|${HOUR}|mg|mcg|ml|month|months|mahine`);
+  const blocked = (w: string | undefined) => !!w && !!find(` ${w} `, `${TIMES}|${DAY}|days|dino|${WEEK}|weeks|${HOUR}|mg|mcg|ml|month|months|mahine|${SPOONS}`);
   const at: { slot: Slot; before: number | null; after: number | null }[] = [];
   words.forEach((w, i) => {
     const slot = slotOf(w);
@@ -420,7 +421,9 @@ export function daysText(on: string[]): string {
   return row ? `${WEEK_ORDER[at[0]]} to ${WEEK_ORDER[at[at.length - 1]]}` : at.map((d) => WEEK_ORDER[d]).join(", ");
 }
 const COUNT = ["", "Once", "Twice", "3 times", "4 times", "5 times", "6 times", "7 times", "8 times"];
-const half = (n: number) => (n === 0.5 ? "½" : Number.isInteger(n) ? String(n) : String(n).replace(/\.5$/, "½"));
+const PARTS: Record<number, string> = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
+/** "1½" for a tablet. Any other part of one stays a decimal: 4.2 once printed as 44.2. */
+export const half = (n: number) => (PARTS[n % 1] ? `${Math.floor(n) || ""}${PARTS[n % 1]}` : String(n));
 
 /** Short English for the chemist. */
 export function timingText(t: Timing): string {

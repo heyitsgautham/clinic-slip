@@ -130,7 +130,8 @@ const NUMBER_WORDS: Record<string, string> = {
   "0.5": "half aadha aadhi aadhe adha adhi आधा आधी आधे arai ara அரை paadhi paathi பாதி",
   "1.5": "dedh derh डेढ onnarai ondrarai ஒன்றரை",
   "2.5": "dhai dhaai adhai ढाई अढाई rendarai இரண்டரை",
-  "0.75": "pauna पौना mukkaal முக்கால்",
+  "0.75": "pauna पौना paun पौन mukkaal முக்கால்",
+  "0.25": "quarter chauthai चौथाई",
 };
 const WORD_VALUE = new Map<string, number>();
 for (const [n, words] of Object.entries(NUMBER_WORDS)) for (const w of list(words)) WORD_VALUE.set(fold(w), Number(n));
@@ -176,6 +177,8 @@ for (const [value, tamil, roman] of [
   }
 Object.assign(TAMIL_HUNDREDS, Object.fromEntries(([[300, "munnooru முன்னூறு முந்நூறு"], [400, "naanooru நானூறு"], [500, "ஐந்நூறு"], [700, "ezhunooru elunooru எழுநூறு"], [800, "ennooru எண்ணூறு"], [900, "thollaayiram thollayiram தொள்ளாயிரம்"]] as const).flatMap(([n, words]) => list(words).map((w) => [fold(w), n]))));
 
+const FOURTHS = new Set(list("fourth fourths quarter quarters chauthai चौथाई").map(fold));
+const FOURTH_OF_TIME = new Set(list("hourly hrly hour hours day days week weeks").map(fold));
 const PLUS_HALF = new Set(list("saadhe sadhe saade sade साढे").map(fold));
 const MINUS_QUARTER = new Set(list("paune पौने").map(fold));
 const PLUS_QUARTER = new Set(list("sawa sava सवा").map(fold));
@@ -304,6 +307,8 @@ function readWhole(t: Raw[], i: number): { value: number; next: number } | null 
   if ((r.f === "saath" || r.f === "sath") && t[i + 1] && SIXTY_WHAT.has(t[i + 1].f)) return { value: 60, next: i + 1 };
   const first = small(r);
   if (first === null) return null;
+  // "Three fourth tablet", "one fourth", "teen chauthai". Not "one fourth hourly".
+  if ((first === 1 || first === 3) && t[i + 1] && FOURTHS.has(t[i + 1].f) && !(t[i + 2] && FOURTH_OF_TIME.has(t[i + 2].f))) return { value: first / 4, next: i + 2 };
   let value = first;
   let next = i + 1;
   const spoken = isWordNumber(r);

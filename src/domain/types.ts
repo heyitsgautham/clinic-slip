@@ -296,7 +296,7 @@ export type Edit =
   | { kind: "add-medicine"; id: string; text: string }
   | { kind: "remove"; lineId: string }
   /** `message` says which mark was kept, because one line can have two with the same code. */
-  | { kind: "keep"; lineId: string; code: MarkCode; reason: string; message?: string }
+  | { kind: "keep"; lineId: string; code: MarkCode; reason: string; message?: string; /** Every line the mark was about. A new order that joins them was never looked at. */ lineIds?: string[] }
   | { kind: "review"; text: string }
   | { kind: "dismiss-tray"; id: string };
 

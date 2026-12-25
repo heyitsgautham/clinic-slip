@@ -19,14 +19,15 @@ export const yesNo = (line: MedicineLine, question: string, no = NO): Field<stri
 /** The same number of doses, whichever way it was said. `exact` also compares how many at each time. */
 export function sameRate(a: Timing | null, b: Timing | null, exact = false): boolean {
   if (!a || !b) return false;
-  if (exact && a.kind === "daily" && b.kind === "daily" && Math.max(a.morning, a.noon, a.evening, a.night) !== Math.max(b.morning, b.noon, b.evening, b.night)) return false;
+  if (exact && a.kind === "daily" && b.kind === "daily") return (["morning", "noon", "evening", "night"] as const).every((s) => a[s] === b[s]);
   if (exact && a.kind === "weekly" && b.kind === "weekly" && a.day !== b.day) return false;
   if (exact && a.kind === "once" && b.kind === "once" && a.at !== b.at) return false;
   if (a.kind === "sips" || b.kind === "sips") return a.kind === b.kind;
   // Two different limits are two orders. A limit on one side only is still the same "if needed".
   if (a.kind === "asNeeded" && b.kind === "asNeeded") return !exact || !((a.maxPerDay && b.maxPerDay && a.maxPerDay !== b.maxPerDay) || (a.most && b.most && a.most.value !== b.most.value) || (!!a.most && !!b.maxPerDay && !a.maxPerDay && !b.most) || (!!b.most && !!a.maxPerDay && !b.maxPerDay && !a.most));
   if (a.kind === "asNeeded" || b.kind === "asNeeded" || a.kind === "once" || b.kind === "once") return a.kind === b.kind;
-  if (a.kind === "daily" && b.kind === "daily") return (["morning", "noon"] as const).every((s) => a[s] > 0 === b[s] > 0) && a.evening + a.night > 0 === b.evening + b.night > 0;
+  // Evening and night are one time in talk. The counts are not: 20 and 10 units once passed for 20 and 14.
+  if (a.kind === "daily" && b.kind === "daily") return (["morning", "noon"] as const).every((s) => a[s] === b[s]) && a.evening + a.night === b.evening + b.night && (a.evening > 0 && a.night > 0) === (b.evening > 0 && b.night > 0);
   return perDay(a) === perDay(b);
 }
 
@@ -62,6 +63,8 @@ export function withoutStrength(text: string, said: SaidStrength | null): string
     const x = t[i];
     // "20 units subah" is a dose of insulin.
     if (x.n !== undefined && find(` ${t[i + 1]?.c ?? ""} `, "units?|यूनिट|யூனிட்") && !said?.amounts.includes(x.n)) break;
+    // "0.5 half tablet": the strength is a number, and the half after it is how much to take.
+    if (cut > 0 && x.n !== undefined && x.n < 1 && /\p{L}/u.test(text.slice(x.start, x.end))) break;
     const strengthLike = x.n !== undefined && (x.n >= 5 || said?.amounts.includes(x.n) || !!strengthUnit(t[i + 1]?.c ?? "") || (t[i + 1]?.n ?? 0) >= 10);
     if (strengthLike || (cut > 0 && (strengthUnit(x.c) || /^[/-]$/.test(x.c) || x.c === "by")) || (cut === 0 && !!find(` ${x.c} `, FORM_WORDS))) cut = x.end;
     else if (/[\p{L}\p{N}]/u.test(x.c)) break;

@@ -160,3 +160,78 @@ test("advice said in Hindi in English letters prints in Hindi letters when a che
   const fact = { id: "f", text: "Drink more water", state: "ok" as const, evidence: [{ segmentId: "s1", start: 0, end: 18 }] };
   expect(patientFact(fact, "hi", segments)).toMatch(/^[\u0900-\u097F, ।]+$/);
 });
+
+test("one dose is checked for a child when nobody said how many a day", () => {
+  const of = (ml: number, when: string) => stops(pad([add(`Calpol 250/5 syrup ${ml} ml ${when}`)], { ageYears: 4, weightKg: 14 }));
+  expect(of(10, "SOS")).toEqual([expect.stringMatching(/^Paracetamol is 36 mg\/kg a dose/)]);
+  expect(of(10, "only if fever")).toHaveLength(1);
+  expect(of(3, "SOS")).toEqual([]);
+});
+
+test("the 1 of 1-0-1 is no strength", () => {
+  const { strength } = typed("Dolo 650 1-0-1 for 3 days");
+  expect([strength.text, strength.question]).toEqual(["650 mg", undefined]);
+});
+
+describe("how much at each time is part of the order", () => {
+  test("a typed dose keeps all four times", () => {
+    expect(typed("Dolo 650 2-2-2-2 3 days").timing.value).toMatchObject({ morning: 2, noon: 2, evening: 2, night: 2 });
+    expect(stops(pad([add("Dolo 650 2-2-2-2 3 days")]))).toHaveLength(1);
+  });
+  test("a mixture is part of the insulin's name", () => {
+    const m = typed("Human Mixtard 30/70 20-0-10");
+    expect([m.name.text, m.strength.text, m.timing.text, m.asSaid?.text]).toEqual(["Human Mixtard 30/70", "", "20-0-10", undefined]);
+  });
+  test("two listeners who heard different doses are asked about", () => {
+    const words = "Mixtard 20 units morning 10 units night";
+    const segments: Segment[] = [{ id: "s1", source: "mic", startMs: 0, endMs: 9000, text: words, heard: [{ listener: "gemini", text: words }, { listener: "deepgram", text: "Mixtard 20 units morning 14 units night" }] }];
+    const medicine: ProposedMedicine = { quotes: [{ segmentId: "s1", quote: words }], action: "start", name: "Mixtard", strength: null, form: null, amount: null, timing: "20 units morning 10 units night", food: null, duration: null, condition: null, route: null, side: null, previously: null };
+    const p = buildPad({ proposal: { ...empty, medicines: [medicine] }, segments, patient: { id: "p", name: "", ageYears: 50, sex: null, weightKg: null, vitals: {}, lang: "en" }, previous: null, edits: [], habits: { medicines: [], corrections: {} }, today: "2026-12-25" });
+    expect(p.medicines[0].timing.state).toBe("check");
+  });
+  test("two teaspoons are counted once", () => {
+    const m = spoken("Calpol 250 syrup 2 teaspoons morning and 2 teaspoons night", { name: "Calpol", strength: "250", form: "syrup", amount: "2 teaspoons", timing: "2 teaspoons morning and 2 teaspoons night" });
+    expect([m.timing.text, m.amount.text]).toEqual(["1-0-1", "2 teaspoons (10 ml)"]);
+  });
+});
+
+test("saying no to an allergy today does not wipe the one written last time", () => {
+  const last = pad([{ kind: "add-fact", section: "allergies", id: "a", text: "Penicillin, rash" }]);
+  const now = buildPad({ proposal: empty, segments: [], patient: { id: "p", name: "", ageYears: 40, sex: null, weightKg: null, vitals: {}, lang: "en" }, previous: { date: "2026-11-25", patientId: "p", pad: last }, edits: [add("Augmentin 625 BD 5 days"), { kind: "add-fact", section: "allergies", id: "b", text: "No penicillin allergy" }], habits: { medicines: [], corrections: {} }, today: "2026-12-25" });
+  expect(now.allergies.map((a) => a.text)).toContain("Penicillin, rash");
+  expect(stops(now)).toHaveLength(1);
+});
+
+test("dust leaves an unlisted medicine in no doubt", () => {
+  const p = pad([add("Zyxoral 5 mg OD"), { kind: "add-fact", section: "allergies", id: "a", text: "Dust" }]);
+  expect(p.medicines[0].marks.filter((m) => m.level === "amber")).toEqual([]);
+});
+
+describe("part of a tablet", () => {
+  test.each([
+    ["quarter tablet", "0-0-¼"],
+    ["three fourth tablet", "0-0-¾"],
+    ["paun goli", "0-0-¾"],
+    ["half tablet", "0-0-½"],
+  ])("%s at night is %s", (amount, timing) => {
+    const m = spoken(`Clonazepam 0.5 mg, ${amount} at night for 2 weeks`, { name: "Clonazepam", strength: "0.5 mg", amount, timing: "at night", duration: "2 weeks" });
+    expect(m.timing.text).toBe(timing);
+    expect(typed(`Clonazepam 0.5 ${amount} at night`).timing.text).toBe(timing);
+  });
+  test("an amount nobody can count is asked about, and never one tablet", () => {
+    const m = spoken("Telma 40 a couple of tablets in the morning", { name: "Telma", strength: "40", amount: "a couple of tablets", timing: "in the morning" });
+    expect(m.amount.question).toBe('Heard "a couple of tablets". How much each time?');
+    expect(patientText(m, "en")).not.toMatch(/1 tablet/);
+  });
+});
+
+test("a gargle is spat out, whichever way it was said", () => {
+  const m = spoken("Betadine se garare kijiye din mein teen baar", { name: "Betadine", timing: "din mein teen baar" });
+  expect(m.route.text).toBe("Gargle");
+  expect(patientText(m, "hi")).toContain("निगलें नहीं");
+});
+
+test("a second step filed inside the time is not lost", () => {
+  const m = spoken("Wysolone 10 twice daily for 5 days then once daily", { name: "Wysolone", strength: "10", timing: "twice daily for 5 days then once daily" });
+  expect(`${m.asSaid?.text ?? ""} ${(m.steps ?? []).map((s) => s.text).join()}`).toMatch(/once daily|Once a day/);
+});

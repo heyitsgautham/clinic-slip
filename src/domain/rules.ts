@@ -131,6 +131,8 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
   for (const a of known)
     if (orders.length && !a.ingredients.size && !a.classes.length && tokens(a.fact.text).some((t) => /[\p{L}]/u.test(t.c) && !find(` ${t.c} `, NOT_A_MEDICINE)))
       visit.push({ code: "not-checked", level: "amber", message: `Allergy "${a.fact.text}" fits no medicine we know, so nothing was checked against it.`, lineIds: [], evidence: a.fact.evidence });
+  // Dust and peanuts are never on a prescription, so they leave no medicine in doubt.
+  const against = known.filter((a) => a.ingredients.size || a.classes.length || tokens(a.fact.text).some((t) => /[\p{L}]/u.test(t.c) && !find(` ${t.c} `, NOT_A_MEDICINE)));
   const put = (w: Working, m: Omit<Mark, "lineIds" | "evidence"> & { evidence?: Evidence[] }) => w.line.marks.push({ ...m, lineIds: [w.line.id], evidence: m.evidence ?? w.line.evidence });
   const child = isChild(person);
   const generic = (w: Working) => (w.line.generic ? w.line.generic.split(" + ") : []);
@@ -150,7 +152,7 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     else if (match.why === "unconfirmed" && line.name.state !== "doctor") put(w, { code: "not-checked", level: "note", message: "We could not confirm what is in this.", source: LIST_SOURCE, evidence: line.name.evidence });
 
     // Stop 1: allergy.
-    for (const a of known) {
+    for (const a of against) {
       const hit = a;
       const evidence = [...a.fact.evidence, ...line.name.evidence];
       const same = generic(w).find((i) => hit.ingredients.has(i));
@@ -159,7 +161,7 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
       if (same) put(w, { code: "allergy", level: "stop", message: `Allergy recorded. ${label(w)} contains ${same.toLowerCase()}.`, source: "Same ingredient, by the medicine list", evidence });
       else if (related) put(w, { code: "allergy", level: "stop", message: `Allergy recorded. ${label(w)} contains ${related.i.toLowerCase()}, a close relative.`, source: related.c.source, evidence });
       else if (cousin && generic(w).some((i) => ALLERGY_CLASSES[1].members.includes(i))) put(w, { code: "allergy", level: "amber", message: "Penicillin allergy recorded. This is a cephalosporin.", source: PENICILLIN_CEPHALOSPORIN, evidence });
-      else if (uncertain || !first || match.why === "unconfirmed") put(w, { code: "not-checked", level: "amber", message: "Allergy recorded, but this medicine could not be checked.", source: LIST_SOURCE, evidence });
+      else if (uncertain || !first || match.why === "unconfirmed") { if (!line.marks.some((m) => m.level === "amber" && m.code === "not-checked")) put(w, { code: "not-checked", level: "amber", message: "Allergy recorded, but this medicine could not be checked.", source: LIST_SOURCE, evidence }); }
       if (same || related) break;
     }
 
@@ -224,10 +226,10 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     visit.push({ code: "not-checked", level: "note", message: "Under 18. Checked against adult limits only.", lineIds: orders.map((w) => w.line.id), evidence: [] });
 
   // Stop 3: the same ingredient summed across lines and combinations.
-  const sums = new Map<string, { total: number; lines: Working[]; complete: boolean }>();
+  const sums = new Map<string, { total: number; lines: Working[] }>();
   for (const w of orders.filter((w) => systemic(w) && !w.elsewhere))
     for (const x of taken(w) ?? []) {
-      const s = sums.get(x.ingredient) ?? { total: 0, lines: [], complete: true };
+      const s = sums.get(x.ingredient) ?? { total: 0, lines: [] };
       s.total += x.day;
       s.lines.push(w);
       sums.set(x.ingredient, s);
@@ -284,7 +286,7 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     const id = lines.map((w) => w.line.id).join("|");
     if (said.has(id)) continue;
     said.add(id);
-    visit.push({ code: "same-ingredient", level: "amber", message: `${lines.slice(0, 3).map(label).join(" and ")} both contain ${ingredient.toLowerCase()}.`.replace("both contain", lines.length > 2 ? "all contain" : "both contain"), lineIds: lines.map((w) => w.line.id), evidence: lines.flatMap((w) => w.line.name.evidence), source: LIST_SOURCE });
+    visit.push({ code: "same-ingredient", level: "amber", message: `${lines.map(label).join(" and ")} ${lines.length > 2 ? "all" : "both"} contain ${ingredient.toLowerCase()}.`, lineIds: lines.map((w) => w.line.id), evidence: lines.flatMap((w) => w.line.name.evidence), source: LIST_SOURCE });
   }
 
   // Amber: a well-known dangerous pair, counting what the patient already takes.
@@ -302,8 +304,16 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
   return visit;
 }
 
+/** One dose, when nobody said how many a day: "10 ml only if fever" is still 500 mg at a time. */
+function oneDose(w: Working): Taken[] {
+  const amount = w.line.amount.value;
+  const liquid = w.strength?.per !== null && w.strength?.per !== undefined;
+  if (!amount || (liquid ? amount.unit !== "ml" : !COUNTED.has(amount.unit))) return [];
+  return perUnit(w).map((p) => ({ ingredient: p.ingredient, day: p.mg * amount.value, dose: p.mg * amount.value }));
+}
+
 function childDose(w: Working, kg: number, put: (w: Working, m: Omit<Mark, "lineIds" | "evidence">) => void) {
-  for (const x of taken(w) ?? []) {
+  for (const x of taken(w) ?? oneDose(w)) {
     const c = CHILD.find((r) => r.ingredient === x.ingredient);
     if (!c) continue;
     const dose = c.dose ? x.dose / kg / c.dose : 0;

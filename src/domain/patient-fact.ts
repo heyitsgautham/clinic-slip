@@ -267,7 +267,8 @@ function leftInEnglish(text: string): boolean {
  */
 export function readToYou(pad: Pick<Pad, "medicines" | "advice">, lang: PatientLang, segments: Segment[]): string | null {
   if (lang === "en") return null;
-  const own = (l: MedicineLine) => [l.asSaid?.text, l.condition.text && !conditionPhrase(l.condition.text) ? l.condition.text : "", ...(l.steps ?? []).map((s) => s.said ?? "")];
+  const typed = (l: MedicineLine) => [l.amount, l.timing, l.food, l.duration].filter((f) => !f.value && f.text !== "units").map((f) => f.text);
+  const own = (l: MedicineLine) => [l.asSaid?.text, ...typed(l), l.condition.text && !conditionPhrase(l.condition.text) ? l.condition.text : "", ...(l.steps ?? []).map((s) => s.said ?? "")];
   const words = [...pad.medicines.filter((l) => l.status !== "cancelled" && l.status !== "taking").flatMap(own), ...pad.advice.map((f) => namedPhrase(f.text, lang) ? "" : patientFact(f, lang, segments))];
   return words.some((w) => !!w && leftInEnglish(w)) ? PHRASES[lang].readToYou : null;
 }
