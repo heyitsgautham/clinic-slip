@@ -5,6 +5,5 @@ node_modules
 bench/speech/.cache
 docs
 SPEC.md
-evals/*
-!evals/results.json
-!evals/losses.json
+evals/runs
+evals/photos
