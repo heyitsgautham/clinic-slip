@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { GET, mayShare } from "./route";
 
 const ask = (headers: Record<string, string> = {}) => GET(new Request("http://localhost/api/medicines?v=1", { headers }));
+
+/** The full list stays out of the public repo, so a clone skips what needs it. */
+const haveList = existsSync("data/medicines/national.json");
 
 describe("the national list goes to India only", () => {
   test("who may have it", () => {
@@ -13,7 +17,7 @@ describe("the national list goes to India only", () => {
     expect(mayShare(null, false), "a developer's machine").toBe(true);
     expect(mayShare("SG", false)).toBe(false);
   });
-  test("India gets the list, kept privately for a year", async () => {
+  test.runIf(haveList)("India gets the list, kept privately for a year", async () => {
     const r = await ask({ "x-vercel-ip-country": "IN" });
     expect(r.status).toBe(200);
     expect(r.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
@@ -41,7 +45,7 @@ describe("loadFullList", () => {
     const { commonList } = await import("@/domain/medicines");
     return { fetched, loadFullList, commonList };
   };
-  test("reads the route once and gives the long list", async () => {
+  test.runIf(haveList)("reads the route once and gives the long list", async () => {
     const { fetched, loadFullList, commonList } = await load(() => ask({ "x-vercel-ip-country": "IN" }));
     const list = await loadFullList();
     expect(list.size).toBeGreaterThan(commonList.size * 10);

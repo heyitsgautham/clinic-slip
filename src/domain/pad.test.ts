@@ -2,7 +2,7 @@
 // E = Eka clips and Opus's list, F = Fable, A = Astra, N = Neon. Numbers are rows in those reports.
 
 import { beforeAll, describe, expect, test } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { buildPad } from "./pad";
 import { mentionsIn } from "./orphans";
 import { canHurt, judge, losses } from "../../evals/losses";
@@ -69,9 +69,10 @@ function sound(pad: Pad, segments: Segment[]) {
   }
 }
 
-const fullList = withNational(JSON.parse(readFileSync("data/medicines/national.json", "utf8")) as NationalFile);
+// The full list may be shared only within India, so it is not in the public repo and a clone tests the common set alone.
+const fullList = existsSync("data/medicines/national.json") ? withNational(JSON.parse(readFileSync("data/medicines/national.json", "utf8")) as NationalFile) : null;
 // Everything runs twice: with the set that ships in the page, and with the full national list.
-describe.each([["common set", commonList], ["full list", fullList]] as const)("%s", (_name, which) => {
+describe.each([["common set", commonList] as const, ...(fullList ? [["full list", fullList] as const] : [])])("%s", (_name, which) => {
 beforeAll(() => void (list = which));
 
 describe("a clean order", () => {

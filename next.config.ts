@@ -10,6 +10,8 @@ const HEADERS = [
 
 const nextConfig: NextConfig = {
   headers: async () => [{ source: "/(.*)", headers: HEADERS }],
+  // Read from disk by the route, so a clone without the file still builds.
+  outputFileTracingIncludes: { "/api/medicines": ["./data/medicines/national.json"] },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

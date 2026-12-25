@@ -1,13 +1,8 @@
 # Clinic Slip, a prescription that writes itself
 
-A take-home for a Forward Deployed Engineer role.
-The approved product scope is a separate document.
-Read it in full before writing code.
-The four research reports in that folder hold the evidence and about 100 nasty examples.
-
-Build time and effort are never a reason to cut anything in scope.
-More features than the scope lists is also a failure.
+This is the contract the app was built to.
 Reviewers are not doctors, will open the link on a laptop or phone, and will try their own spoken, uploaded and typed examples.
+More features than the scope lists is a failure.
 
 ## The rules that beat everything else
 
