@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Parcha",
-    short_name: "Parcha",
+    name: "Clinic Slip",
+    short_name: "Clinic Slip",
     description: "A prescription that writes itself. Demo, invented patients only.",
     start_url: "/",
     display: "standalone",

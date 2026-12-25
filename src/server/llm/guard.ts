@@ -16,7 +16,7 @@ export const fail = (status: number, code: string, message: string) => Response.
 /** Says no to other sites and to anyone past today's share. Null means go ahead. */
 export function refuse(request: Request, now = Date.now()): Response | null {
   const site = request.headers.get("sec-fetch-site");
-  if (site && site !== "same-origin" && site !== "none") return fail(403, "other-site", "This only works from the Parcha page.");
+  if (site && site !== "same-origin" && site !== "none") return fail(403, "other-site", "This only works from the Clinic Slip page.");
   const day = Math.floor(now / DAY);
   if (day !== today) {
     today = day;

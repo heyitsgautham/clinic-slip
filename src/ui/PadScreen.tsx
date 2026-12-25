@@ -458,7 +458,7 @@ export function PadScreen() {
     <>
       <div className="screen on-desk">
         <header className="top">
-          <h1>Parcha</h1>
+          <h1>Clinic Slip</h1>
           <p className="top-note">
             <b>Demo. Invented patients only. It can be wrong without warning, so never use a slip from it.</b> Sound, words and photos go to
             outside services to be read.<span className="wide-only"> The sound here is deleted at sign-off.</span>

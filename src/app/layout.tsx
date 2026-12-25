@@ -10,7 +10,7 @@ const devanagari = Anek_Devanagari({ subsets: ["devanagari"], axes: ["wdth"], va
 const tamil = Anek_Tamil({ subsets: ["tamil"], axes: ["wdth"], variable: "--face-tamil" });
 
 export const metadata: Metadata = {
-  title: { default: "Parcha, a prescription that writes itself", template: "%s, Parcha" },
+  title: { default: "Clinic Slip, a prescription that writes itself", template: "%s, Clinic Slip" },
   description: "Talk to the patient. The prescription fills in while you speak, and every line shows the words behind it.",
 };
 

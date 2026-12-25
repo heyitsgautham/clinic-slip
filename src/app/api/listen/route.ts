@@ -33,7 +33,7 @@ const fail = (status: number, code: string, message: string) => Response.json({ 
 
 export async function POST(request: Request) {
   const site = request.headers.get("sec-fetch-site");
-  if (site && site !== "same-origin" && site !== "none") return fail(403, "other-site", "This only works from the Parcha page.");
+  if (site && site !== "same-origin" && site !== "none") return fail(403, "other-site", "This only works from the Clinic Slip page.");
 
   const body = await readUpTo(request, MAX_BYTES);
   if (!body) return fail(413, "too-long", "That stretch of sound is too long to send in one go.");
