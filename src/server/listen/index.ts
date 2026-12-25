@@ -62,8 +62,9 @@ export async function listen(wav: Wav, hints: string[], options: Options = {}): 
     if (runaway(said.text, wav.seconds)) throw new ListenError("It repeated itself.", true);
     return said;
   };
-  const one = async (ear: Ear): Promise<Heard[]> => {
-    const { tamil: isTamil, ...heard } = await twice(ear, (signal) => once(ear, signal), enough.signal, hedgeMs);
+  // The Tamil model starts late, so the clock that began with the others would cut it off. Its own time limit still holds.
+  const one = async (ear: Ear, stop = enough.signal): Promise<Heard[]> => {
+    const { tamil: isTamil, ...heard } = await twice(ear, (signal) => once(ear, signal), stop, hedgeMs);
     if (!heard.error) {
       if (isTamil && knowsTamil(ear)) tamil.resolve();
       timer ??= setTimeout(() => enough.abort(), Math.max(300, enoughMs - (Date.now() - started)));
@@ -76,7 +77,7 @@ export async function listen(wav: Wav, hints: string[], options: Options = {}): 
   const knowing = answers.filter((a) => knowsTamil(a.ear)).map((a) => a.heard);
   // The Tamil model is sent in as soon as someone hears Tamil, without waiting for the medical one's nonsense.
   const isTamil = Promise.race([tamil.promise.then(() => true), Promise.all(knowing).then(() => false)]);
-  const settled = await Promise.all(answers.map(async (a) => (knowsTamil(a.ear) || !(await isTamil) ? a.heard : one(FOR_TAMIL))));
+  const settled = await Promise.all(answers.map(async (a) => (knowsTamil(a.ear) || !(await isTamil) ? a.heard : one(FOR_TAMIL, new AbortController().signal))));
   const heard: Heard[] = [...asleep.map((ear) => ({ listener: ear.listener, text: "", error: resting(ear) ?? undefined })), ...settled.flat()];
   clearTimeout(timer);
   const timed = heard.find((h) => h.words?.length)?.words;

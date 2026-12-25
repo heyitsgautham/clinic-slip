@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { listen } from "@/server/listen";
+import { isOtherSite } from "@/server/llm/guard";
 import { spend } from "@/server/listen/limits";
 import { readWav } from "@/server/listen/wav";
 
@@ -32,8 +33,7 @@ const Fields = z.object({
 const fail = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status });
 
 export async function POST(request: Request) {
-  const site = request.headers.get("sec-fetch-site");
-  if (site && site !== "same-origin" && site !== "none") return fail(403, "other-site", "This only works from the Clinic Slip page.");
+  if (isOtherSite(request)) return fail(403, "other-site", "This only works from the Clinic Slip page.");
 
   const body = await readUpTo(request, MAX_BYTES);
   if (!body) return fail(413, "too-long", "That stretch of sound is too long to send in one go.");

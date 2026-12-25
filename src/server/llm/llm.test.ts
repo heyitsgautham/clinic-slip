@@ -125,7 +125,14 @@ test("two companies stand behind each other, with three models that are counted 
 test("other sites and endless callers are turned away", async () => {
   const from = (site: string, ip: string) => new Request("http://x/", { headers: { "sec-fetch-site": site, "x-forwarded-for": ip } });
   expect(refuse(from("cross-site", "1"))?.status).toBe(403);
-  for (let i = 0; i < 800; i++) expect(refuse(from("same-origin", "2"))).toBeNull();
+  expect(refuse(from("none", "1"))?.status).toBe(403);
+  // An older browser says only where it comes from, and a script says nothing.
+  const old = (origin?: string) => refuse(new Request("http://x/", { headers: { host: "x", "x-forwarded-for": "4", ...(origin ? { origin } : {}) } }));
+  vi.stubEnv("VERCEL", "1");
+  expect(old("https://x")).toBeNull();
+  expect(old("https://y")?.status).toBe(403);
+  expect(old()?.status).toBe(403);
+  for (let i = 0; i < 300; i++) expect(refuse(from("same-origin", "2"))).toBeNull();
   expect(refuse(from("same-origin", "2"))?.status).toBe(429);
   expect(refuse(from("same-origin", "3"))).toBeNull();
 });

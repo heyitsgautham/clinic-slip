@@ -1,6 +1,6 @@
 // The worker that lets the pad open and work with no connection, after the first load.
 // It is served from here, not from public/, so it stays beside the pages it keeps.
-// ponytail: files from an older release stay in the cache. Put a build id in KEEP if the site is released often.
+// Files from an older release stay in the cache. Put a build id in KEEP if the site is released often.
 
 import { SAMPLE_SOUNDS } from "@/samples/sounds";
 

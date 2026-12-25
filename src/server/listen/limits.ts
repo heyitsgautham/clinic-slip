@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 // Stops strangers from using up the speech credit while the link is public.
-// ponytail: counts live in this server's memory, so each running copy has its own and a restart clears them.
+// The counts live in this server's memory, so each running copy has its own and a restart clears them.
 // That is enough for one small demo. A strict limit needs a shared store or a rate rule at the host.
 
 const DAY = 86_400_000;

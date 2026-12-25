@@ -301,7 +301,7 @@ export class Recorder {
     this.words = 0;
     try {
       const sound = await this.parts.readSound(file);
-      const cutter = new Cutter({ minPauseMs: 500 });
+      const cutter = new Cutter({ minPauseMs: 500, live: false });
       const zero = this.freeFrom(visitId);
       this.nextMs.set(visitId, zero + sound.length / 16);
       const saved: Promise<void>[] = [];
