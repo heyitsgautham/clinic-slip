@@ -1,7 +1,7 @@
 """Find the label sentence behind each non-dose rule. Usage: python -I facts.py facts.txt facts.json"""
 import json, re, sys, time, urllib.parse, urllib.request
 done, bad = [], []
-KEEP = ("boxed_warning", "contraindications", "warnings", "warnings_and_cautions", "use_in_specific_populations", "pregnancy", "dosage_and_administration", "indications_and_usage", "precautions")
+KEEP = ("boxed_warning", "contraindications", "warnings", "warnings_and_cautions", "use_in_specific_populations", "pregnancy", "dosage_and_administration", "indications_and_usage", "precautions", "drug_interactions")
 for line in open(sys.argv[1]):
     if line.startswith("#") or not line.strip(): continue
     kind, name, label, words = [x.strip() for x in line.split("|", 3)]

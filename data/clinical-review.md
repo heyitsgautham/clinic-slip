@@ -219,6 +219,32 @@ A stop fires for the same ingredient or the same group below.
 Doxycycline and other tetracyclines, the "sartan" and "pril" blood pressure medicines, isotretinoin, methotrexate, valproate, warfarin, and statins.
 The page says the label warns about it and stops there.
 
+## Dangerous pairs, amber only
+
+The page names both medicines and says what the label warns of. It never stops a print and never says what to give instead.
+It counts what the patient already takes, and leaves out a stopped medicine and one said for somebody else.
+Each pair has a sentence from an official US label in `data/rules/facts.json`.
+
+| One | With | The label warns of |
+|---|---|---|
+| Nitrates and nicorandil, in any form | Sildenafil, tadalafil, vardenafil | Dangerously low blood pressure |
+| Warfarin, acenocoumarol, rivaroxaban, apixaban, dabigatran | Painkillers and aspirin | Bleeding |
+| Warfarin, acenocoumarol | Metronidazole, fluconazole, cotrimoxazole | Bleeding |
+| Methotrexate | Trimethoprim | Bone marrow damage |
+| Simvastatin, lovastatin | Clarithromycin, erythromycin, itraconazole, ketoconazole | Muscle breakdown |
+| Linezolid | Common antidepressants | Serotonin syndrome |
+| Tramadol, codeine, tapentadol, morphine | Alprazolam, clonazepam and others like them | Slowed breathing |
+| Tizanidine | Ciprofloxacin, fluvoxamine | Very low blood pressure |
+| Theophylline, aminophylline | Ciprofloxacin | Theophylline poisoning |
+| Clopidogrel | Omeprazole, esomeprazole | A weaker clopidogrel effect |
+| Azathioprine, mercaptopurine | Febuxostat, allopurinol | Bone marrow damage |
+| Lithium | Painkillers | Too much lithium |
+| Spironolactone, eplerenone | Potassium chloride | Dangerously high potassium |
+| A painkiller | A different painkiller | Stomach bleeding |
+
+Low-dose aspirin beside a painkiller is not asked about, because it is often meant. Is that right?
+Is any famous pair missing, and would any of these come up so often that a doctor stops reading them?
+
 ## Expected answers in the tests
 
 These come from the four council reports, and nobody medical has confirmed them.
@@ -244,13 +270,12 @@ The handout itself says "15 to 20 mg/kg per dose and not exceeding 60 mg/kg/day"
 ## Known limits
 
 The app does not look for these.
-Two blind tests on 25 December 2026 found each of them.
+Two blind tests on 25 December 2026 found most of them.
 
 | Not checked | Example from the tests |
 |---|---|
-| One medicine against another | Warfarin with Voveran and Ecosprin, or Sorbitrate with Manforce |
+| Any other pair of medicines, outside the short list above | Digoxin with verapamil |
 | A medicine against an illness | Ciplar 40 with asthma, or metformin with creatinine 3.2 |
-| Two related painkillers that share no ingredient | Zerodol P with Voveran |
 | Two forms of one antihistamine | Montair LC with Cetzine |
 | Ages at which a medicine is not allowed | Sumo (nimesulide) for a child of 6, or Disprin for a child with a viral fever |
 | Pregnancy, beyond the label warnings we list | Norflox 400 at 10 weeks |

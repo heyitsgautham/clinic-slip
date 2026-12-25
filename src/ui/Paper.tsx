@@ -146,7 +146,7 @@ export function Paper(props: Props) {
       </div>
       <Foot pad={pad}>{props.tray && <TrayButton pad={pad} onOpen={() => open({ kind: "tray" })} />}</Foot>
       <div className="foot-rest">
-        {pad.medicines.length > 1 && <p>Checked for the same ingredient twice. Not checked for interactions between medicines.</p>}
+        {pad.medicines.length > 1 && <p>Checked for the same ingredient twice and for a short list of dangerous pairs. Other interactions are not checked.</p>}
         <p className="hours">{settings.letterhead.hours}</p>
       </div>
     </article>

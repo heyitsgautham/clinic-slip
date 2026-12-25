@@ -39,3 +39,21 @@ child | METRONIDAZOLE | metronidazole tablets | 35 to 50 mg/kg|50 mg/kg
 child | ONDANSETRON | ondansetron | 4 (years|to 11)[^.]{0,120}4 mg
 child | PARACETAMOL | acetaminophen injection | 15 mg/kg every 6 hours
 child | COTRIMOXAZOLE | sulfamethoxazole trimethoprim | 8 mg/kg trimethoprim
+# Two medicines the page warns about together. Amber only. The label is the medicine whose own label says it.
+pair | NITRATE WITH PDE5 | sildenafil citrate | nitrates in any form, either regularly[^.]{0,100}hypotension
+pair | ANTICOAGULANT WITH NSAID | diclofenac sodium | anticoagulants such as warfarin have a synergistic effect on bleeding
+pair | WARFARIN WITH METRONIDAZOLE | metronidazole | potentiate the anticoagulant effect of warfarin
+pair | WARFARIN WITH FLUCONAZOLE | fluconazole | prothrombin time[^.]{0,120}(fluconazole|coumarin|warfarin)
+pair | WARFARIN WITH COTRIMOXAZOLE | sulfamethoxazole trimethoprim | prolong the prothrombin time[^.]{0,120}warfarin
+pair | LINEZOLID WITH ANTIDEPRESSANT | linezolid | serotonergic antidepressants should receive linezolid only if
+pair | OPIOID WITH BENZODIAZEPINE | tramadol hydrochloride | opioids with benzodiazepines[^.]{0,200}respiratory depression
+pair | TIZANIDINE WITH CIPROFLOXACIN | tizanidine | contraindicated[^.]{0,100}fluvoxamine or ciprofloxacin
+pair | THEOPHYLLINE WITH CIPROFLOXACIN | ciprofloxacin | fatal reactions[^.]{0,120}theophylline
+pair | CLOPIDOGREL WITH OMEPRAZOLE | clopidogrel | avoid concomitant use of clopidogrel with omeprazole
+pair | AZATHIOPRINE WITH FEBUXOSTAT | febuxostat | contraindicated[^.]{0,80}azathioprine
+pair | AZATHIOPRINE WITH ALLOPURINOL | azathioprine | allopurinol[^.]{0,200}(leukopenia|toxicity|reduc)
+pair | LITHIUM WITH NSAID | lithium carbonate | NSAID[^.]{0,120}increase[^.]{0,40}lithium
+pair | SPIRONOLACTONE WITH POTASSIUM | spironolactone | potassium supplementation[^.]{0,120}hyperkalemia
+pair | TWO NSAIDS | diclofenac sodium | with other NSAIDs[^.]{0,160}(risk|toxicity|recommended|avoid)
+pair | METHOTREXATE WITH TRIMETHOPRIM | methotrexate sodium | trimethoprim[^.]{0,60}sulfamethoxazole[^.]{0,160}(bone marrow|suppression|toxicity|adverse)
+pair | SIMVASTATIN WITH CLARITHROMYCIN | clarithromycin | (lovastatin or simvastatin|simvastatin[^.]{0,40}lovastatin|HMG-CoA)[^.]{0,200}(rhabdomyolysis|myopathy)

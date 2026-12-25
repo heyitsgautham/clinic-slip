@@ -75,6 +75,36 @@ export const PREGNANCY: { members: string[]; source: string }[] = [
   { members: ["ATORVASTATIN", "ROSUVASTATIN", "SIMVASTATIN"], source: preg("ATORVASTATIN") },
 ];
 
+const NSAIDS = ALLERGY_CLASSES.find((c) => c.name === "aspirin or painkiller")!.members;
+/** Low-dose aspirin beside a painkiller is often meant, so it is left out of "two painkillers". */
+const PAINKILLERS = NSAIDS.filter((i) => i !== "ASPIRIN");
+const NITRATES = ["NITROGLYCERIN", "ISOSORBIDE MONONITRATE", "ISOSORBIDE DINITRATE", "NICORANDIL"];
+const VKA = ["WARFARIN", "ACENOCOUMAROL"];
+const both = (name: string) => source("pair", name);
+/**
+ * Well-known pairs that hurt people, and nothing wider: an alert on everything is an alert nobody reads.
+ * Amber only. `risk` finishes "The label warns of". `anyForm` counts sprays and ointments too.
+ */
+export const PAIRS: { a: string[]; b: string[]; risk: string; source: string; anyForm?: true }[] = [
+  { a: NITRATES, b: ["SILDENAFIL", "TADALAFIL", "VARDENAFIL"], risk: "dangerously low blood pressure", source: both("NITRATE WITH PDE5"), anyForm: true },
+  { a: [...VKA, "RIVAROXABAN", "APIXABAN", "DABIGATRAN"], b: NSAIDS, risk: "bleeding", source: both("ANTICOAGULANT WITH NSAID") },
+  { a: VKA, b: ["METRONIDAZOLE"], risk: "bleeding", source: both("WARFARIN WITH METRONIDAZOLE") },
+  { a: VKA, b: ["FLUCONAZOLE"], risk: "bleeding", source: both("WARFARIN WITH FLUCONAZOLE") },
+  { a: VKA, b: ["SULFAMETHOXAZOLE"], risk: "bleeding", source: both("WARFARIN WITH COTRIMOXAZOLE") },
+  { a: ["METHOTREXATE"], b: ["TRIMETHOPRIM"], risk: "bone marrow damage", source: both("METHOTREXATE WITH TRIMETHOPRIM") },
+  { a: ["SIMVASTATIN", "LOVASTATIN"], b: ["CLARITHROMYCIN", "ERYTHROMYCIN", "ITRACONAZOLE", "KETOCONAZOLE"], risk: "muscle breakdown", source: both("SIMVASTATIN WITH CLARITHROMYCIN") },
+  { a: ["LINEZOLID"], b: ["ESCITALOPRAM", "CITALOPRAM", "FLUOXETINE", "SERTRALINE", "PAROXETINE", "FLUVOXAMINE", "VENLAFAXINE", "DESVENLAFAXINE", "DULOXETINE"], risk: "serotonin syndrome", source: both("LINEZOLID WITH ANTIDEPRESSANT") },
+  { a: ["TRAMADOL", "CODEINE", "TAPENTADOL", "MORPHINE"], b: ["ALPRAZOLAM", "CLONAZEPAM", "DIAZEPAM", "LORAZEPAM", "CLOBAZAM", "ETIZOLAM", "CHLORDIAZEPOXIDE", "NITRAZEPAM"], risk: "slowed breathing", source: both("OPIOID WITH BENZODIAZEPINE") },
+  { a: ["TIZANIDINE"], b: ["CIPROFLOXACIN", "FLUVOXAMINE"], risk: "very low blood pressure", source: both("TIZANIDINE WITH CIPROFLOXACIN") },
+  { a: ["THEOPHYLLINE", "AMINOPHYLLINE"], b: ["CIPROFLOXACIN"], risk: "theophylline poisoning", source: both("THEOPHYLLINE WITH CIPROFLOXACIN") },
+  { a: ["CLOPIDOGREL"], b: ["OMEPRAZOLE", "ESOMEPRAZOLE"], risk: "a weaker clopidogrel effect", source: both("CLOPIDOGREL WITH OMEPRAZOLE") },
+  { a: ["AZATHIOPRINE", "MERCAPTOPURINE"], b: ["FEBUXOSTAT"], risk: "bone marrow damage", source: both("AZATHIOPRINE WITH FEBUXOSTAT") },
+  { a: ["AZATHIOPRINE", "MERCAPTOPURINE"], b: ["ALLOPURINOL"], risk: "bone marrow damage", source: both("AZATHIOPRINE WITH ALLOPURINOL") },
+  { a: ["LITHIUM CARBONATE"], b: PAINKILLERS, risk: "too much lithium", source: both("LITHIUM WITH NSAID") },
+  { a: ["SPIRONOLACTONE", "EPLERENONE"], b: ["POTASSIUM CHLORIDE"], risk: "dangerously high potassium", source: both("SPIRONOLACTONE WITH POTASSIUM") },
+  { a: PAINKILLERS, b: PAINKILLERS, risk: "stomach bleeding", source: both("TWO NSAIDS") },
+];
+
 const IAP = "Indian Academy of Pediatrics, Standard Treatment Guidelines 2022";
 const NCDC = "National Centre for Disease Control, National Treatment Guidelines for Antimicrobial Use 2016, paediatric dose table";
 const AOM = "American Academy of Family Physicians, Otitis Media, 2013, giving the American Academy of Pediatrics guideline: amoxicillin 80 to 90 mg/kg a day, https://www.aafp.org/pubs/afp/issues/2013/1001/p435.html";

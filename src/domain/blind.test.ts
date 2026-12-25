@@ -198,7 +198,7 @@ describe("1d. the same thing twice, inside combinations", () => {
   test("paracetamol in three products on one page", () => {
     const words = "Dolo 650 three times a day, Combiflam twice a day, and Zerodol P three times a day";
     const pad = build([words], { medicines: [med("Dolo 650 three times a day", { name: "Dolo", strength: "650", timing: "three times a day" }), med("Combiflam twice a day", { name: "Combiflam", timing: "twice a day" }), med("Zerodol P three times a day", { name: "Zerodol P", timing: "three times a day" })] });
-    expect(messages(pad, "amber")).toEqual(["Dolo and Combiflam and Zerodol P all contain paracetamol."]);
+    expect(messages(pad, "amber")).toEqual(["Dolo and Combiflam and Zerodol P all contain paracetamol.", "Combiflam with Zerodol P. The label warns of stomach bleeding."]);
   });
   test("one medicine on different days is not the same thing twice", () => expect(replay("e01").marks).toEqual([]));
   test("drops for the other ear are asked about", () => {

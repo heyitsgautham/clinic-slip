@@ -7,7 +7,7 @@ import { mentionsIn } from "./orphans";
 import { find, plain } from "./text";
 import { onOtherDays } from "./line";
 import { perDay, timingText, timingWords } from "./parse";
-import { ALLERGY_CLASSES, CHILD, CHILD_AGE, CHILD_WEIGHT, LIMITS, LIST_SOURCE, LOADING, NAME_CLASH_SOURCE, PENICILLIN_CEPHALOSPORIN, PREGNANCY, VITAMIN_D_HIGH_IU, VITAMIN_D_UPPER, WEEKLY } from "./rule-tables";
+import { ALLERGY_CLASSES, CHILD, CHILD_AGE, CHILD_WEIGHT, LIMITS, LIST_SOURCE, LOADING, NAME_CLASH_SOURCE, PAIRS, PENICILLIN_CEPHALOSPORIN, PREGNANCY, VITAMIN_D_HIGH_IU, VITAMIN_D_UPPER, WEEKLY } from "./rule-tables";
 
 export type Working = {
   line: MedicineLine;
@@ -248,6 +248,19 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     if (said.has(id)) continue;
     said.add(id);
     visit.push({ code: "same-ingredient", level: "amber", message: `${lines.slice(0, 3).map(label).join(" and ")} both contain ${ingredient.toLowerCase()}.`.replace("both contain", lines.length > 2 ? "all contain" : "both contain"), lineIds: lines.map((w) => w.line.id), evidence: lines.flatMap((w) => w.line.name.evidence), source: LIST_SOURCE });
+  }
+
+  // Amber: a well-known dangerous pair, counting what the patient already takes.
+  const together = work.filter((w) => (isOrder(w.line) || w.line.status === "taking") && !w.elsewhere);
+  for (const pair of PAIRS) {
+    const having = (members: string[]) => together.filter((w) => (pair.anyForm || systemic(w)) && generic(w).some((i) => members.includes(i)));
+    const of = (w: Working) => generic(w).filter((i) => pair.a.includes(i) || pair.b.includes(i));
+    const [a, b] = [having(pair.a), having(pair.b)];
+    // The same painkiller twice is one medicine said twice, and it is asked about above.
+    const meets = (x: Working, others: Working[]) => others.some((y) => x !== y && !of(x).some((i) => of(y).includes(i)));
+    const lines = together.filter((w) => (a.includes(w) && meets(w, b)) || (b.includes(w) && meets(w, a)));
+    if (!lines.some((w) => isOrder(w.line))) continue;
+    visit.push({ code: "unusual", level: "amber", message: `${lines.slice(0, 3).map(label).join(" with ")}. The label warns of ${pair.risk}.`, lineIds: lines.map((w) => w.line.id), evidence: lines.flatMap((w) => w.line.name.evidence), source: pair.source });
   }
   return visit;
 }
