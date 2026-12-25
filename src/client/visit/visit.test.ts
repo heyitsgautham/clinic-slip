@@ -212,9 +212,11 @@ describe("a medicine said for somebody else", () => {
       "Ecosprin paanch din band rakho",
     ]) {
       expect([isHold(own(words)), saysItAll(own(words))], words).toEqual([true, true]);
+      expect(isHold({ ...own(words), hold: true }), words).toBe(true);
     }
     for (const words of ["If giddy, stop Telma", "agar chakkar aaye to Amlong band kar dena"]) {
       expect([isHold(own(words)), saysItAll(own(words))], words).toEqual([false, true]);
+      expect(isHold({ ...own(words), hold: true }), words).toBe(false);
     }
     expect([isHold(own("in a glass of water")), saysItAll(own("in a glass of water"))]).toEqual([false, false]);
     const dosed = { ...own("stop if giddy"), timing: { value: null, text: "1-0-0", state: "ok" as const, evidence: [] } };
