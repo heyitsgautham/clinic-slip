@@ -26,7 +26,7 @@ describe("the national list goes to India only", () => {
   });
   test("another website can't pull it", async () => expect((await ask({ "x-vercel-ip-country": "IN", "sec-fetch-site": "cross-site" })).status).toBe(403));
   test("only this route and tests touch the file", () => {
-    const users = execFileSync("grep", ["-rl", "medicines/national.json", "src", "evals", "bench", "--include=*.ts", "--include=*.tsx"], { encoding: "utf8" }).trim().split("\n");
+    const users = execFileSync("grep", ["-rl", "medicines/national.json", "src", "evals", "bench", "--include=*.ts", "--include=*.tsx", "--exclude-dir=.runs"], { encoding: "utf8" }).trim().split("\n");
     expect(users.filter((f) => !f.endsWith(".test.ts"))).toEqual(["src/app/api/medicines/route.ts"]);
   });
 });
