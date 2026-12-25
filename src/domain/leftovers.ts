@@ -57,6 +57,14 @@ export const tellsOfTaking = (words: string): boolean =>
 export const saysGoOn = (text: string): boolean => !!find(plain(text), KEEP);
 /** Words of the patient or the family, which leave it open whether a medicine is ordered or taken. */
 export const theirOwnWords = (words: string): boolean => !!find(words, "main|mai|maine|mujhe|mera|meri|mere|humko|hamare|unko|inko|i|i'm|my|मैं|मुझे|मेरी|मेरा|naan|enakku|நான்|எனக்கு");
+/** "Give Dolo", "start Telma", "add Pan": told to somebody, straight before the name. "I give him Dolo" is not one. */
+export const toldToGive = (before: string): boolean => {
+  const last = plain(before).trim().split(" ").slice(-6).join(" ");
+  const hit = find(` ${last} `, "(?:give|start|add|prescribe|begin|giving|starting|adding)(?: (?:him|her|them|the patient|patient|with|on|a|the|tab|tabs|tablet|cap|capsule|syp|syrup|inj|injection|t|c|only|just|also))*(?= $)");
+  if (!hit) return false;
+  const lead = ` ${last} `.slice(0, hit.index).trim().split(" ");
+  return !find(` ${lead.slice(-1)} `, "not|don't|dont|never|didn't|did|to|if|should|can") && !find(` ${lead.slice(-2).join(" ")} `, "i|we|they|she|he|you|main|maine|used|mother|father|who");
+};
 export const asksSomething = (text: string): boolean => { const p = plain(text); return /[?？]\s*$/.test(text) || !!find(p, `(?:${ASKING})(?= $)`) || !!find(p.trim().split(" ").slice(0, 3).join(" ").replace(/^|$/g, " "), ASKING); };
 const ASKING = "kya|kyun|kyon|kitna|kitne|kitni|kab|kaunsi|kaunsa|kaun|which|what|how|why|should i|can i|do i|क्या|क्यों|कितना|कितने|कितनी|कब|कौनसी|कौन|enna|evlo|eppo|எவ்வளவு|என்ன|எப்போ|எப்ப";
 /** "Dolo teen baar, samjhe?" is still an order. */
@@ -83,6 +91,8 @@ const EVERY_DAY = new Set(["roz", "roj", "rozana", "rojana", "daily", "every day
 // ---------- Reading a stretch of words ----------
 
 type Word = Token & { i: number };
+/** The next words may only answer it. A whole visit with no full stop that began with "what is your problem" is no question. */
+const asks = (s: Sentence | null) => !!s?.question && (s.words.length <= 25 || /[?？]\s*$/.test(s.text));
 const isWord = (t: Token) => /[\p{L}\p{N}½¼¾]/u.test(t.c);
 
 const SLOTS = ["morning", "noon", "evening", "night"] as const;
@@ -238,7 +248,7 @@ export function readLeftovers(c: Leftover): void {
       // "Nahi rehne do, Augmentin 625": the "no" is for what was named before.
       const lead = s.words.filter((w) => w.end <= s.mentions[0].start);
       const stop = /^[,;]$/.test(lead.at(-1)?.c ?? "") ? places(lead.filter(isWord), TAKE_BACK)[0] : undefined;
-      if (stop && last && last.ago < 3 && !before?.question && !s.mentions[0].lines.includes(last.lines[0]) && !saysKeepGoing(joined(lead))) takeBack(last.lines[0], s, { start: lead[0].start, end: lead.at(-1)!.start });
+      if (stop && last && last.ago < 3 && !asks(before) && !s.mentions[0].lines.includes(last.lines[0]) && !saysKeepGoing(joined(lead))) takeBack(last.lines[0], s, { start: lead[0].start, end: lead.at(-1)!.start });
       s.mentions.forEach((m, k) => {
         for (const b of m.lines) {
           said.set(b, [...(said.get(b) ?? []), s]);
@@ -292,7 +302,7 @@ export function readLeftovers(c: Leftover): void {
       return addSaid(b, s.text.trim().replace(/[.।]$/, ""), [at]);
     }
     const stop = places(inside, STOP_THAT)[0];
-    if (stop && !saysKeepGoing(joined(inside.slice(stop[0])))) return takeBack(b, s, { start: inside[stop[0]].start, end: inside[stop[1]].end });
+    if (stop && !saysKeepGoing(joined(inside.slice(Math.max(0, stop[0] - 3))))) return takeBack(b, s, { start: inside[stop[0]].start, end: inside[stop[1]].end });
     if (s.past || (s.taking && !cue)) return;
     const hit = compare(b, s, found, cue, start);
     if (!hit && b.from === "previous" && b.line.strength.state === "ok" && !found.some((x) => x.field === "strength")) {
@@ -316,7 +326,7 @@ export function readLeftovers(c: Leftover): void {
     const spoken = s.words.filter(isWord);
     const strong = !!find(joined(spoken), `${NO_AFTER}|${NO_BEFORE}|${CHANGE}|${TAKE_BACK}`);
     if (!strong && !find(joined(spoken), DO_THIS)) return;
-    const answer = !!before?.question && before.seg.source !== "photo";
+    const answer = asks(before) && before!.seg.source !== "photo";
     // "500 nahi, 1000" names the old value, and only one line shows it.
     const showing = orders.filter((b) => readValues(s.seg.text, s.start, s.end, b).some((x) => x.refused && x.same));
     const near = last && last.ago < 3 && !answer ? last.lines.filter((b) => isOrder(b.line)) : [];
@@ -414,6 +424,9 @@ export function readLeftovers(c: Leftover): void {
 
   function takeBack(b: Line, s: Sentence, span: { start: number; end: number }) {
     if (b.line.name.state === "doctor" || b.line.status === "stopped" || b.line.status === "cancelled") return;
+    // "Tonic also not needed. Becosules ok, one daily": what was ordered after the "no" stands.
+    // Values copied from the last slip point at "baaki sab wahi", which orders nothing for this one.
+    if (b.from !== "previous" && (["timing", "amount"] as const).some((f) => !b.carried.has(f) && b.line[f].evidence.some((e) => order(e) + e.start >= s.order + s.end))) return;
     if (isOrder(b.line) && !(b.line.name.question ?? "").includes("Is this an order")) b.line.name = b.line.name.state === "check" && b.line.name.choices?.length ? { ...b.line.name, question: `${b.line.name.question} Heard "no" after it too.` } : yesNo(b.line, `Heard "no" or "stop" for ${b.line.name.text}. Still order it?`, DROP);
     say(b, s, [{ segmentId: s.seg.id, ...span }]);
   }
@@ -465,7 +478,12 @@ export function readLeftovers(c: Leftover): void {
       if (s.past || s.question || s.seg.source === "photo") continue;
       s.mentions.forEach((m, k) => m.lines.includes(b) && spans.push({ s, ...clause(s, k) }));
       // "Yeh wali khane ke baad, Cefix": nothing else is named before it.
-      if (s.mentions[0]?.lines.includes(b)) spans.push({ s, start: s.start, end: s.mentions[0].start });
+      if (s.mentions[0]?.lines.includes(b)) {
+        // "Temperature one zero two give Dolo": the 2 ends a longer number, and is no count of tablets.
+        const lead = s.words.filter((w) => isWord(w) && w.end <= s.mentions[0].start);
+        const run = lead.findLastIndex((w, i) => w.n !== undefined && lead[i - 1]?.n !== undefined);
+        spans.push({ s, start: run < 0 ? s.start : lead[run].end, end: s.mentions[0].start });
+      }
     }
     // A later quote without the name, up to the next medicine.
     const first = Math.min(...line.name.evidence.map((e) => order(e) + e.start));
@@ -626,6 +644,11 @@ export function readLeftovers(c: Leftover): void {
     // An order somewhere in the same breath says the doctor is speaking.
     const amid = spoken.some((o) => orders.some((x) => x !== b && x.line.name.evidence.some((e) => e.segmentId === o.s.seg.id)));
     const which = `Order ${line.name.text}? It may only be something already taken.`;
+    // "Give Dolo 650": typed with no full stop, "since three days" stands in the same breath and is about the fever.
+    if (spoken.some((o) => !o.s.question && toldToGive(o.s.seg.text.slice(o.s.start, o.s.mentions[o.k].start)))) {
+      if (line.status === "taking") line.status = "new";
+      return;
+    }
     if (line.status === "taking" && (firm || ordered || ((amid || line.duration.text) && spoken.length && !takes)) && !c.known(line.name.text)) {
       // In doubt it stands with the orders, so the paper tells the patient to check. Left with "already taking" it would be missing there.
       if (own.some((o) => o.s.seg.source !== "photo")) line.status = "new";
@@ -634,7 +657,10 @@ export function readLeftovers(c: Leftover): void {
     }
     if (line.name.question) return;
     // The other way round: only the patient's own words, or a photo, and nobody ordering it.
-    const told = own.length > 0 && own.every((o) => o.s.seg.source === "photo" || ((o.s.taking || o.s.past || places(o.s.words.filter(isWord), SINCE).length > 0) && !find(joined(o.words), DOING)));
+    // Typed with no full stop, a whole visit is one sentence, and only the words near the name are about it.
+    const near = (o: (typeof own)[number]) => joined(o.s.words.filter((w) => isWord(w) && w.end <= o.s.mentions[o.k].end).slice(-8).concat(o.words));
+    const long = (o: (typeof own)[number]) => o.s.words.length > 25;
+    const told = own.length > 0 && own.every((o) => o.s.seg.source === "photo" || (long(o) && !tellsOfTaking(near(o)) ? false : (o.s.taking || o.s.past || places(o.s.words.filter(isWord), SINCE).length > 0) && !find(joined(o.words), DOING)));
     const kept = talk.some((s) => find(joined(s.words.filter(isWord)), KEEP));
     if (told && (line.status === "new" || (line.status === "continue" && !kept))) line.name = yesNo(line, which);
   }

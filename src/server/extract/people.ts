@@ -2,7 +2,8 @@
 // person's and nobody else's. Names are found by the words around them, because no list holds every name.
 import { conceptsIn } from "@/domain/concepts";
 import { alike as likeness, find, isIndic, plain, sound } from "@/domain/text";
-import { NOT_NAMES, takesIt, type Sight } from "./sights";
+import { NOT_NAMES } from "@/domain/nobody";
+import { takesIt, type Sight } from "./sights";
 import { GIVE as GIVES, kinWord, KIN_LATIN, KIN_WORDS, type Kin } from "./whose";
 
 type Range = { start: number; end: number };

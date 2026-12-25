@@ -17,7 +17,9 @@ function foldAnew(word: string): string {
     .replace(/[\u093C\u0300-\u036F\u200B-\u200D]/g, "")
     .replace(/\u0901/g, "\u0902")
     .normalize("NFC")
-    .toLowerCase();
+    .toLowerCase()
+    // "சாப்பாட்டுக்குப் பிறகு": Tamil doubles the next word's first sound onto the end of this one.
+    .replace(/(க்கு|ற்கு|ட்டு|ட்ட)(?:க்|ச்|த்|ப்)$/, "$1");
 }
 
 const list = (s: string) => s.trim().split(/\s+/);
@@ -34,98 +36,98 @@ const NUMBER_WORDS: Record<string, string> = {
   "6": "six chhe chhah che chhai chah छह छः छे छै छ aaru ஆறு",
   "7": "seven saat sat सात ezhu yezhu elu ஏழு",
   "8": "eight aath aat ath आठ ettu எட்டு",
-  "9": "nine nau नौ ombadhu onbathu ombathu ஒன்பது",
+  "9": "nine nau नौ ombadhu onbathu ombathu ஒன்பது ஒம்பது",
   "10": "ten das dus दस pathu paththu patthu பத்து",
-  "11": "eleven gyarah gyaarah ग्यारह padhinonnu pathinonnu padhinondru பதினொன்று பதினொண்ணு",
+  "11": "eleven gyarah gyaarah ग्यारह padhinonnu pathinonnu padhinondru padhinoru பதினொன்று பதினொண்ணு பதினோரு",
   "12": "twelve barah baarah बारह pannendu panirendu pannirandu panirandu பன்னிரண்டு பன்னெண்டு",
   "13": "thirteen terah तेरह padhimoonu pathimoonu padhinmoonu padhimoondru பதிமூன்று பதிமூணு",
   "14": "fourteen chaudah चौदह pathinaalu padhinaalu padhinaangu பதினான்கு பதினாலு",
-  "15": "fifteen pandrah pandra पंद्रह पन्द्रह pathinanju padhinanju padhinaindhu pathinaindhu பதினைந்து பதினஞ்சு",
+  "15": "fifteen pandrah pandra पंद्रह पन्द्रह pathinanju padhinanju padhinaindhu pathinaindhu பதினைந்து பதினஞ்சு பதினைஞ்சு",
   "16": "sixteen solah सोलह padhinaaru pathinaaru பதினாறு",
   "17": "seventeen satrah सत्रह padhinezhu pathinezhu பதினேழு",
   "18": "eighteen atharah athaarah अठारह padhinettu pathinettu பதினெட்டு",
   "19": "nineteen unnis उन्नीस pathombodhu pathonbadhu pathombadhu பத்தொன்பது பத்தொம்பது",
-  "20": "twenty bees bis बीस irubadhu irubathu இருபது",
-  "21": "ikkis इक्कीस",
-  "22": "bais बाईस",
-  "23": "teis तेईस",
-  "24": "chaubis चौबीस",
-  "25": "pachees pachchees pacchis pachis पच्चीस irubathanju",
-  "28": "atthais अट्ठाईस",
+  "20": "twenty bees bis बीस irubadhu irubathu இருபது இருவது iruvadhu",
+  "21": "ikkis इक्कीस ikees ikkees",
+  "22": "bais बाईस baees",
+  "23": "teis तेईस teyis taees",
+  "24": "chaubis चौबीस chaubees",
+  "25": "pachees pachchees pacchis pachis पच्चीस irubathanju pachchis",
+  "28": "atthais अट्ठाईस atthaees athais अठ्ठाईस अठाईस",
   "30": "thirty tees तीस muppadhu muppathu முப்பது",
-  "35": "paintees पैंतीस",
-  "40": "forty fourty chalis chaalis चालीस naarpadhu narpathu நாற்பது",
-  "45": "paintalis पैंतालीस",
-  "50": "fifty pachas pachaas पचास ambadhu aimbadhu aimbathu ஐம்பது",
-  "60": "sixty साठ arubadhu அறுபது",
-  "70": "seventy sattar सत्तर",
-  "75": "pachhattar pachattar पचहत्तर",
-  "80": "eighty assi अस्सी enbadhu எண்பது",
-  "90": "ninety nabbe नब्बे",
-  "26": "छब्बीस chhabbis",
-  "27": "सत्ताईस sattais",
-  "29": "उनतीस",
-  "31": "इकतीस",
-  "32": "बत्तीस battis",
-  "33": "तैंतीस",
-  "34": "चौंतीस",
-  "36": "छत्तीस chhattis",
-  "37": "सैंतीस",
-  "38": "अड़तीस",
-  "39": "उनतालीस",
-  "41": "इकतालीस",
-  "42": "बयालीस bayalis",
-  "43": "तैंतालीस",
-  "44": "चौवालीस चवालीस",
-  "46": "छियालीस",
-  "47": "सैंतालीस",
-  "48": "अड़तालीस adtalis",
-  "49": "उनचास",
-  "51": "इक्यावन",
-  "52": "बावन",
-  "53": "तिरपन",
-  "54": "चौवन",
+  "35": "paintees पैंतीस paintis पेंतीस",
+  "40": "forty fourty chalis chaalis चालीस naarpadhu narpathu நாற்பது நாப்பது naappadhu naapadhu",
+  "45": "paintalis पैंतालीस paintaalis पेंतालीस",
+  "50": "fifty pachas pachaas पचास ambadhu aimbadhu aimbathu ஐம்பது அம்பது ambathu",
+  "60": "sixty साठ arubadhu அறுபது அறுவது arubathu aruvadhu",
+  "70": "seventy sattar सत्तर எழுபது எழுவது ezhubadhu ezhubathu ezhuvadhu elubadhu",
+  "75": "pachhattar pachattar पचहत्तर pichattar पिचहत्तर",
+  "80": "eighty assi अस्सी enbadhu எண்பது எம்பது embadhu enbathu",
+  "90": "ninety nabbe नब्बे தொண்ணூறு தொன்னூறு thonnooru thonnuru",
+  "26": "छब्बीस chhabbis chhabbees chabbis",
+  "27": "सत्ताईस sattais sattaees satais",
+  "29": "उनतीस untis untees unatis unnatis उन्तीस उनत्तीस",
+  "31": "इकतीस iktis ikattis iktees इकत्तीस",
+  "32": "बत्तीस battis battees",
+  "33": "तैंतीस taintis taintees tentis तेंतीस",
+  "34": "चौंतीस chauntis chauntees chautis चौतीस",
+  "36": "छत्तीस chhattis chhattees chattis",
+  "37": "सैंतीस saintis saintees सेंतीस",
+  "38": "अड़तीस adtis adtees artis अडतीस",
+  "39": "उनतालीस untalis untaalis unchalis उनचालीस उन्तालीस",
+  "41": "इकतालीस iktalis iktaalis",
+  "42": "बयालीस bayalis bayaalis बियालीस",
+  "43": "तैंतालीस taintalis taintaalis tetalis तेतालीस तैतालीस",
+  "44": "चौवालीस चवालीस chavalis chauvalis chawalis",
+  "46": "छियालीस chhiyalis chiyalis छयालीस",
+  "47": "सैंतालीस saintalis saintaalis",
+  "48": "अड़तालीस adtalis adtaalis artalis",
+  "49": "उनचास unchas unchaas उनंचास",
+  "51": "इक्यावन ikyavan ikkyavan ikyawan इक्कावन",
+  "52": "बावन bavan bawan baavan",
+  "53": "तिरपन tirpan tirepan trepan तिरेपन",
+  "54": "चौवन chauvan chauwan chavvan",
   "55": "पचपन pachpan",
-  "56": "छप्पन chhappan",
-  "57": "सत्तावन",
-  "58": "अट्ठावन अठावन",
-  "59": "उनसठ",
-  "61": "इकसठ",
-  "62": "बासठ",
-  "63": "तिरसठ",
-  "64": "चौंसठ",
+  "56": "छप्पन chhappan chappan",
+  "57": "सत्तावन sattavan sattawan",
+  "58": "अट्ठावन अठावन atthavan athavan atthawan",
+  "59": "उनसठ unsath unsatth",
+  "61": "इकसठ iksath iksatth",
+  "62": "बासठ basath baasath",
+  "63": "तिरसठ tirsath tiresath तिरेसठ",
+  "64": "चौंसठ chausath chaunsath चौसठ",
   "65": "पैंसठ painsath",
-  "66": "छियासठ",
-  "67": "सड़सठ",
-  "68": "अड़सठ adsath",
-  "69": "उनहत्तर",
-  "71": "इकहत्तर",
+  "66": "छियासठ chhiyasath chiyasath छाछठ",
+  "67": "सड़सठ sadsath sarsath",
+  "68": "अड़सठ adsath arsath",
+  "69": "उनहत्तर unhattar unhatar",
+  "71": "इकहत्तर ikhattar ikahattar",
   "72": "बहत्तर bahattar",
-  "73": "तिहत्तर",
-  "74": "चौहत्तर",
-  "76": "छिहत्तर",
-  "77": "सतहत्तर",
-  "78": "अठहत्तर",
-  "79": "उन्यासी",
-  "81": "इक्यासी",
-  "82": "बयासी",
-  "83": "तिरासी",
-  "84": "चौरासी",
-  "85": "पचासी pachasi",
-  "86": "छियासी",
-  "87": "सत्तासी",
-  "88": "अट्ठासी",
-  "89": "नवासी",
-  "91": "इक्यानवे",
-  "92": "बानवे",
-  "93": "तिरानवे",
-  "94": "चौरानवे",
-  "95": "पचानवे",
-  "96": "छियानवे",
-  "97": "सत्तानवे",
-  "98": "अट्ठानवे",
-  "99": "निन्यानवे",
-  "0.5": "half aadha aadhi aadhe adha adhi आधा आधी आधे arai ara அரை",
+  "73": "तिहत्तर tihattar",
+  "74": "चौहत्तर chauhattar",
+  "76": "छिहत्तर chhihattar chihattar छियत्तर",
+  "77": "सतहत्तर satattar sathattar सतत्तर",
+  "78": "अठहत्तर athattar athhattar",
+  "79": "उन्यासी unasi unyasi उनासी",
+  "81": "इक्यासी ikyasi ikyaasi",
+  "82": "बयासी bayasi",
+  "83": "तिरासी tirasi",
+  "84": "चौरासी chaurasi",
+  "85": "पचासी pachasi pachaasi",
+  "86": "छियासी chhiyasi chiyasi",
+  "87": "सत्तासी sattasi satasi सतासी",
+  "88": "अट्ठासी atthasi athasi अठासी",
+  "89": "नवासी navasi नौवासी",
+  "91": "इक्यानवे ikyanve ikyanave इक्यानबे",
+  "92": "बानवे banve banave बानबे",
+  "93": "तिरानवे tiranve tiranave तिरानबे",
+  "94": "चौरानवे chauranve chauranave चौरानबे",
+  "95": "पचानवे pachanve pachanave पंचानवे पचानबे",
+  "96": "छियानवे chhiyanve chiyanve छियानबे",
+  "97": "सत्तानवे sattanve sattanave सत्तानबे",
+  "98": "अट्ठानवे atthanve athanve अट्ठानबे अठानवे",
+  "99": "निन्यानवे ninyanve ninyanave निन्यानबे",
+  "0.5": "half aadha aadhi aadhe adha adhi आधा आधी आधे arai ara அரை paadhi paathi பாதி",
   "1.5": "dedh derh डेढ onnarai ondrarai ஒன்றரை",
   "2.5": "dhai dhaai adhai ढाई अढाई rendarai இரண்டரை",
   "0.75": "pauna पौना mukkaal முக்கால்",
@@ -160,6 +162,18 @@ for (const [value, tamil, roman] of [
   for (const w of list(tamil)) for (const end of w.endsWith("ற்") ? ["றி", "றின்", "று"] : ["தி", "து"]) TAMIL_JOINED.set(fold(w + end), value);
   for (const w of list(roman)) for (const end of ["thi", "ththi", "tthi", "ti", "tti", "thu", "ththu", "tthu", "ttu", "tri"]) if (!(w === "nu" && (end.length < 3 || end === "tri"))) TAMIL_JOINED.set(fold(w + end), value);
 }
+/** "இருபத்தைந்து", "எழுபத்தஞ்சு", "irubathanju": twenty to ninety-nine as one word, the way it is written and the way it is said. */
+const TAMIL_UNITS: [number, string, string][] = [
+  [1, "ொன்று ொண்ணு ோரு", "onnu ondru onru"], [2, "ிரண்டு ிரெண்டு ுரண்டு", "irendu irandu rendu"], [3, "ுமூன்று ிமூன்று ிமூணு ுமூணு", "imoonu umoondru imoondru"], [4, "ுநான்கு ிநான்கு ிநாலு ுநாலு", "inaalu unaangu inaangu inalu"],
+  [5, "ைந்து ஞ்சு ைஞ்சு ியஞ்சு ியைந்து", "anju ainthu aindhu"], [6, "ாறு ியாறு", "aaru"], [7, "ேழு ியேழு", "ezhu"], [8, "ெட்டு ியெட்டு", "ettu"], [9, "ொன்பது ொம்பது ியொன்பது ியொம்பது", "ombadhu onbathu ombathu onbadhu"],
+];
+for (const [value, tamil, roman] of [
+  [20, "இருபத்த இருவத்த", "iruba iruva"], [30, "முப்பத்த", "muppa mupa"], [40, "நாற்பத்த நாப்பத்த", "naarpa naapa naappa narpa"], [50, "ஐம்பத்த அம்பத்த", "aimba amba aimpa ampa"], [60, "அறுபத்த அறுவத்த", "aruba aruva"], [70, "எழுபத்த எழுவத்த", "ezhuba ezhuva eluba"], [80, "எண்பத்த எம்பத்த", "enba emba"], [90, "தொண்ணூற்ற தொண்ணூத்த தொன்னூத்த", "thonnoo thonnu"],
+] as const)
+  for (const [unit, ends, said] of TAMIL_UNITS) {
+    for (const w of list(tamil)) for (const end of list(ends)) WORD_VALUE.set(fold(w + end), value + unit);
+    for (const w of list(roman)) for (const mid of ["th", "tth", "thth", "dh"]) for (const end of list(said)) WORD_VALUE.set(fold(w + mid + end), value + unit);
+  }
 Object.assign(TAMIL_HUNDREDS, Object.fromEntries(([[300, "munnooru முன்னூறு முந்நூறு"], [400, "naanooru நானூறு"], [500, "ஐந்நூறு"], [700, "ezhunooru elunooru எழுநூறு"], [800, "ennooru எண்ணூறு"], [900, "thollaayiram thollayiram தொள்ளாயிரம்"]] as const).flatMap(([n, words]) => list(words).map((w) => [fold(w), n]))));
 
 const PLUS_HALF = new Set(list("saadhe sadhe saade sade साढे").map(fold));
@@ -246,6 +260,7 @@ const isWordNumber = (r: Raw | undefined) => !!r && WORD_VALUE.has(r.f);
 const ONE_OF = new Set(list("day week month year tablet capsule spoon teaspoon puff drop unit sachet time hour").map(fold));
 const startsNext = (t: Raw[], i: number) => t[i]?.f === "one" && !!t[i + 1] && ONE_OF.has(t[i + 1].f);
 
+const SIXTY_WHAT = new Set(list("saal sal baras varsh kilo kg mg mcg unit units").map(fold));
 const AFTER_COUNT = new Set(list("day days din dino दिन दिनों naal naatkal நாள் நாட்கள் week weeks hafte hafta हफ्ते हफ्ता vaaram month months mahine mahina महीने महीना maasam times time baar bar बार velai vela வேளை").map(fold));
 const POINT = new Set(list("point dot dashamlav dasamlav दशमलव pulli புள்ளி").map(fold));
 
@@ -266,7 +281,8 @@ function readWhole(t: Raw[], i: number): { value: number; next: number } | null 
   if (PLUS_HALF.has(r.f) || MINUS_QUARTER.has(r.f) || PLUS_QUARTER.has(r.f)) {
     const base = small(t[i + 1]);
     const add = PLUS_HALF.has(r.f) ? 0.5 : PLUS_QUARTER.has(r.f) ? 0.25 : -0.25;
-    if (base === null) return PLUS_QUARTER.has(r.f) ? { value: 1.25, next: i + 1 } : null;
+    // "Sawa sau" is 125.
+    if (base === null) return PLUS_QUARTER.has(r.f) ? (t[i + 1] && HUNDRED.has(t[i + 1].f) ? { value: 125, next: i + 2 } : { value: 1.25, next: i + 1 }) : null;
     if (t[i + 2] && HUNDRED.has(t[i + 2].f)) return { value: (base + add) * 100, next: i + 3 };
     return { value: base + add, next: i + 2 };
   }
@@ -284,6 +300,8 @@ function readWhole(t: Raw[], i: number): { value: number; next: number } | null 
   if (HUNDRED.has(r.f) && r.f !== fold("noothi")) return { value: 100, next: i + 1 };
   if (THOUSAND.has(r.f) && r.f !== "k") return { value: 1000, next: i + 1 };
   if ((r.f === fold("do") || r.f === fold("दो")) && ((t[i - 1] && GIVE_BEFORE.has(t[i - 1].f)) || (t[i + 1] && DO_AFTER.has(t[i + 1].f)))) return null;
+  // "Saath" is "with", as in "khane ke saath". Before years or a unit it is sixty.
+  if ((r.f === "saath" || r.f === "sath") && t[i + 1] && SIXTY_WHAT.has(t[i + 1].f)) return { value: 60, next: i + 1 };
   const first = small(r);
   if (first === null) return null;
   let value = first;
@@ -520,3 +538,18 @@ export function alike(a: string, b: string): number {
 const ascii = /^[ -~]*$/;
 export const key = (s: string) => (ascii.test(s) ? s.toLowerCase() : roman(s)).replace(/[^a-z0-9]/g, "");
 export const isIndic = (s: string) => /[\u0900-\u097F\u0B80-\u0BFF]/.test(s);
+
+// ---------- Who is speaking ----------
+
+const DOCTOR = /^\s*(?:doctor|dr|doc|physician|डॉक्टर|டாக்டர்)\s*\.?\s*:/i;
+const FAMILY = /^\s*(?:patient|pt|wife|husband|mother|father|son|daughter|brother|sister|relative|attender|caregiver|parent|मरीज़|मरीज|पेशेंट|நோயாளி|பேஷண்ட்)\s*\.?\s*:/iu;
+/** Who said the words at this place, when the lines are labelled. */
+export function speakerAt(text: string, at: number): "doctor" | "family" | null {
+  const lines = text.slice(0, at + 1).split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = i === lines.length - 1 ? text.slice(text.lastIndexOf("\n", at) + 1).split("\n")[0] : lines[i];
+    if (DOCTOR.test(line)) return "doctor";
+    if (FAMILY.test(line)) return "family";
+  }
+  return null;
+}

@@ -6,7 +6,7 @@ import { ALLERGY_WORDS, FORM_WORDS, numbersIn, parseDuration, parseFood, parseSt
 import { commonList, couldBeMedicine, fits, matchMedicine, type MedicineList, type Product } from "./medicines";
 import { pin, places } from "./line";
 import { conceptsIn, saidNo } from "./concepts";
-import { alike, find, isIndic, key, locate, plain, sound, tokens, type Token } from "./text";
+import { alike, find, isIndic, key, locate, plain, sound, tokens, type Token, speakerAt } from "./text";
 import { otherListeners } from "./compare";
 
 export type Mention = { name: string; key: string; ingredients: string[]; start: number; end: number; sure: boolean };
@@ -155,9 +155,16 @@ export function findOrphans(segments: Segment[], done: Accounted, list: Medicine
     };
 
     for (const m of mentionsIn(seg.text, list)) {
+      // "No wait, not Norflox" is about the Norflox TZ that was just taken back.
+      if (shorter(m) && find(` ${plain(seg.text.slice(0, m.start)).trim().split(" ").slice(-1)[0] ?? ""} `, "not|no|nahi|nahin|नहीं")) continue;
       if (known(m) || done.nameSpans.some((e) => e.segmentId === seg.id && overlap(e, m)) || done.told.some((f) => f.at.segmentId === seg.id && overlap(f.at, m) && (f.key === m.key || f.key === m.ingredients.join()))) continue;
       const end = clauseEnd(seg.text, t, m.end);
       const allergy = !!find(` ${tokens(seg.text.slice(m.start, end)).map((x) => x.c).join(" ")} `, ALLERGY_WORDS);
+      // "Vitamin D 9." is a result, and nobody orders nine of it.
+      if (!allergy && find(plain(seg.text.slice(m.start, m.end)), "vitamin d|vitamin d3|vitamin b12|b12|calcium|iron|ferritin|folate|uric acid") && /^\s*(?:level|levels)?\s*(?:is|was|:|=|-)?\s*\d+(?:\.\d+)?\s*(?:ng(?:\/ml)?)?\s*(?:[.,;\n]|$)/i.test(seg.text.slice(m.end))) {
+        add(m.start, end, "Result heard, not on the page", false);
+        continue;
+      }
       add(m.start, end, allergy ? "Allergy or reaction heard, not on the pad" : m.sure ? "Medicine heard, not on the pad" : "May be a medicine, not on the pad");
     }
     const taken = [...done.parts, ...done.read].filter((e) => e.segmentId === seg.id);
@@ -166,7 +173,7 @@ export function findOrphans(segments: Segment[], done: Accounted, list: Medicine
       if ((n.kind === "strength" && n.unit === "%") || (n.kind === "amount" && /(?:\bper|\/|\bby)\s*$/i.test(seg.text.slice(0, n.start)))) continue;
       if (n.kind !== "days") add(n.start, n.end, "Number heard, not used");
       // "Teen din se" is how long it has hurt. "Teen din baad" is a return date, and has its own reason below.
-      else if (seg.source !== "photo" && !find(plain(seg.text.slice(n.end, n.end + 12)), `${AFTERWARDS}|nahi|nahin|no|sorry|नहीं|vendam|illa|வேண்டாம்|இல்ல`) && !find(plain(seg.text.slice(Math.max(0, n.start - 14), n.start)), RETURN_BEFORE)) add(n.start, n.end, "Length of time heard, not used", !find(plain(seg.text.slice(n.end, n.end + 8)).split(" ").slice(0, 2).join(" ") + " ", SINCE) && !find(plain(seg.text.slice(Math.max(0, n.start - 14), n.start)), SINCE_BEFORE));
+      else if (seg.source !== "photo" && !find(plain(seg.text.slice(n.end, n.end + 12)), `${AFTERWARDS}|nahi|nahin|no|sorry|नहीं|vendam|illa|வேண்டாம்|இல்ல`) && !find(plain(seg.text.slice(Math.max(0, n.start - 14), n.start)), RETURN_BEFORE)) add(n.start, n.end, "Length of time heard, not used", speakerAt(seg.text, n.start) !== "family" && !find(plain(seg.text.slice(n.end, n.end + 8)).split(" ").slice(0, 2).join(" ") + " ", SINCE) && !find(plain(seg.text.slice(Math.max(0, n.start - 14), n.start)), SINCE_BEFORE));
     }
     t.forEach((x, i) => {
       const w = ` ${x.c} `;

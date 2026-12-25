@@ -25,6 +25,14 @@ Each row gives the source we read, so a check means opening the source and agree
 | Teaspoon and tablespoon | 5 ml and 15 ml, printed beside the spoon. A plain "spoon" is asked about | None |
 | A weight said with birth, earlier, lost, gained, lift or "more than" | Never today's weight | Our own list of words |
 | A weight that can't fit the age | Not used: under 25 kg from age 16, 12 kg from 8, 7 kg from 3, 3 kg from 6 months, 0.7 kg before that | The lines are ours, set low on purpose. A very thin patient's real weight would have to be typed |
+| "Not more than 4 capsules a day", "max 8 puffs" | A limit in capsules, puffs or ml, never a number of times. It prints with its unit and is the day's total for the sum | "Not more than 4 a day" with two at a time asks which was meant |
+| The patient tells the old dose, and the doctor then sets a new one | The doctor's later sentence is the order. The old dose prints only as "changed from" | "Increase the night dose by 4 units" prints as said, and nothing is worked out |
+| "Once a day before breakfast", "daily after lunch", "after dinner" | Morning, afternoon and night, with the meal's name for the chemist | Breakfast is taken as morning and dinner as night |
+| "Single dose at night" | One dose, on one night. With a length beside it, such as 30 days, it is every night | Some doctors may say "single dose" for one tablet every night, with no length |
+| "Till 36 weeks" to a pregnant woman | A week of the pregnancy. The words print, with no number of days. "Till 2 weeks" when she is past that is a length, and "for 12 weeks" always is | The chemist must work out how many to give |
+| An order said for another name or relation | Asks "Said for Dev. Is this for Tara?", and the patient's half says to check. When a second person's orders come after the first person's, the page asks to split, and they wait in the list to look at | Which words name a person is our own list |
+| "Continue" with no dose or time | The patient reads "Keep taking it as before" | It trusts that the patient knows the dose |
+| "Iron tablet" | Prints as iron, and no salt is named | The daily total is not checked |
 | Infant drops with no strength said | Only drop strengths are offered, and a child's print stops until one is chosen | Our list has few drops, so it may miss a brand's own |
 | "One month" said on its own after a list | For every order before it with no length. Anything shorter than 28 days is settled only for the last order, and asked about for the others | Ours |
 | BP over 300 or under 40, low number not below the high one, pulse outside 20 to 300, SpO2 outside 40 to 100, sugar outside 10 to 1500 | Asked about as misheard | The edges are ours, set wide on purpose |

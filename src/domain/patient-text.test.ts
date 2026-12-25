@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { needsAsking, patientReview, patientText, PATIENT_MONTHS, PHRASES } from "./patient-text";
 import type { Amount, Duration, Field, MedicineLine, Timing } from "./types";
-import { ADVICE, TEST_LATER } from "./patient-fact";
+import { ADVICE, AVOID, AVOID_ALL, DANGER, NAMED, NEXT_TIME, SIGNS, TEST_LATER } from "./patient-fact";
 import { CHILD, LIMITS } from "./rule-tables";
 
 const f = <T>(value: T | null, text = String(value ?? "")): Field<T> => ({ value, text, state: value === null ? "blank" : "ok", evidence: [] });
@@ -86,6 +86,11 @@ describe("review documents match the code", () => {
     const rows = ADVICE.map((a) => `| ${a.id} | ${a.en} | ${a.hi} | ${a.ta} |  |`);
     const later = Object.keys(TEST_LATER.hi).map((k) => `| later, ${k} | {a}, after {n} ${k}s | ${TEST_LATER.hi[k]} | ${TEST_LATER.ta[k]} |  |`);
     check("data/phrases-review.md", "<!-- advice:start -->", "<!-- advice:end -->", ["", "| Key | English | Hindi | Tamil | Checked by |", "|---|---|---|---|---|", ...rows, ...later, ""].join("\n"));
+  });
+  test("danger signs, things to avoid, and lines with a medicine's name", () => {
+    const row = (kind: string) => (a: { id: string; en: string; hi: string; ta: string }) => `| ${kind}, ${a.id} | ${a.en} | ${a.hi} | ${a.ta} |  |`;
+    const next = `| next time | {a} next visit | ${NEXT_TIME.hi} | ${NEXT_TIME.ta} |  |`;
+    check("data/phrases-review.md", "<!-- danger:start -->", "<!-- danger:end -->", ["", "| Key | English | Hindi | Tamil | Checked by |", "|---|---|---|---|---|", ...DANGER.map(row("do")), ...SIGNS.map(row("sign")), row("avoid")({ id: "list", ...AVOID_ALL }), ...AVOID.map(row("avoid")), ...NAMED.map(row("name")), next, ""].join("\n"));
   });
   test("children", () => {
     const rows = CHILD.map((c) => `| ${c.ingredient} | ${c.dose ? `${c.dose} mg/kg a dose, ` : ""}${c.day} mg/kg a day | ${c.stopDose ? `${c.stopDose} mg/kg a dose, ` : ""}${c.stopDay} mg/kg a day | ${c.source.replace(/\|/g, "/").replace(/\s+/g, " ")} |  |`);

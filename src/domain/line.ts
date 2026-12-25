@@ -1,7 +1,7 @@
 // Small helpers for one medicine line, shared by the pad and the look at leftover words.
 
-import type { Choice, Field, MedicineLine, Timing } from "./types";
-import { FORM_WORDS, perDay, strengthUnit, type SaidStrength } from "./parse";
+import type { Choice, Evidence, Field, MedicineLine, Timing } from "./types";
+import { foodText, FORM_WORDS, mealsIn, perDay, strengthUnit, timingText, type SaidStrength } from "./parse";
 import { find, tokens, type Token } from "./text";
 
 export const FIELDS = ["strength", "form", "amount", "timing", "food", "duration", "condition", "route", "side"] as const;
@@ -12,6 +12,8 @@ export const YES = "yes: that is right";
 export const NO = "no: not that";
 /** "No" to "Still order it?" takes the order out, where "no" to "Order it, or already taken?" keeps the medicine in sight. */
 export const DROP = "no: leave it out";
+/** The order was said for somebody else, so it leaves this page. */
+export const NOT_THEIRS = "no: for somebody else";
 export const yesNo = (line: MedicineLine, question: string, no = NO): Field<string> => ask(line.name, question, [{ label: "Yes", value: YES }, { label: "No", value: no }]);
 
 /** The same number of doses, whichever way it was said. `exact` also compares how many at each time. */
@@ -19,11 +21,28 @@ export function sameRate(a: Timing | null, b: Timing | null, exact = false): boo
   if (!a || !b) return false;
   if (exact && a.kind === "daily" && b.kind === "daily" && Math.max(a.morning, a.noon, a.evening, a.night) !== Math.max(b.morning, b.noon, b.evening, b.night)) return false;
   if (exact && a.kind === "weekly" && b.kind === "weekly" && a.day !== b.day) return false;
+  if (exact && a.kind === "once" && b.kind === "once" && a.at !== b.at) return false;
   if (a.kind === "sips" || b.kind === "sips") return a.kind === b.kind;
-  if (a.kind === "asNeeded" && b.kind === "asNeeded") return true;
+  // Two different limits are two orders. A limit on one side only is still the same "if needed".
+  if (a.kind === "asNeeded" && b.kind === "asNeeded") return !exact || !((a.maxPerDay && b.maxPerDay && a.maxPerDay !== b.maxPerDay) || (a.most && b.most && a.most.value !== b.most.value) || (!!a.most && !!b.maxPerDay && !a.maxPerDay && !b.most) || (!!b.most && !!a.maxPerDay && !b.maxPerDay && !a.most));
   if (a.kind === "asNeeded" || b.kind === "asNeeded" || a.kind === "once" || b.kind === "once") return a.kind === b.kind;
   if (a.kind === "daily" && b.kind === "daily") return (["morning", "noon"] as const).every((s) => a[s] > 0 === b[s] > 0) && a.evening + a.night > 0 === b.evening + b.night > 0;
   return perDay(a) === perDay(b);
+}
+
+/**
+ * "Once a day before breakfast": the meal says when. Read as any food, a sugar tablet could be taken at dinner.
+ * `at` is where the food was said. The chemist reads the meal itself, and "daily" becomes that time of day.
+ */
+export function byMeal(line: MedicineLine, words: string, at: Evidence[]) {
+  const meals = mealsIn(words);
+  if (!meals.length || !line.food.value || line.food.value === "empty") return;
+  line.food = { ...line.food, text: `${foodText(line.food.value).split(" ")[0]} ${meals.map((m) => m.name).join(" and ")}` };
+  const now = line.timing.value;
+  if (now?.kind !== "times" || now.perDay !== meals.length || line.timing.state === "doctor" || line.timing.choices?.length) return;
+  const each = line.amount.value && ["tablet", "capsule", "unit"].includes(line.amount.value.unit) ? line.amount.value.value : 1;
+  const time: Timing = { kind: "daily", morning: 0, noon: 0, evening: 0, night: 0, ...Object.fromEntries(meals.map((m) => [m.slot, each])) };
+  line.timing = { ...line.timing, value: time, text: timingText(time), evidence: [...line.timing.evidence, ...at] };
 }
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];

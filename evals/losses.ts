@@ -5,10 +5,11 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { commonList, strengthChoices } from "@/domain/medicines";
 import { mentionsIn } from "@/domain/orphans";
 import { buildPad } from "@/domain/pad";
+import { limitAmount } from "@/domain/parse";
 import { locate, tokens } from "@/domain/text";
 import type { Evidence, FactLine, FactSection, Field, MedicineAction, MedicineLine, Pad, PadInput, Proposal, Segment } from "@/domain/types";
 import { emptyProposal } from "@/server/extract/wire";
-import { cases } from "./cases";
+import { cases, release, release2 } from "./cases";
 import { segmentsOf, type Case } from "./case";
 import { scorePad, TODAY } from "./pad";
 import type { Result } from "./run";
@@ -73,6 +74,29 @@ export function losses(input: PadInput): Loss[] {
       const last = numbersOf(q.quote).at(-1);
       if (last && last[1] > m.name.length) add("medicine: quote cut before its last number", `${who}: ${q.quote}`, (p) => void (p.medicines[i].quotes[j].quote = q.quote.slice(0, last[1]).trim()));
     });
+    // "Max 8 puffs a day" filed as 8 times a day is 16 puffs.
+    const limit = [m.timing, m.condition, ...(m.instructions ?? []), ...m.quotes.map((q) => q.quote)].map((x) => (x ? limitAmount(x) : null)).find(Boolean);
+    if (limit) {
+      const n = limit.spoons ?? limit.value;
+      const file = (p: Proposal, timing: string | null) => {
+        const x = p.medicines[i];
+        if (x.condition && limitAmount(x.condition)) x.condition = null;
+        Object.assign(x, { timing, instructions: x.instructions?.filter((y) => !limitAmount(y)) });
+      };
+      const what = `${who}: ${n} ${limit.unit} a day`;
+      add("medicine: a daily limit filed as a number of times", what, (p) => file(p, `${n} times a day`));
+      add("medicine: a daily limit without its unit", what, (p) => file(p, `not more than ${n} a day`));
+      add("medicine: a daily limit dropped", what, (p) => file(p, null));
+    }
+    // The patient's old dose filed as the order, with the doctor's new words quoted or not.
+    if (m.action === "change" && m.previously) {
+      const old = m.previously;
+      const stale = (p: Proposal) => Object.assign(p.medicines[i], /\d.*\D+\d|unit|morning|night|subah|raat/i.test(old) ? { timing: old, amount: null, strength: null } : { strength: old }, { previously: null });
+      add("medicine: the old dose filed as the order", `${who}: ${old}`, stale);
+      const told = m.quotes.filter((q) => locate(q.quote, old).length);
+      if (told.length && told.length < m.quotes.length) add("medicine: the new dose never quoted", `${who}: ${old}`, (p) => { stale(p); p.medicines[i].quotes = told.map((q) => ({ ...q })); });
+    }
+    if (m.about === "other") add("medicine: somebody else's, and not marked", who, (p) => { Object.assign(p.medicines[i], { about: undefined, action: m.action === "taking" ? "start" : m.action }); p.newPatientAt = null; });
     if (m.steps?.length) add("medicine: later steps dropped", who, (p) => void (p.medicines[i].steps = undefined));
     if (m.cancelledBy) add("medicine: taken back, and that dropped", who, (p) => Object.assign(p.medicines[i], { action: "start", cancelledBy: null }));
     // The values of another medicine in the same visit land on this one.
@@ -97,6 +121,7 @@ export function losses(input: PadInput): Loss[] {
   if (p.patient.ageYears !== null) add("age dropped", String(p.patient.ageYears), (x) => void (x.patient.ageYears = null));
   if (p.patient.pregnant) add("pregnancy dropped", "", (x) => void (x.patient.pregnant = null));
   if (p.newPatientAt) add("new patient dropped", "", (x) => void (x.newPatientAt = null));
+  if (p.newPatientAt) add("new patient dropped, and every name", "", (x) => { x.newPatientAt = null; x.patient = { ageYears: null, weightKg: null, pregnant: null, quotes: [] }; });
   return out;
 }
 
@@ -155,7 +180,8 @@ export function corrections(input: PadInput, before: Pad): Later[] {
   const end = lastAt(input, before.medicines);
   for (const l of orders) {
     const mine = lastAt(input, [l]);
-    if (mine < 0 || input.proposal.newPatientAt) continue;
+    // Said after a second patient began, it is not about this one.
+    if (mine < 0 || before.marks.some((m) => /new patient/i.test(m.message))) continue;
     // Without a name, the words can only mean the medicine spoken of last.
     const tail = input.segments[mine].text.slice(Math.max(0, ...[l.name, ...FIELDS.map((f) => l[f] as Field<unknown>)].flatMap((f) => f.evidence).filter((e) => e.segmentId === input.segments[mine].id).map((e) => e.end)));
     const last = mine - lastAt(input, [{ ...l, ...Object.fromEntries(FIELDS.map((f) => [f, { evidence: [] }])) } as unknown as MedicineLine]) <= 1 && mine === end && (tail.match(/[.?!।\n]/g) ?? []).length <= 1 && !mentionsIn(tail).length && orders.filter((o) => lastAt(input, [o]) === mine).length === 1 && before.medicines.filter((o) => lastAt(input, [o]) === mine).length === 1;
@@ -173,7 +199,7 @@ export function corrections(input: PadInput, before: Pad): Later[] {
         // Copied from the last slip, so today's words for it are only "same medicines".
         if (l.status === "continue" && !input.proposal.medicines.some((m) => m[field])) continue;
         if (input.proposal.repeatPrevious?.quotes.some((q) => q.quote === spoken)) continue;
-        const other = field === "strength" ? strengthChoices(commonList.exact(l.name.text), l.form.value).map((c) => [c.label.replace(/ mg$/, ""), c.label]).find(([, label]) => label !== f.text) : NEW[field][lang].find(([, shown]) => shown !== f.text && !(field === "timing" && /night|0-0-1|1$/.test(f.text) && shown === "0-0-1") && !(field === "food" && f.text === "Empty stomach" && shown === "Before food"));
+        const other = field === "strength" ? strengthChoices(commonList.exact(l.name.text), l.form.value).map((c) => [c.label.replace(/ mg$/, ""), c.label]).find(([, label]) => label !== f.text) : NEW[field][lang].find(([, shown]) => shown !== f.text && !(field === "food" && shown.split(" ")[0] === f.text.split(" ")[0]) && !(field === "timing" && /night|0-0-1|1$/.test(f.text) && shown === "0-0-1") && !(field === "food" && f.text === "Empty stomach" && shown === "Before food"));
         if (!other) continue;
         SAY[lang].forEach((s) => {
           say(field, lang, `${name} ${s(spoken, other[0])}`, f.text);
@@ -288,7 +314,8 @@ export function judge(before: Pad, after: Pad): { verdict: Verdict; why?: string
   }
   for (const l of left) {
     differs = true;
-    if (l.name.state !== "check" && !newMark && !newTray.length) return silent(`${l.status} ${l.name.text} appeared`);
+    if (l.name.state === "check") anyAsked = true;
+    else if (!newMark && !newTray.length) return silent(`${l.status} ${l.name.text} appeared`);
   }
   for (const s of SECTIONS) {
     for (const f of before[s]) {
@@ -317,6 +344,8 @@ export function judge(before: Pad, after: Pad): { verdict: Verdict; why?: string
 export function judgeLater(x: Later, after: Pad): { verdict: Verdict; why?: string } {
   const l = after.medicines.find((m) => m.name.text === x.line && m.status !== "taking");
   const f = l?.[x.field] as Field<unknown> | undefined;
+  // The new words may stand on the line itself, in amber and asked about, in place of the old dose.
+  if (l?.asSaid?.state === "check" && l.asSaid.evidence.some((e) => e.segmentId === "later")) return { verdict: "shown" };
   const asked = !!f && (f.state === "check" || !!f.question);
   const tray = after.tray.some((t) => t.important && t.evidence.some((e) => e.segmentId === "later"));
   if (asked && tray) return { verdict: "shown" };
@@ -343,7 +372,8 @@ export function inputFor(c: Case, proposal: Proposal): PadInput {
 
 /** Saved replies that led to a fully right pad, each different one once. */
 export function rightReplies(dir = "evals/.runs"): { id: string; input: PadInput; before: Pad }[] {
-  const byId = new Map(cases.map((c) => [c.id, c]));
+  // The testers' own sentences too, because the limits and the changed doses are there.
+  const byId = new Map([...cases, ...release, ...release2].map((c) => [c.id, c]));
   const out = new Map<string, { id: string; input: PadInput; before: Pad }>();
   // The folder also holds a few files that aren't a list of replies, such as the photo run.
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")))
@@ -372,6 +402,7 @@ export type Losses = { about: string; ranAt: string; replies: number; visits: nu
 const ABOUT =
   "Each row takes replies from the reader that led to a fully right pad, breaks one part of the reply, and builds the pad again. " +
   "same: the pad didn't change, because code found the words itself. shown: every difference is a question, a gap on the paper or an item in the tray. silent: something is missing or different and nothing says so. " +
+  "Rows about a daily limit take away its unit, and rows about the old dose give the patient's old dose as the doctor's order. " +
   "Rows about a number change it, drop it, or stop the reader's quote just before it. " +
   "Rows that start with \"later\" add a correction after the order, in English, Hindi or Tamil, that the reader never picked up. " +
   "canHurt marks losses that change what a patient takes or hide a reason not to. falseAlarms counts harmless words that made the pad ask anyway. " +

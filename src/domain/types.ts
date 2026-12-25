@@ -152,10 +152,12 @@ export type Timing =
    * `per` keeps the word that was said, and `on` the weekdays.
    */
   | { kind: "spaced"; times: number; days: number; per?: "week" | "month"; on?: string[] }
-  | { kind: "once" }
+  /** `at` is set for "single dose at night". Without it the one dose is for now. */
+  | { kind: "once"; at?: "morning" | "noon" | "evening" | "night" }
   /** Rehydration drinks, sipped through the day. It has no count, so nothing is added up. */
   | { kind: "sips" }
-  | { kind: "asNeeded"; maxPerDay?: number };
+  /** `maxPerDay` is a number of times. `most` is a limit in tablets, puffs or ml: "not more than 4 capsules a day" is never 4 times. */
+  | { kind: "asNeeded"; maxPerDay?: number; most?: Amount };
 
 export type Amount = { value: number; unit: "tablet" | "capsule" | "ml" | "drop" | "puff" | "unit" | "sachet" | "application" | "spoon"; /** Set when the words were spoons: 1 teaspoon is { value: 5, unit: "ml", spoons: 1, spoon: "tea" }. */ spoons?: number; spoon?: "tea" | "table" };
 
@@ -219,6 +221,8 @@ export type MedicineLine = {
    * State "check" when code couldn't tell what they change, and then the timing must not print as a settled pattern.
    */
   asSaid?: Field<string>;
+  /** "Hold it till the vomiting stops." Its status is "continue", because it is not stopped for good, but it is not to be taken as before. */
+  hold?: boolean;
   marks: Mark[];
   /** True when the doctor told the patient the same timing. */
   saidTwice?: boolean;

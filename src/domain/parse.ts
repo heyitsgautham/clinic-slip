@@ -21,16 +21,16 @@ const TIMES = "times|time|baar|bar|baari|dafa|dafe|martaba|बार|दफा|v
 const WEEK = "week|weekly|hafte|hafta|haftey|hafton|हफ्ते|हफ्ता|हफ्तें|सप्ताह|vaaram|vaarathukku|varathukku|vaarathula|வாரம்|வாரத்துக்கு|வாரத்திற்கு|வாரத்தில்";
 const HOUR = "hours|hour|hrs|hr|h|hourly|hrly|ghante|ghanta|ghanton|घंटे|घंटा|घण्टे|mani|மணி|மணிநேரத்துக்கு|மணிநேரம்";
 const EVERY = "every|each|har|हर|q|per";
-const WEEKDAYS = "sunday|monday|tuesday|wednesday|thursday|friday|saturday|itwar|itvar|ravivar|somwar|somvar|mangalwar|mangalvar|budhwar|budhvar|guruwar|guruvar|shukrawar|shukravar|shaniwar|shanivar|रविवार|इतवार|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|gnayiru|nyayiru|thingal|sevvai|budhan|viyazhan|velli|sani|ஞாயிறு|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி";
+export const WEEKDAYS = "sunday|monday|tuesday|wednesday|thursday|friday|saturday|itwar|itvar|ravivar|somwar|somvar|mangalwar|mangalvar|budhwar|budhvar|guruwar|guruvar|shukrawar|shukravar|shaniwar|shanivar|रविवार|इतवार|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|gnayiru|nyayiru|thingal|sevvai|budhan|viyazhan|velli|sani|ஞாயிறு|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி";
 const WEEKDAY_EN: Record<string, string> = {
   sunday: "sunday itwar itvar ravivar रविवार इतवार gnayiru nyayiru ஞாயிறு", monday: "monday somwar somvar सोमवार thingal திங்கள்", tuesday: "tuesday mangalwar mangalvar मंगलवार sevvai செவ்வாய்",
   wednesday: "wednesday budhwar budhvar बुधवार budhan புதன்", thursday: "thursday guruwar guruvar गुरुवार viyazhan வியாழன்", friday: "friday shukrawar shukravar शुक्रवार velli வெள்ளி", saturday: "saturday shaniwar shanivar शनिवार sani சனி",
 };
 const SLOTS = {
-  morning: "subah|subha|subeh|savere|sawere|morning|mornings|breakfast|nashta|nashte|naashta|naashte|nasta|सुबह|सवेरे|नाश्ते|kaalai|kalai|kaalaiyil|kaalaila|kalaila|காலை|காலையில்|காலையில|காலையிலே|காலைல|காலேல|qam",
-  noon: "dopahar|dopeher|dupahar|dophar|afternoon|noon|lunch|दोपहर|दुपहर|madhiyam|mathiyam|madhyanam|mathyanam|மதியம்|மத்தியானம்|மதியானம்|மதியத்துக்கு",
-  evening: "shaam|sham|shyam|evening|evenings|शाम|saayangalam|sayangalam|saayandhiram|sayanthiram|maalai|மாலை|மாலையில்|மாலையில|சாயங்காலம்|சாயந்திரம்|சாயந்தரம்",
-  night: "raat|raath|night|nights|bedtime|bed|dinner|hs|sone|sote|sleep|sleeping|रात|सोने|सोते|iravu|raathiri|rathiri|raatri|nightu|இரவு|இரவில்|ராத்திரி|ராத்திரில|ராத்திரியில|இரவுல|இரவுக்கு|நைட்டு|தூங்கும்|thoonga|thoongum|thoongurathukku|thoongarathukku|thoongarthukku|padukkum|padukka|தூங்க|தூங்கறதுக்கு|தூங்குவதற்கு|படுக்கும்|படுக்க|படுக்கறதுக்கு|qhs",
+  morning: "subah|subha|subeh|savere|sawere|morning|mornings|breakfast|nashta|nashte|naashta|naashte|nasta|सुबह|सवेरे|नाश्ते|kaalai|kalai|kaalaiyil|kaalaila|kalaila|kaalaiyilum|kaalaiyum|காலை|காலையும்|காலையிலும்|காலையில்|காலையில|காலையிலே|காலைல|காலேல|qam",
+  noon: "dopahar|dopeher|dupahar|dophar|afternoon|noon|lunch|दोपहर|दुपहर|madhiyam|mathiyam|madhyanam|mathyanam|மதியம்|மதியமும்|மதியத்திலும்|மத்தியானம்|மதியானம்|மதியத்துக்கு",
+  evening: "shaam|sham|shyam|evening|evenings|शाम|saayangalam|sayangalam|saayandhiram|sayanthiram|maalai|மாலை|மாலையும்|மாலையிலும்|மாலையில்|மாலையில|சாயங்காலம்|சாயந்திரம்|சாயந்தரம்",
+  night: "raat|raath|night|nights|bedtime|bed|dinner|hs|sone|sote|sleep|sleeping|रात|सोने|सोते|iravu|raathiri|rathiri|raatri|nightu|iravilum|raathiriyum|இரவு|இரவும்|இரவிலும்|ராத்திரியும்|இரவில்|ராத்திரி|ராத்திரில|ராத்திரியில|இரவுல|இரவுக்கு|நைட்டு|தூங்கும்|thoonga|thoongum|thoongurathukku|thoongarathukku|thoongarthukku|padukkum|padukka|தூங்க|தூங்கறதுக்கு|தூங்குவதற்கு|படுக்கும்|படுக்க|படுக்கறதுக்கு|qhs",
 } as const;
 type Slot = keyof typeof SLOTS;
 const SLOT_ORDER: Slot[] = ["morning", "noon", "evening", "night"];
@@ -43,7 +43,7 @@ export const AS_NEEDED = `sos|prn|as needed|as required|if needed|if required|wh
 /** "If there is pain", "bukhar ho to". Without a count this is as needed. With one, the count stands and this is only the reason. */
 const WHENEVER = `(?:hone par|ho to|ho tab|ho toh|hua to|hone pe|होने पर|हो तो|हुआ तो|irundhal|irundha|iruntha|irundhaa|vandhal|vandha|இருந்தால்|இருந்தா|வந்தால்|வந்தா|if there is .{2,12})|(?:if|when|whenever|agar|अगर) (?:there's |you have |you get |he has |she has |he gets |she gets |has |having |koi )?(?:a )?(?:${ILL})|(?:jab|जब) (?:bhi |भी )?(?:${ILL}) (?:ho|hota|hoga|lage|aaye|हो|लगे|आए)|(?:${ILL}) (?:aane|lagne|आने|लगने) (?:par|pe|पर)|(?:${ILL}) (?:lage|aaye|लगे|आए) (?:to|toh|tab|tabhi|तो|तभी|तब)|(?:after|every|each|har|हर|आफ्टर) (?:every |each |एवरी )?(?:loose )?(?:${MOTION})(?: ke baad| के बाद)?`;
 /** Rehydration drinks are sipped, so "din bhar thoda thoda" is an answer and not a riddle. */
-const SIPS = "din bhar|dinbhar|दिन भर|throughout the day|through the day|all day|thoda thoda|thodi thodi|थोड़ा थोड़ा|थोडा थोडा|little by little|small sips|sips|sipping|every few minutes|frequently|peete rahiye|peete raho|pite rahiye|pite raho|keep drinking|keep sipping|पीते रहिए|पीते रहो|naal muzhukka|konjam konjama|konjam konjamaaga|நாள் முழுக்க|நாள் முழுவதும்|கொஞ்சம் கொஞ்சமா|கொஞ்சம் கொஞ்சமாக";
+const SIPS = "din bhar|dinbhar|दिन भर|throughout the day|through the day|all day|thoda thoda|thodi thodi|थोड़ा थोड़ा|थोडा थोडा|little by little|small sips|sips|sip|sipping|every few minutes|frequently|peete rahiye|peete raho|pite rahiye|pite raho|keep drinking|keep sipping|पीते रहिए|पीते रहो|naal muzhukka|konjam konjama|konjam konjamaaga|நாள் முழுக்க|நாள் முழுவதும்|கொஞ்சம் கொஞ்சமா|கொஞ்சம் கொஞ்சமாக";
 
 const UNITS: [Amount["unit"], string][] = [
   ["tablet", "tab|tabs|tablet|tablets|goli|goliyan|goliya|golian|golis|gholi|टैबलेट|टेबलेट|गोली|गोलियां|गोलिया|maathirai|mathirai|maathira|matthirai|மாத்திரை|மாத்திரைகள்|pill|pills"],
@@ -274,13 +274,31 @@ function neat(times: number, days: number, per?: "week" | "month", on: string[] 
   return { kind: "spaced", times, days, ...(per ? { per } : {}), ...(on.length > 1 ? { on } : {}) };
 }
 
+/** One dose and no more. "Only once, in the morning" may be every morning, so it is not here. */
+export const SINGLE = "single dose|single shot|one time dose|1 time dose|(?:only|just|sirf|bas|सिर्फ|बस) 1 (?:dose|khuraak|khurak|खुराक|डोज)|1 (?:hi|ही) (?:dose|khuraak|khurak|खुराक|डोज)|1 (?:dose|khuraak|khurak) (?:only|hi)|सिंगल डोज|(?:ore|orey) (?:1 |oru )?dose|ஒரே (?:1 |ஒரு )?டோஸ்|சிங்கிள் டோஸ்";
 const CHOICE_ONCE: Choice[] = [
   { label: "Once a day", value: "once a day" },
   { label: "Only once", value: "stat" },
 ];
 
-const IN_A = `(?: (?:${TIMES}))?(?: (?:in|per|a|every|each|har|har ek|me|mein|में))* (?:${DAY}|${WEEK})`;
-export const LIMIT = `(?:(?:${DAY}|${WEEK}) (?:me |mein |में )?)?(${N}) (?:(?:${TIMES}) )?(?:se|say|से) (?:zyada|jyada|jada|zyaada|adhik|ज्यादा|अधिक) (?:nahi|nahin|mat|na|नहीं|मत)|(?:not more than|no more than|maximum|max|at most|up to|upto|(?:zyada|jyada|ज्यादा) (?:se|से) (?:zyada|jyada|ज्यादा)|adhikapatcham|அதிகபட்சம்) (${N})(?! (?:mg|mcg|days|din))(?: (?:tab|tabs|tablet|tablets|goli))?(?:${IN_A})?|(?:${DAY}|${WEEK}) (?:me|mein|में) (${N}) (?:(?:${TIMES}) )?(?:tak|तक)`;
+const MANY = `(?:${TIMES}|doses?|dafa|khuraak|खुराक|thadavaikku|thadavaiku|தடவைக்கு|முறைக்கு|${UNIT_WORDS}|maathiraikku|மாத்திரைக்கு)`;
+const A_DAY = `(?: (?:in|per|a|an|every|each|har|har ek|me|mein|में|1))* (?:${DAY}|${WEEK}|24 (?:${HOUR}))(?: (?:me|mein|में))?`;
+const ONE_GO = "at a time|at once|at one time|at 1 time|per dose|together|ek baar me|ek baar mein|1 baar me|1 baar mein|1 time";
+/** The most in a day, as a number of times or of tablets, puffs or ml. */
+export const LIMIT = `(?:(?:${DAY}|${WEEK}) (?:me |mein |में )?)?(${N}) (?:${MANY} )?(?:se|say|से) (?:zyada|jyada|jada|zyaada|adhik|ज्यादा|अधिक) (?:nahi|nahin|mat|na|नहीं|मत)|(?:not more than|no more than|never more than|not to exceed|do not exceed|don't exceed|maximum|max|at most|up to|upto|(?:zyada|jyada|ज्यादा) (?:se|से) (?:zyada|jyada|ज्यादा)|adhikapatcham|அதிகபட்சம்) (?:of )?(${N})(?! (?:mg|mcg|days|din|दिन|நாள்))(?! (?:${MANY} )?(?:${ONE_GO}))(?: ${MANY})?(?:${A_DAY})?|(?:1 (?=naal|நாள))?(?:${DAY}|${WEEK}) (?:me |mein |में )?(${N}) (?:${MANY} )?(?:tak|तक|varai|varaikkum|வரை|வரைக்கும்)|(${N}) (?:${MANY})?(?:${A_DAY}) (?:max|maximum|at most|at the most)|(${N}) (?:${MANY} )?(?:mela|mele|மேல|மேல்) (?:vendam|venda|koodadhu|kudadhu|வேண்டாம்|கூடாது)`;
+/** How many tablets, puffs or ml a limit allows in a day. Null when it is a number of times, or a bare number. */
+export function limitAmount(words: string): Amount | null {
+  const s = plain(words);
+  const n = find(s, LIMIT)?.slice(1).find(Boolean);
+  if (!n || !find(s, `${n.replace(".", "\\.")} (?:${UNIT_WORDS})`)) return null;
+  const q = parseQuantity(s).value;
+  return q && (q.spoons ?? q.value) === Number(n) ? q : null;
+}
+/** True for "not more than 4 a day", which could be 4 tablets or 4 times. */
+export function bareLimit(words: string): number | null {
+  const hit = find(plain(words), LIMIT);
+  return hit && !find(` ${hit[0]} `, `(?:${N}) ${MANY}`) ? Number(hit.slice(1).find(Boolean)) : null;
+}
 const BOTH_TIMES = "time|times|waqt|vakt|samay|baar|टाइम|वक्त|समय|बार";
 /** `eye` is true for eye medicines, where OD means the right eye. */
 export function parseTiming(text: string, opts: { eye?: boolean; amount?: number | null; insulin?: boolean; sips?: boolean } = {}): Parsed<Timing> {
@@ -297,7 +315,11 @@ export function parseTiming(text: string, opts: { eye?: boolean; amount?: number
   const limit = find(whole, LIMIT);
   const most = Number(limit?.slice(1).find(Boolean) ?? 0);
   const s = limit ? `${whole.slice(0, limit.index)} | ${whole.slice(limit.index + limit[0].length).trim()} ` : whole;
-  const cap = most >= 1 && most <= 8 && Number.isInteger(most) && !p && !find(` ${limit![0]} `, WEEK) ? most : null;
+  const daily1 = !!limit && !p && !find(` ${limit[0]} `, WEEK);
+  // "Not more than 4 capsules" with 2 each time is twice a day, and never 4 times.
+  const amountCap = daily1 ? limitAmount(limit[0]) : null;
+  const counted = !!limit && !!find(` ${limit[0]} `, `${N} (?:${UNIT_WORDS})`);
+  const cap = daily1 && !counted && most >= 1 && most <= 8 && Number.isInteger(most) ? most : null;
 
   // Slower than daily comes first, because "2 times a week" must never read as twice a day.
   const slow = spacing(s);
@@ -344,24 +366,31 @@ export function parseTiming(text: string, opts: { eye?: boolean; amount?: number
 
   if (find(s, "bbf|abf") && !slots && !p) got.push({ t: daily(1), from: "slots" });
   // "One a day" and "3 a day". "Not more than 3 a day" is a limit, and was read above.
-  const aDay = !cap && !got.length && find(s, "([1-6]) (?:a|per|in a) day");
+  const aDay = !cap && !amountCap && !got.length && find(s, "([1-6]) (?:a|per|in a) day");
   if (aDay) got.push({ t: { kind: "times", perDay: Number(aDay[1]) }, from: "count" });
   // "Abhi 50 le rahi hain" is what they take now, and "kal se" is when to begin. Neither says how often.
+  // "Single dose daily" is one each day.
+  const everyDay = find(s, `(?:${DAY}|every day|everyday|daily|rozana) (?:me |mein |में )?(?:${SINGLE})|(?:${SINGLE}) (?:(?:a|per|every|har) )?(?:${DAY}|everyday|daily|rozana)`);
   const already = find(s, "(?:abhi|ippo|अभी|இப்போ|currently|now) (?:[^ ]+ ){0,4}?(?:le rah[aei]|leti|lete|leta|chal rah[aei]|kha rah[aei]|khate|khati|tak|se|taking|on|edukkaren|edukkaraanga|ले रह[ाेी]|लेती|लेते|चल रह[ाी]|எடுக்கறேன்|எடுக்கறாங்க)") || find(s, "(?:kal|parso|कल|tomorrow|naalaila|naalaikku) (?:[^ ]+ )?(?:se|से|irundhu|onwards)|from (?:tomorrow|next)");
-  if (!already && find(s, "stat|abhi|turant|immediately|right now|single dose|अभी|तुरंत|ippo|ippove|இப்போது|இப்போ|உடனே")) got.push({ t: { kind: "once" }, from: "other" });
+  if (!already && !everyDay && find(s, "stat|abhi|turant|immediately|right now|single dose|अभी|तुरंत|ippo|ippove|இப்போது|இப்போ|உடனே")) got.push({ t: { kind: "once" }, from: "other" });
   // "Ecosprin 325 chew now". Beside a schedule, "now" is only when to begin.
   else if (!got.length && find(s, "now") && !find(s, "from now|not now|till now|until now|by now")) got.push({ t: { kind: "once" }, from: "other" });
   const sos = find(s, AS_NEEDED);
+  // "Single dose at night" is one dose, tonight. Read as "at night", a worm tablet went on every night.
+  if (find(s, SINGLE) && !sos && !week && !hours && !everyDay) {
+    const at = !slots && find(s, "tonight|aaj raat|aaj raat ko|आज रात|innaikku raathiri|இன்னைக்கு ராத்திரி") ? ("night" as const) : slots && slots.count === 1 && slots.t.kind === "daily" ? SLOT_ORDER.find((k) => (slots.t as Extract<Timing, { kind: "daily" }>)[k] > 0) : undefined;
+    if (!slots || at) return { value: { kind: "once", ...(at ? { at } : {}) } };
+  }
 
   const distinct = got.filter((g, i) => got.findIndex((h) => JSON.stringify(h.t) === JSON.stringify(g.t)) === i);
   const needed = sos ?? (distinct.length ? null : find(s, WHENEVER));
   // A plain "daily" beside something more exact adds nothing.
-  if (!distinct.length && !needed && !cap && find(s, "daily|roz|rozana|roj|everyday|every day|har din|हर दिन|रोज|रोजाना|thinamum|dhinamum|dinamum|தினமும்|nightly")) distinct.push({ t: { kind: "times", perDay: 1 }, from: "count" });
+  if (!distinct.length && !needed && !cap && !amountCap && find(s, "daily|roz|rozana|roj|everyday|every day|har din|हर दिन|रोज|रोजाना|thinamum|dhinamum|dinamum|தினமும்|nightly")) distinct.push({ t: { kind: "times", perDay: 1 }, from: "count" });
 
-  if (needed || (cap && !distinct.length)) {
+  if (needed || ((cap || amountCap) && !distinct.length)) {
     const top = cap ?? distinct.map((d) => perDay(d.t)).find((x) => x !== null && x >= 1);
     // "At night SOS" is not "up to one a day". Only a count that was said is a limit.
-    return { value: top && (cap || distinct.some((d) => d.from === "count" || d.from === "pattern")) ? { kind: "asNeeded", maxPerDay: Math.floor(top) } : { kind: "asNeeded" } };
+    return { value: { kind: "asNeeded", ...(top && (cap || distinct.some((d) => d.from === "count" || d.from === "pattern")) ? { maxPerDay: Math.floor(top) } : {}), ...(amountCap ? { most: amountCap } : {}) } };
   }
   if (!distinct.length) {
     if (opts.eye && find(s, "od")) return { value: null, question: "OD: right eye, or once a day?", choices: [{ label: "Right eye", value: "right eye" }, { label: "Once a day", value: "once a day" }] };
@@ -410,18 +439,18 @@ export function timingText(t: Timing): string {
       return `${t.times === 1 ? "" : `${often} `}${t.times === 1 ? "Every" : "every"} ${t.days / size} ${t.per ?? "day"}s`;
     }
     case "once":
-      return "Once only, now";
+      return t.at ? `Once only, ${t.at === "night" ? "at night" : `in the ${t.at === "noon" ? "afternoon" : t.at}`}` : "Once only, now";
     case "sips":
       return "Small sips through the day";
     case "asNeeded":
-      return t.maxPerDay ? `Only if needed, up to ${t.maxPerDay} a day` : "Only if needed";
+      return ["Only if needed", ...(t.maxPerDay ? [`up to ${(COUNT[t.maxPerDay] ?? `${t.maxPerDay} times`).toLowerCase()} a day`] : []), ...(t.most ? [`at most ${amountText(t.most)} a day`] : [])].join(", ");
   }
 }
 /** Words that parse back to the same timing, for a tapped choice. */
 export function timingWords(t: Timing): string {
   if (t.kind === "daily") return `${t.morning}-${t.noon}-${t.evening}-${t.night}`;
-  if (t.kind === "asNeeded") return t.maxPerDay ? `sos ${t.maxPerDay} times a day` : "sos";
-  if (t.kind === "once") return "stat";
+  if (t.kind === "asNeeded") return ["sos", ...(t.maxPerDay ? [`${t.maxPerDay} times a day`] : []), ...(t.most ? [`at most ${t.most.spoons ? `${t.most.spoons} ${t.most.spoon === "table" ? "tablespoons" : "teaspoons"}` : `${t.most.value} ${t.most.unit}`} a day`] : [])].join(" ");
+  if (t.kind === "once") return t.at ? `single dose ${t.at === "noon" ? "afternoon" : t.at}` : "stat";
   return timingText(t).toLowerCase();
 }
 
@@ -524,12 +553,19 @@ const FOOD_PLACE: Record<Food, string> = {
   after: "after (?:any |the |your )?(?:food|meals?|breakfast|lunch|dinner)|(?:khane|khaane|nashte|naashte|खाने|नाश्ते) (?:ke|के) (?:baad|बाद)",
   with: "with (?:food|meals?|breakfast)|(?:khane|khaane|nashte|naashte|खाने|नाश्ते) (?:ke|के) (?:saath|sath|साथ)",
 };
+const MEAL_TIMES: [Slot, string, string][] = [
+  ["morning", "breakfast", "breakfast|nashta|nashte|naashta|naashte|nasta|naste|bbf|abf|नाश्ता|नाश्ते|kaalai (?:saapadu|saapaadu|tiffin|saapaattukku)|காலை (?:உணவு|உணவுக்கு|சாப்பாடு|சாப்பாட்டுக்கு|டிபன்|டிபனுக்கு)"],
+  ["noon", "lunch", "lunch|(?:dopahar|dopeher|dupahar) (?:ke|ka|ki) (?:khane|khaane|khana|khaana)|दोपहर (?:के|का|की) (?:खाने|खाना|भोजन)|(?:madhiyam|madhiya|mathiya) (?:saapadu|saapaadu|saapaattukku)|மதிய (?:உணவு|உணவுக்கு|சாப்பாடு|சாப்பாட்டுக்கு)"],
+  ["night", "dinner", "dinner|supper|(?:raat|raath) (?:ke|ka|ki) (?:khane|khaane|khana|khaana)|रात (?:के|का|की) (?:खाने|खाना|भोजन)|(?:iravu|raathiri|night) (?:saapadu|saapaadu|saapaattukku)|இரவு (?:உணவு|உணவுக்கு|சாப்பாடு|சாப்பாட்டுக்கு)"],
+];
+/** The meals the words name. "After lunch" is not any food: it keeps iron and calcium apart. */
+export const mealsIn = (words: string): { slot: Slot; name: string }[] => { const s = plain(words); return MEAL_TIMES.filter(([, , w]) => find(s, w)).map(([slot, name]) => ({ slot, name })); };
 export const foodText = (f: Food) => ({ before: "Before food", after: "After food", with: "With food", empty: "Empty stomach" })[f];
 
 // ---------- Duration ----------
 
 const SPAN: [number, string][] = [
-  [1, "day|days|d|din|dino|dinon|दिन|दिनों|naal|naatkal|naalukku|naal ku|நாள்|நாட்கள்|நாளைக்கு|நாட்களுக்கு"],
+  [1, "day|days|nights|d|din|dino|dinon|दिन|दिनों|naal|naatkal|naalukku|naal ku|நாள்|நாட்கள்|நாளைக்கு|நாட்களுக்கு"],
   [7, "week|weeks|wk|wks|w|hafte|hafta|haftey|hafton|हफ्ते|हफ्ता|हफ्तों|सप्ताह|vaaram|vaarangal|வாரம்|வாரங்கள்|வாரத்துக்கு"],
   [30, "month|months|mth|mths|mahine|mahina|maheene|maheena|mahino|महीने|महीना|महीनों|maasam|masam|madham|maatham|மாதம்|மாதங்கள்|மாசம்"],
   [365, "year|years|saal|साल|varusham|வருடம்"],
@@ -590,7 +626,7 @@ export function parseStrength(text: string): SaidStrength | null {
   if (!text.trim()) return null;
   const s = plain(text);
   // "250 mg per 5 ml", "120/5", "250 in 5 ml"
-  const liquid = new RegExp(`(?<= )(${N}) ?(${MASS})? ?(?:/|by|बाय|per|in|in each|mein|me|में) (?:each )?(${N}) ?(?:ml|mls|एमएल|millilitre|milliliter)(?= )`, "u").exec(s) ?? /(?<= )(\d{2,4}) ?(mg)? ?(?:\/|by) (5)(?= )/.exec(s);
+  const liquid = new RegExp(`(?<= )(${N}) ?(${MASS})? ?(?:/|by|बाय|per|in|in each|mein|me|में) (?:each )?(${N}) ?(?:ml|mls|एमएल|millilitre|milliliter)(?= )`, "u").exec(s) ?? /(?<= )(\d{2,4}) ?(mg)? ?(?:\/|by|per) (5)(?= )(?! (?:days?|weeks?|months?|kg|kilos?|hours?|minutes?) )/.exec(s);
   if (liquid) {
     const u = strengthUnit(liquid[2] ?? "mg");
     return { amounts: [Number(liquid[1]) * (u?.times ?? 1)], unit: u?.unit ?? "mg", per: Number(liquid[3]) };

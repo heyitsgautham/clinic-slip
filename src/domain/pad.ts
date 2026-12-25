@@ -7,16 +7,18 @@ import { allergens, applyRules, COUNTED, isOrder, type AllergyFact, type Person,
 import { ALLERGY_CLASSES, WEEKLY } from "./rule-tables";
 import { buildFacts, flagSides, sideDiffers, instructionSpans, makeSource, sentence, type FactMeta, type Source } from "./facts";
 import { asHeard, commonList, dropChoices, EVERYDAY, fits, liquidChoices, matchMedicine, nameChoice, sameByEar, sameForm, sameMass, sameSet, splitRunTogether, strengthsByEar, strengthChoices, strengthText, type MatchOptions, type Match, type MedicineList, type Product, type Strength } from "./medicines";
-import { asksSomething, readLeftovers, saysGoOn, tellsOfTaking, theirOwnWords } from "./leftovers";
+import { asksSomething, toldToGive, readLeftovers, saysGoOn, tellsOfTaking, theirOwnWords } from "./leftovers";
 import { lastCheck } from "./last-check";
+import { latestDose } from "./latest";
+import { pageOf, type Page } from "./people";
 import { exceptionsIn, spanOf, strengthsByTime, wordsAfter, type Word } from "./parts";
-import { addSaid, GRAMMAR, hasStrings, isAll, keepsStrings, nowhere, readWhole, VISIT } from "./whole";
+import { addSaid, DAY_NAMES, EVENT, GRAMMAR, hasStrings, isAll, keepsStrings, nowhere, readWhole, VISIT } from "./whole";
 import { reasonText, reviewReason } from "./review";
 import { daysOf, findOrphans, mentionsIn, saysSameAgain } from "./orphans";
 import { breastfeedingIn, conceptsIn, headersIn, kinIn, measuresIn, pregnancyIn, saysPregnant, whenWeighed } from "./concepts";
-import { ask, blank, DROP, onOtherDays, FIELDS, NO, pin, places, sameRate, withoutStrength, YES, yesNo } from "./line";
+import { ask, blank, byMeal, DROP, onOtherDays, FIELDS, NO, NOT_THEIRS, pin, places, sameRate, withoutStrength, YES, yesNo } from "./line";
 import { heardOnce, mentions, noCount, saysStop, otherListeners, saysKeepGoing, theirWords } from "./compare";
-import { ALLERGY_WORDS, AS_NEEDED, GIVEN, ILL, LIMIT, UNIT_WORDS,
+import { ALLERGY_WORDS, AS_NEEDED, GIVEN, ILL, LIMIT, SINGLE, UNIT_WORDS,
   amountText, durationText, foodText, FORM_WORDS, formText, NEGATION, numbersIn, addDays, parseDuration, parseFood, parseForm, parseQuantity, parseReview, parseRoute, parseSide, parseStrength, parseTiming, strengthUnit, timingText, timingWords, unitForForm, unknownTimingWords, type Food, type SaidNumber, type SaidStrength,
 } from "./parse";
 import { alike, find, isIndic, key, locate, plain, sound, tokens } from "./text";
@@ -50,23 +52,45 @@ type Built = Working & {
   held?: boolean;
   /** The fields the reader itself filled. */
   named?: Set<string>;
+  /** Set when the order's own words name somebody else. It keeps its question until the doctor answers. */
+  /** What the patient told of the dose until now. It is no part of the order. */
+  old?: Evidence[];
+  away?: { who: string; answered?: boolean; was?: Field<string> };
 };
 
 const STATUS: Record<ProposedMedicine["action"], MedicineStatus> = { start: "new", continue: "continue", change: "changed", stop: "stopped", taking: "taking", cancelled: "cancelled" };
 
 export function buildPad(input: PadInput, list: MedicineList = commonList): Pad {
-  const { segments, patient, edits, habits, today } = input;
+  const { patient, edits, habits, today } = input;
   const previous = input.previous && input.previous.patientId === patient.id ? input.previous : null;
-  const src = makeSource(segments);
+  const allSaid = makeSource(input.segments);
   const tray: TrayItem[] = [];
   const visit: Mark[] = [];
 
   // ---------- What may not reach the pad ----------
-  const orders = segments.flatMap(instructionSpans);
-  const proposal = aboutThePatient(input.proposal, src);
+  const orders = input.segments.flatMap(instructionSpans);
+  let proposal = aboutThePatient(input.proposal, allSaid);
+  // Whose page it is, by the words of the orders themselves. The reader once put a husband's antibiotic on his wife's sheet.
+  const whose = pageOf({ medicines: proposal.medicines, nameOf: (m) => findName(m.name, allSaid.cite(m.quotes), allSaid, list), reader: { name: proposal.patient.name?.trim() || null, words: allSaid.cite(proposal.patient.quotes).map(allSaid.slice).join(" . "), age: proposal.patient.ageYears, sex: proposal.patient.sex === "F" || proposal.patient.sex === "M" ? proposal.patient.sex : null }, recorded: patient.name, newAt: proposal.newPatientAt && !input.samePatient ? (allSaid.cite([proposal.newPatientAt])[0] ?? null) : null, src: allSaid, list });
+  if (whose.instead) proposal = { ...proposal, patient: { ageYears: null, weightKg: null, pregnant: null, quotes: [] } };
   // The reader can miss it, and then two patients share one slip.
   // Once the doctor says it is the same patient, nothing is held back.
-  const split = input.samePatient ? undefined : ((proposal.newPatientAt ? src.cite([proposal.newPatientAt])[0] : undefined) ?? secondPatient(segments, list, proposal.medicines));
+  const split = input.samePatient ? undefined : ((proposal.newPatientAt ? allSaid.cite([proposal.newPatientAt])[0] : undefined) ?? secondPatient(input.segments, list, proposal.medicines) ?? whose.split ?? undefined);
+  // Everything from the second patient on is another page. Its words stay on the evidence and in the list to look at, and no line here can read them.
+  const src = split ? upTo(split, allSaid) : allSaid;
+  const { segments } = src;
+  if (split) {
+    // A quote, a later step or a word to the patient that the reader took from the second person's order.
+    const later = (quotes: Quote[]) => { const at = src.cite(quotes); return at.length > 0 && at.every((e) => src.order(e) >= src.order(split)); };
+    const trimmed = proposal.medicines.map((m) => {
+      if (later(m.quotes)) return m;
+      const mine = { ...m, quotes: m.quotes.filter((q) => !later([q])), ...(m.steps ? { steps: m.steps.filter((x) => !later([x.quote])) } : {}) };
+      const away = whose.others.get(m);
+      if (away) whose.others.set(mine, away);
+      return mine;
+    });
+    proposal = { ...proposal, medicines: trimmed, toldPatient: proposal.toldPatient.filter((t) => !later(t.quotes)) };
+  }
   const blocked = (evidence: Evidence[]): string | null => {
     if (evidence.some((e) => orders.some((o) => o.segmentId === e.segmentId && e.start < o.end && o.start < e.end))) return "Reads like an instruction to this tool";
     if (split && evidence.every((e) => src.order(e) >= src.order(split))) return "Said after a new patient seemed to start";
@@ -93,9 +117,14 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
   // "Capsule Omez 20 for two weeks", filed as something told about Olmez, is an order of its own.
   const told = proposal.toldPatient.filter((t) => t.medicineName.trim() && t.timing && !proposal.medicines.some((m) => alike(sound(m.name), sound(t.medicineName)) >= 0.9) && src.cite(t.quotes).some((e) => /\d/.test(plain(src.slice(e).slice(src.slice(e).toLowerCase().indexOf(t.medicineName.toLowerCase()) + t.medicineName.length)).trim().slice(0, 4)))) as Proposal["toldPatient"];
   const more = told.map((t): ProposedMedicine => ({ quotes: t.quotes, action: "start", name: t.medicineName, strength: null, form: null, amount: null, timing: t.timing, food: null, duration: t.duration, condition: null, route: null, side: null, previously: null }));
-  for (const said of [...proposal.medicines, ...more].flatMap(byDays)) {
-    const evidence = src.cite(said.quotes);
-    if (!evidence.length) continue;
+  for (const { said: read, away } of [...proposal.medicines, ...more].flatMap((m) => byDays(m).map((said) => ({ said, away: whose.others.get(m) })))) {
+    const cited = src.cite(read.quotes);
+    if (!cited.length) continue;
+    // "Make it 20 morning and 10 night" is the order, and the "20 and 14" the patient told before it is not.
+    const nameAt = findName(read.name, cited, src, list);
+    const own = nameAt ? list.exact(spelledName(src.slice(nameAt), list)) : [];
+    const now = latestDose(read, cited, { name: nameAt, others: nameAt ? otherNames(read, nameAt, own, src, opts, list) : [], src, insulin: own.some((x) => x.ingredients.some((i) => i.includes("INSULIN"))), listed: (w) => { const n = parseStrength(w); return !!n && own.some((x) => x.strengths.some((y) => fits(y, n) === "yes")); } });
+    const [said, evidence] = now ? [now.p, now.evidence] : [read, cited];
     const { p, unsure } = orderOrTaken(said, evidence, src, list);
     const drop = (reason: string, important: boolean) => tray.push({ id: `t-${evidence[0].segmentId}-${evidence[0].start}-m`, text: src.slice(evidence[0]), reason, important, evidence });
     const why = blocked(evidence);
@@ -105,9 +134,21 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
     else if (p.action === "stop" && saysKeepGoing(evidence.map(src.slice).join(" "))) drop('Heard "do not stop", so this is not a stop', true);
     else {
       for (const part of partsOf(p, evidence, src, opts, list)) {
-        const b = buildMedicine(part.p, part.evidence, src, opts, list);
+        const b = buildMedicine(part.p, part.evidence, src, opts, list, now?.old);
         if (!b) continue;
+        b.old = now?.old;
+        // The reader missed the new dose, so the doctor is shown the words it was read from.
+        if (now && (!now.quoted || now.by)) addSaid(b, now.now.map(src.slice).join(". "), now.now, true);
+        if (now?.by) {
+          for (const f of ["timing", "amount"] as const) (b.line[f] as Field<unknown>) = blank();
+          b.held = true;
+        }
+        // The words offered to the doctor are the doctor's own, and never the patient's beside them.
+        if (now) b.body = b.body.flatMap((e) => outside(e, now.keep));
+        // Tapping the line shows the old telling too, and nothing of it is left over.
+        if (now) b.line.evidence.push(...now.old);
         b.group = part.group;
+        if (away && (isOrder(b.line) || b.line.status === "stopped")) b.away = { who: away.who.name ?? `the ${away.who.kin}` };
         if (unsure && b.line.name.state === "ok") b.line.name = yesNo(b.line, `Order ${b.line.name.text}? It may only be something already taken.`);
         if (part.apart.length) {
           // "But if sugar is under 100 take only 14" stands beside the normal dose, in the doctor's words.
@@ -119,6 +160,7 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
       }
     }
   }
+  for (const b of built) tillWeek(b, src);
   for (const b of built) oldName(b, built, src, list);
   lengthForAll(built, src);
   forBoth(built, src);
@@ -147,14 +189,17 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
   if (proposal.review) {
     // A date on an old slip is not today's.
     const evidence = src.cite(proposal.review.quotes).filter((e) => !blocked([e]) && src.segments[src.at.get(e.segmentId)!].source !== "photo");
-    if (evidence.length) {
+    // "Repeat TSH after two months" is when the test is due. Nobody said to come back.
+    const testOnly = evidence.map(src.slice).join(" ");
+    const due = conceptsIn(testOnly).some((x) => x.concept.kind === "test") && !find(plain(testOnly), `${VISIT}|r w|rw|r / v|r / w|f / u|milo|milna|miliye|mil|with|ke saath|ke sath|के साथ|मिलो|मिलिए|report|reports|रिपोर्ट|come|visit|show|bring|leke|lekar|dikha|aa jana|aa jaiye|laana|लेकर|दिखा|आना`);
+    if (evidence.length && !due) {
       const words = evidence.map(src.slice).join(". ");
       // "Next vaccines at ten weeks" is the baby's age then, and not ten weeks from today.
       const atAge = /\bat (?:the age of )?(\S+(?: \S+)?) (weeks?|months?|years?)\b(?! from)/i.exec(words);
       const then = atAge && tokens(atAge[1])[0]?.n;
       if (atAge && typeof then === "number") {
         const size = /week/i.test(atAge[2]) ? 7 : /month/i.test(atAge[2]) ? 30.44 : 365.25;
-        const age = whoIs(proposal, segments, src, list, split)?.ageYears?.value ?? patient.ageYears;
+        const age = whoIs(proposal, segments, src, list, split, whose)?.ageYears?.value ?? patient.ageYears;
         const days = age === null || age === undefined ? -1 : Math.round(then * size - age * (size === 7 ? 364 : 365.25));
         review = days > 0 && days < 800
           ? { value: { days, date: addDays(today, days) }, text: reviewText(addDays(today, days)), state: "check", evidence, question: `"${atAge[0]}" read as an age. ${reviewText(addDays(today, days))}?`, choices: [{ label: reviewText(addDays(today, days)), value: `${days} days` }] }
@@ -169,12 +214,21 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
   // ---------- Said once, shown once ----------
   facts.advice = facts.advice.filter((f) => !sameAsOrder(f, built, list));
 
+  // ---------- Said for somebody else ----------
+  const pageName = whose.page?.name ?? patient.name.trim();
+  const holdAway = (b: Built) => {
+    if (!b.away || b.away.answered) return;
+    if (b.line.name.question !== `Said for ${b.away.who}. Is this for ${pageName || "this patient"}?`) b.away.was = b.line.name;
+    b.line.name = ask(b.away.was!, `Said for ${b.away.who}. Is this for ${pageName || "this patient"}?`, [{ label: "Yes", value: YES }, { label: "No", value: NOT_THEIRS }]);
+  };
+
   // ---------- The doctor's edits, last ----------
   const removed = new Set<string>();
   for (const e of edits) review = applyEdit(e, { built, facts, meta, tray, removed, opts, list, today, review });
   built = built.filter((b) => !removed.has(b.line.id));
   readLeftovers({ lines: built, segments, blocked: (e) => !!blocked([e]), list, tray, known: (name) => !!previous?.pad.medicines.some((m) => key(m.name.value ?? m.name.text) === key(name)) });
   for (const b of built) confirmByEar(b, src);
+  built.forEach(holdAway);
   // Drops for the right ear, when the trouble is in the left.
   for (const { line } of built) {
     const part = line.form.value === "eye" || line.form.value === "ear" ? line.form.value : null;
@@ -201,8 +255,15 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
     lines: built, segments, list, restated,
     // Advice said inside an order prints beside that order too, in the doctor's own words.
     // So do words the reader kept for the order. "Only after TSH report comes" is a test as well, and must not leave the order.
-    used: [...sections.flatMap((s) => facts[s].flatMap((f) => (s === "advice" ? f.evidence.filter((e) => !built.some((b) => b.body.some((q) => q.segmentId === e.segmentId && q.start <= e.start && e.end <= q.end))) : f.evidence.flatMap((e) => outside(e, keptFor))))), ...review.evidence.flatMap((e) => (find(plain(src.slice(e)), VISIT) ? [e] : outside(e, ownWordsOf))), ...proposal.toldPatient.flatMap((t) => src.cite(t.quotes)).flatMap((e) => outside(e, ownWordsOf)), ...tray.filter((t) => !t.important).flatMap((t) => t.evidence), ...src.cite(proposal.patient.quotes), ...(proposal.repeatPrevious ? src.cite(proposal.repeatPrevious.quotes) : [])],
+    used: [...sections.flatMap((s) => facts[s].flatMap((f) => (s === "advice" ? f.evidence.filter((e) => !built.some((b) => b.body.some((q) => q.segmentId === e.segmentId && q.start <= e.start && e.end <= q.end))) : f.evidence.flatMap((e) => outside(e, keptFor))))), ...review.evidence.flatMap((e) => (find(plain(src.slice(e)), VISIT) ? [e] : outside(e, ownWordsOf))), ...proposal.toldPatient.flatMap((t) => src.cite(t.quotes)).flatMap((e) => outside(e, ownWordsOf)), ...tray.filter((t) => !t.important).flatMap((t) => t.evidence), ...src.cite(proposal.patient.quotes), ...whose.own, ...built.flatMap((b) => b.old ?? []), ...(proposal.repeatPrevious ? src.cite(proposal.repeatPrevious.quotes) : [])],
   });
+  // Food said outside its field is found only now. The words of the schedule count too, because "before breakfast" may be filed there.
+  for (const { line, body } of built) if (isOrder(line) && line.food.state === "ok") {
+    const own = line.food.evidence.filter((e) => body.some((q) => q.segmentId === e.segmentId));
+    // "दोपहर के खाने के बाद": the meal's name may stand just before the words that were read as food.
+    const wide = own.map((e) => { const q = body.find((x) => x.segmentId === e.segmentId && x.start <= e.start && e.end <= x.end); const lead = q ? tokens(src.slice({ ...q, end: e.start })).filter((t) => /[\p{L}\p{N}]/u.test(t.c)).slice(-2)[0] : undefined; return q && lead ? { ...e, start: q.start + lead.start } : e; });
+    byMeal(line, [...own, ...wide, ...line.timing.evidence].map((e) => ` ${src.slice(e)} `).filter((x) => parseFood(x).value === line.food.value).join(" , "), own);
+  }
   for (const s of sections) facts[s] = facts[s].filter((f) => !removed.has(f.id));
   // "Not more than 3 a day" is on the medicine's line, so the same words are not advice as well.
   facts.advice = facts.advice.filter((f) => {
@@ -212,7 +273,7 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
   flagSides([...facts.complaints, ...facts.history, ...facts.findings, ...facts.tests, ...facts.advice, ...facts.diagnosis]);
 
   // ---------- Rules ----------
-  const who = whoIs(proposal, segments, src, list, split);
+  const who = whoIs(proposal, segments, src, list, split, whose);
   const person = readPerson(proposal, src, patient, segments, visit, who);
   const allergies: AllergyFact[] = facts.allergies.map((fact) => ({
     fact,
@@ -220,6 +281,7 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
     denied: fact.state === "doctor" ? /\b(no|nil|none|nkda|denies)\b/i.test(fact.text) : (meta.get(fact.id)?.denied ?? false),
   }));
   for (const b of built) b.byEar = b.line.name.evidence.length > 0 && b.line.name.evidence.every((e) => ["mic", "upload"].includes(src.segments[src.at.get(e.segmentId)!].source));
+  for (const b of built) b.elsewhere = !!b.away && !b.away.answered;
   visit.push(...applyRules(built, allergies, person));
   // "Mummy ko Augmentin se rash hua tha" may be the patient or the person speaking. It is asked only when it would stop an order.
   for (const f of proposal.allergies.filter((x) => x.present && x.about !== "patient")) {
@@ -238,8 +300,10 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
   const trayWords = tray.map((t) => t.text).join(" \n ");
   const factWords = Object.values(facts).flat().flatMap((f) => [f.text, ...f.evidence.map(src.slice)]).join(" \n ");
   const mentioned = mentionsIn(trayWords, list);
+  // "Do not take Stugeron" is on the page as advice, so the patient's question about it is answered.
+  const refusedNames = facts.advice.filter((f) => find(plain(f.text), "not|don't|dont|avoid|no|stop|mat|nahi")).flatMap((f) => mentionsIn(f.text, list));
   tray.push(
-    ...findOrphans(segments, {
+    ...findOrphans(input.segments, {
       spans: [...accountedFor.flatMap((l) => [...l.evidence, ...(l.asSaid?.evidence ?? [])]), ...(proposal.repeatPrevious ? src.cite(proposal.repeatPrevious.quotes) : []), ...Object.values(facts).flat().flatMap((f) => f.evidence), ...tray.flatMap((t) => t.evidence), ...other],
       // A line copied from the last slip points at "same medicines", which names nothing.
       nameSpans: [...built.flatMap((b) => b.line.asSaid?.evidence ?? []), ...built.filter((b) => b.from !== "previous").flatMap((b) => b.line.name.evidence), ...tray.flatMap((t) => t.evidence)],
@@ -251,18 +315,18 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
       words: plain([factWords, trayWords, src.cite(proposal.patient.quotes).map(src.slice).join(" "), review.evidence.map(src.slice).join(" "), ...accountedFor.flatMap((l) => [l.condition.text, l.asSaid?.text ?? "", ...l.condition.evidence.map(src.slice)])].join(" \n ")),
       repeated: accountedFor.some((l) => l.status === "continue" || l.status === "changed") || visit.some((m) => m.message === NO_EARLIER),
       stops: accountedFor.filter((l) => l.status === "stopped" || l.status === "cancelled" || /"stop"/.test(l.name.question ?? "")).flatMap((l) => l.evidence),
-      parts: built.flatMap((b) => [...(b.line.asSaid?.evidence ?? []), ...(b.from === "previous" ? [] : b.line.name.evidence), ...parts(b, FIELDS), ...(b.line.steps ?? []).flatMap((x) => x.evidence)]),
+      parts: built.flatMap((b) => [...(b.old ?? []), ...(b.line.asSaid?.evidence ?? []), ...(b.from === "previous" ? [] : b.line.name.evidence), ...parts(b, FIELDS), ...(b.line.steps ?? []).flatMap((x) => x.evidence)]),
       numbers: new Set([...accountedFor.flatMap(numbersOn), ...(review.value ? [`days ${review.value.days}`] : []), ...Object.values(facts).flat().flatMap((f) => [f.text, ...f.evidence.map(src.slice)]).flatMap((w) => numbersIn(w).flatMap((n) => (n.kind === "days" ? [`days ${daysOf(n)}`] : [])))]),
-      names: new Set([...accountedFor.flatMap((l) => [...(l.name.choices ?? []).map((c) => key(c.label.split(",")[0])), key(l.name.value ?? ""), key(l.name.text), ...l.name.evidence.map((e) => key(src.slice(e)))]), ...mentioned.map((m) => m.key)].filter(Boolean)),
+      names: new Set([...accountedFor.flatMap((l) => [...(l.name.choices ?? []).map((c) => key(c.label.split(",")[0])), key(l.name.value ?? ""), key(l.name.text), ...l.name.evidence.map((e) => key(src.slice(e)))]), ...mentioned.map((m) => m.key), ...refusedNames.map((m) => m.key)].filter(Boolean)),
       ingredients: [...accountedFor.filter((l) => l.generic).map((l) => l.generic.split(" + ")), ...mentioned.map((m) => m.ingredients)],
     }, list),
   );
   const elsewhere = [...Object.values(facts).flat(), ...tray];
   tray.push(...beside.filter((t) => !elsewhere.some((x) => x.evidence.some((e) => t.evidence.some((m) => m.segmentId === e.segmentId && m.start < e.end && e.start < m.end)))));
   const onPage = [...medicines.flatMap((l) => [l.name.text, l.strength.text, l.amount.text, l.asSaid?.text ?? "", l.condition.text, ...(l.steps ?? []).map((x) => x.text)]), factWords, review.text].join(" \n ");
-  tray.push(...lastCheck(segments.map((s) => ({ ...s, text: orders.filter((o) => o.segmentId === s.id).reduce((t, o) => t.slice(0, o.start) + " ".repeat(o.end - o.start) + t.slice(o.end), s.text) })), [...medicines.flatMap((l) => [...l.evidence, ...l.name.evidence, ...(l.asSaid?.evidence ?? [])]), ...Object.values(facts).flat().flatMap((f) => f.evidence), ...tray.flatMap((t) => t.evidence), ...other], onPage));
+  tray.push(...lastCheck(input.segments.map((s) => ({ ...s, text: orders.filter((o) => o.segmentId === s.id).reduce((t, o) => t.slice(0, o.start) + " ".repeat(o.end - o.start) + t.slice(o.end), s.text) })), [...medicines.flatMap((l) => [...l.evidence, ...l.name.evidence, ...(l.asSaid?.evidence ?? [])]), ...Object.values(facts).flat().flatMap((f) => f.evidence), ...tray.flatMap((t) => t.evidence), ...other], onPage));
   const everything = [Object.values(facts).flat().map((f) => f.text).join(" ; "), tray.map((t) => t.text).join(" ; "), review.text, visit.map((m) => m.message).join(" ; ")].join(" ; ");
-  for (const b of built) if (b.line.status !== "cancelled" && b.line.status !== "taking") tray.push(...nowhere(b, b.kept, everything));
+  for (const b of built) if (b.line.status !== "cancelled" && b.line.status !== "taking") tray.push(...nowhere(b, b.kept.filter((k) => !(k.at && whose.own.some((o) => o.segmentId === k.at!.segmentId && o.start <= k.at!.start && k.at!.end <= o.end))), everything));
   const dismissed = new Set(edits.flatMap((e) => (e.kind === "dismiss-tray" ? [e.id] : [])));
   const shown = tray.filter((t, i) => !dismissed.has(t.id) && tray.findIndex((x) => x.id === t.id) === i).sort((a, b) => Number(b.important) - Number(a.important) || src.order(a.evidence[0]) - src.order(b.evidence[0]) || (a.id < b.id ? -1 : 1));
 
@@ -350,6 +414,43 @@ function ground(words: string | null | undefined, spans: Evidence[], src: Source
     }
   }
   return null;
+}
+
+const CHANGE_WORDS = "from (?:[^ ]+ ){1,3}to|instead|change|changed|switch|replace|make it|increase|increased|decrease|decreased|reduce|reduced|raise|lower|double|half|step up|step down|badha|badhao|badhakar|badha do|ghata|ghatao|ghatakar|ghata do|kam|zyada|badal|badalkar|badal do|kar do|kar dete|kar dijiye|karo|ab|jagah|बढ़ा|बढ़ाकर|बढ़ाओ|घटा|घटाकर|घटाओ|कम|बदल|बदलकर|कर दो|कर देते|अब|जगह|maathi|maathunga|adhigam|kuraichu|மாத்தி|மாத்துங்க|அதிகம்|குறைச்சு|இனிமே|ippo|இப்போ";
+/**
+ * The visit up to the second patient, with every place where it was. "dev ... dolo 500 ... anya ... dolo syrup three times a day" in one line
+ * once gave Dev Anya's three times a day.
+ */
+function upTo(split: Evidence, src: Source): Source {
+  const at = src.at.get(split.segmentId)!;
+  const segments = src.segments.map((s, i) => (i < at ? s : i > at ? { ...s, text: " ".repeat(s.text.length), heard: [] } : { ...s, text: s.text.slice(0, split.start) + " ".repeat(s.text.length - split.start) }));
+  return { ...src, segments, cite: (quotes) => src.cite(quotes).map((e) => (e.segmentId === split.segmentId && e.start < split.start && e.end > split.start ? { ...e, end: split.start } : e)) };
+}
+
+/**
+ * Where an earlier dose was said, and only when it is one. "Five" of "five hundred", the "one" of "one drop" and the "seventy" of "seventy years" each printed once as an old strength.
+ * The words must hold the whole number, count nothing else, and stand in a sentence about this medicine or in the answer to a question about it.
+ */
+function oldDoseAt(words: string, spans: Evidence[], src: Source, c: { name: Evidence | null; now: Evidence | null; insulin: boolean; list: MedicineList }): Evidence | null {
+  const at = ground(words, spans, src);
+  if (!at) return null;
+  const text = src.segments[src.at.get(at.segmentId)!].text;
+  const all = tokens(text);
+  const numbers = all.filter((t) => t.n !== undefined && t.start < at.end && at.start < t.end);
+  if (!numbers.length || numbers.some((t) => t.start < at.start || t.end > at.end)) return null;
+  const now = c.now;
+  if (now && now.segmentId === at.segmentId && numbers.every((t) => t.start >= now.start && t.end <= now.end)) return null;
+  // "500 do baar" is 500, taken twice.
+  const next = all[all.indexOf(numbers[0]) + 1]?.c ?? "";
+  if (find(` ${next} `, `years?|yrs?|yr|y|saal|sal|साल|வயது|days?|din|weeks?|months?|kg|kilos?|times?|baar|drops?|boond|बूंद|சொட்டு|puffs?${c.insulin ? "" : "|tablets?|tabs?|goli|गोली|capsules?|caps?"}`)) return null;
+  // Its own sentence, or the question that sentence answers.
+  const own = sentence(text, at.start, at.end);
+  const names = (part: string) => mentionsIn(part, c.list).filter((m) => m.sure);
+  const mine = (part: string) => !!c.name && (locate(part, src.slice(c.name)).length > 0 || names(part).length > 0);
+  if (mine(text.slice(own.start, own.end))) return at;
+  const before = [...src.segments.slice(0, src.at.get(at.segmentId)!).slice(-2).map((x) => x.text), text.slice(0, own.start)].join("\n").split(/(?<=[.?!।\n])(?=\s)|\n/).filter((x) => x.trim()).slice(-3);
+  const asked = before.findLast((x) => asksSomething(x.replace(/^[\p{L} .]{2,20}:\s*/u, "")) || mine(x));
+  return asked && mine(asked) ? at : null;
 }
 
 /** Where the name was said. A name the model tidied up is traced back to the words that sound like it. */
@@ -460,15 +561,26 @@ function orderOrTaken(p: ProposedMedicine, evidence: Evidence[], src: Source, li
     }
   }
   const words = plain(mine);
+  const seg = src.segments[src.at.get(at.segmentId)!].text;
+  if (!asksSomething(mine) && toldToGive(seg.slice(sentence(seg, at.start, at.end).start, at.start))) return { p: p.action === "taking" ? { ...p, action: "start" } : p };
   if (p.action === "continue") {
     // An answer to "which medicines do you take?" is no order to go on, until the doctor says so.
     const at2 = src.at.get(at.segmentId)!;
     const later = [src.segments[at2].text.slice(at.end), ...src.segments.slice(at2 + 1).filter((s) => s.source !== "photo").map((s) => s.text)].join(" \n ");
-    return asked && !saysGoOn(later) && !saysStop(later) ? { p: { ...p, action: "taking" } } : { p };
+    return asked && !(saysGoOn(mine) && !theirOwnWords(words)) && !saysGoOn(later) && !saysStop(later) ? { p: { ...p, action: "taking" } } : { p };
   }
   if (asked || tellsOfTaking(words) || saysStop(mine)) return { p };
   const dosed = [p.timing, p.amount, p.duration, p.food, p.condition].some((x) => x?.trim());
   return { p: { ...p, action: "start" }, unsure: !dosed || theirOwnWords(words) };
+}
+
+/** Where every other medicine of the visit is named. */
+function otherNames(p: ProposedMedicine, nameAt: Evidence, own: Product[], src: Source, opts: BuildOptions, list: MedicineList): Evidence[] {
+  const mine = new Set(own.flatMap((x) => x.ingredients));
+  return src.segments.flatMap((s) => [
+    ...mentionsIn(s.text, list).filter((m) => m.sure && key(m.name) !== key(p.name) && !m.ingredients.some((i) => mine.has(i) || i === "INSULIN")),
+    ...(opts.names ?? []).filter((n) => key(n) !== key(p.name) && key(n).length > 2).flatMap((n) => locate(s.text, n)),
+  ].map((m) => ({ segmentId: s.id, start: m.start, end: m.end }))).filter((e) => e.segmentId !== nameAt.segmentId || e.end <= nameAt.start || nameAt.end <= e.start);
 }
 
 type Part = { p: ProposedMedicine; evidence: Evidence[]; apart: Evidence[]; group?: string };
@@ -478,11 +590,7 @@ function partsOf(p: ProposedMedicine, evidence: Evidence[], src: Source, opts: B
   const nameAt = findName(p.name, evidence, src, list);
   if (p.action === "stop" || p.action === "cancelled" || !nameAt || src.segments[src.at.get(nameAt.segmentId)!].source === "photo") return whole;
   const own = list.exact(spelledName(src.slice(nameAt), list));
-  const mine = new Set(own.flatMap((x) => x.ingredients));
-  const others = src.segments.flatMap((s) => [
-    ...mentionsIn(s.text, list).filter((m) => m.sure && key(m.name) !== key(p.name) && !m.ingredients.some((i) => mine.has(i) || i === "INSULIN")),
-    ...(opts.names ?? []).filter((n) => key(n) !== key(p.name) && key(n).length > 2).flatMap((n) => locate(s.text, n)),
-  ].map((m) => ({ segmentId: s.id, start: m.start, end: m.end }))).filter((e) => e.segmentId !== nameAt.segmentId || e.end <= nameAt.start || nameAt.end <= e.start);
+  const others = otherNames(p, nameAt, own, src, opts, list);
   const words = wordsAfter(src.segments, nameAt, others);
   const text = src.segments[src.at.get(nameAt.segmentId)!].text;
   const lead = text.slice(Math.max(sentence(text, nameAt.start, nameAt.end).start, ...others.filter((o) => o.segmentId === nameAt.segmentId && o.end <= nameAt.start).map((o) => o.end)), nameAt.start);
@@ -521,7 +629,7 @@ function partsOf(p: ProposedMedicine, evidence: Evidence[], src: Source, opts: B
   });
 }
 
-function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, opts: BuildOptions, list: MedicineList): Built | null {
+function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, opts: BuildOptions, list: MedicineList, old: Evidence[] = []): Built | null {
   const status = STATUS[p.action];
   const cancel = p.cancelledBy ? src.cite([p.cancelledBy]) : [];
   const whole = evidence.map(src.slice).join(" ");
@@ -579,6 +687,12 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
       : match.status === "unknown" && !find(plain(heardName), DESCRIBED) && !notAMedicine(heardName)
       ? { value: heardName.trim(), text: heardName.trim(), state: "ok", evidence: nameEvidence }
       : { value: match.status === "ask" && match.why !== "near" ? match.name : heardName.trim(), text: match.status === "ask" && match.why !== "near" ? match.name : heardName.trim(), state: "check", evidence: nameEvidence, question: match.question ?? (find(plain(heardName), DESCRIBED) ? "Which medicine is it?" : "Is this a medicine?"), choices: match.choices };
+
+  // "Iron tablet" is iron. Which salt it is, nobody said.
+  if (find(plain(heardName), "(?<=^ )(?:iron|आयरन|irumbu|இரும்பு)(?: (?:tablets?|tabs?|capsules?|caps?|syrup|goli|ki goli|गोली|की गोली|மாத்திரை))?(?= $)")) {
+    line.name = { ...line.name, value: heardName.trim(), text: heardName.trim() };
+    line.generic = "IRON";
+  }
 
   // ---------- Strength ----------
   let strength: Strength | null = null;
@@ -708,7 +822,12 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
   // "Glycomet GP two, twice a day": the one "two" is the strength, so it is not the tablets as well.
   // A bare "do" filed as the amount is never the "do" of "do din".
   const lengths = find(plain(p.amount ?? ""), UNIT_WORDS) ? [] : rest.flatMap((e) => numbersIn(src.slice(e)).filter((n) => n.kind === "days" || n.kind === "hours" || n.kind === "times").map((n) => ({ segmentId: e.segmentId, start: e.start + n.start, end: e.start + n.end })));
-  const amountSaid = ground(p.amount, rest, src, [...(strengthAt && !find(plain(p.amount ?? ""), UNIT_WORDS) ? [strengthAt] : []), ...lengths]);
+  // "Temperature one zero two give Dolo": the two is the end of 102.
+  const runs = rest.flatMap((e) => { const w = tokens(src.slice(e)).filter((t) => /[\p{L}\p{N}]/u.test(t.c)); return w.flatMap((t, i) => (t.n !== undefined && (w[i - 1]?.n !== undefined && w[i - 2]?.n !== undefined) ? [{ segmentId: e.segmentId, start: e.start + t.start, end: e.start + t.end }] : [])); });
+  const near = ground(p.amount, rest, src, [...(find(plain(p.amount ?? ""), UNIT_WORDS) ? [] : runs), ...(strengthAt && !find(plain(p.amount ?? ""), UNIT_WORDS) ? [strengthAt] : []), ...lengths]);
+  // "3 goli" is never the "teen" and the "goli" of "teen din, phir ek goli".
+  const counted = (w: string) => tokens(w).filter((t) => t.n !== undefined).length;
+  const amountSaid = near && counted(src.slice(near)) > counted(p.amount ?? "") ? null : near;
   const amountAt = amountSaid && !rest.some((e) => { const w = tokens(src.slice(e)).filter((t) => /[\p{L}\p{N}]/u.test(t.c)); return e.segmentId === amountSaid.segmentId && places(w, LIMIT).some(([x, y]) => amountSaid.start >= e.start + w[x].start && amountSaid.end <= e.start + w[y].end); }) ? amountSaid : justUnits ? numberAt : null;
   const amountWords = amountAt ? src.slice(amountAt) : "";
   const quantity: ReturnType<typeof parseQuantity> = amountAt ? parseQuantity(amountWords, form) : parseQuantity("");
@@ -787,7 +906,7 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
   }
 
   // "ORS after every motion" says when in its own way. "Only if needed" would say less.
-  const each = line.timing.value?.kind === "asNeeded" && !line.timing.value.maxPerDay ? line.timing.evidence.find((e) => isAll(plain(src.slice(e)), EACH_MOTION)) : undefined;
+  const each = line.timing.value?.kind === "asNeeded" && !line.timing.value.maxPerDay && !line.timing.value.most ? line.timing.evidence.find((e) => isAll(plain(src.slice(e)), EACH_MOTION)) : undefined;
   if (each) {
     line.condition = { value: src.slice(each), text: src.slice(each), state: "ok", evidence: [each] };
     line.timing = blank();
@@ -836,6 +955,20 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
   };
   line.food = simple<Food>(p.food, parseFood, foodText, true);
   line.duration = simple<Duration>(p.duration, parseDuration, durationText, true);
+  // "Single dose at night", filed as "at night". With a length beside it, "single" only means one at a time.
+  const single = order && !p.steps?.length && !(line.duration.value && (!("days" in line.duration.value) || line.duration.value.days > 1)) ? rest.map((e) => ({ e, at: pin(src.slice(e), (w) => (find(plain(w), SINGLE) ? true : null), () => true) })).find((x) => x.at) : undefined;
+  const slot = line.timing.value;
+  if (single?.at && slot && line.timing.state === "ok" && ((slot.kind === "daily" && [slot.morning, slot.noon, slot.evening, slot.night].filter(Boolean).length === 1) || (slot.kind === "times" && slot.perDay === 1))) {
+    const at = slot.kind === "daily" ? (["morning", "noon", "evening", "night"] as const).find((k) => slot[k] > 0)! : undefined;
+    const once: Timing = { kind: "once", ...(at ? { at } : {}) };
+    if (at && slot.kind === "daily" && slot[at] !== 1 && !line.amount.value && ["tablet", "capsule"].includes(form ?? "")) line.amount = { value: { value: slot[at], unit: form as "tablet" }, text: amountText({ value: slot[at], unit: form as "tablet" }), state: "ok", evidence: line.timing.evidence };
+    line.timing = { value: once, text: timingText(once), state: "ok", evidence: [...line.timing.evidence, { ...single.e, start: single.e.start + single.at.start, end: single.e.start + single.at.end }] };
+    p = { ...p, timing: null };
+  } else if (slot?.kind === "once" && slot.at && line.duration.value && "days" in line.duration.value && line.duration.value.days > 1) {
+    const nightly: Timing = { kind: "daily", morning: 0, noon: 0, evening: 0, night: 0, [slot.at]: 1 };
+    line.timing = { ...line.timing, value: nightly, text: timingText(nightly) };
+    p = { ...p, timing: null };
+  }
   line.route = simple<string>(p.route, (s) => ({ value: find(plain(s), "khali pet|khaali pet|pet khaali|pet khali|stomach|खाली पेट") ? null : parseRoute(s) }), (v) => v);
   if (line.route.value && form && ["cream", "ointment", "gel", "skin", "eye", "ear"].includes(form) && line.route.value === "By mouth") line.route = ask({ ...line.route }, `A ${formText(form)} by mouth?`);
   line.side = simple<"left" | "right" | "both">(p.side, (s) => ({ value: parseSide(s, eye) }), (v) => v.toUpperCase());
@@ -851,8 +984,8 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
     const onlyIf = !!find(plain(words), "only (?:if|when)|(?:sirf|bas|keval) (?:agar|jab|tab)|tabhi|सिर्फ (?:अगर|जब|तब)|तभी|mattum");
     const outright = !!find(plain(words), AS_NEEDED);
     // "SOS", and "max 2 in a day" filed apart from it.
-    if (!outright && read?.kind === "asNeeded" && read.maxPerDay && line.timing.value?.kind === "asNeeded" && isAll(plain(words), LIMIT)) {
-      const need: Timing = { kind: "asNeeded", maxPerDay: line.timing.value.maxPerDay ?? read.maxPerDay };
+    if (!outright && read?.kind === "asNeeded" && (read.maxPerDay || read.most) && line.timing.value?.kind === "asNeeded" && isAll(plain(words), LIMIT)) {
+      const need: Timing = { ...read, ...line.timing.value };
       line.timing = { ...line.timing, value: need, text: timingText(need), evidence: [...line.timing.evidence, conditionAt] };
     }
     const capOnly = !!line.timing.evidence.some((e) => e === conditionAt);
@@ -861,7 +994,7 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
     if (reason && !capOnly) line.condition = { value: reason.text, text: reason.text, state: "ok", evidence: [{ ...conditionAt, start: conditionAt.start + reason.start, end: conditionAt.start + reason.start + reason.text.length }] };
     const now = line.timing.value;
     if (outright && read?.kind === "asNeeded" && now?.kind !== "asNeeded" && !line.timing.question) {
-      const need: Timing = read.maxPerDay || now?.kind !== "times" ? read : { kind: "asNeeded", maxPerDay: now.perDay };
+      const need: Timing = read.maxPerDay || read.most || now?.kind !== "times" ? read : { kind: "asNeeded", maxPerDay: now.perDay };
       const at = pin(words, (w) => (find(plain(w), AS_NEEDED) ? true : null), () => true)!;
       line.timing = { value: need, text: timingText(need), state: "ok", evidence: [...(need === read ? [] : line.timing.evidence), { ...conditionAt, start: conditionAt.start + at.start, end: conditionAt.start + at.end }] };
     } else if (!now && !line.timing.question && (read?.kind === "asNeeded" || (onlyIf && find(plain(words), "if|when|agar|jab|tab|tabhi|ho|अगर|जब|तब|तभी|हो|irundha|vandha|இருந்தா|வந்தா")))) {
@@ -937,11 +1070,15 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
     line.status = "continue";
     line.steps = undefined;
     held = true;
-    addSaid({ line }, sentences(evidence, src), evidence);
+    line.hold = true;
+    // "Tooth extraction on Monday. Hold clopidogrel for 5 days before that": without the sentence before it, "that" is nothing.
+    const event = eventBefore(evidence, src);
+    if (event) line.evidence.push(event);
+    addSaid({ line }, [event ? src.slice(event).trim().replace(/^[\p{L} ]{2,14}:\s*/u, "").replace(/[.।\s]+$/, "") : "", sentences(evidence, src)].filter(Boolean).join(". "), event ? [event, ...evidence] : evidence);
     for (const x of aboutTheStop) addSaid({ line }, x, []);
   }
   if (p.previously) {
-    const at = ground(p.previously, [...evidence, ...cancel], src);
+    const at = oldDoseAt(p.previously, [...evidence, ...cancel, ...old], src, { name: nameAt, now: strengthAt, insulin: isInsulin, list });
     const was = at ? parseStrength(src.slice(at)) : null;
     // "Telma 40 chal rahi hai? Usko Telma H 40 kar do": the old strength belongs to the old name.
     const older = at && mentionsIn(src.segments[src.at.get(at.segmentId)!].text, list).filter((m) => m.start <= at.start).at(-1);
@@ -949,8 +1086,14 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
     if (was && other?.status === "ok") line.previously = `${other.name} ${strengthText(distinct(other.products.flatMap((x) => x.strengths.filter((y) => fits(y, was) === "yes")))[0] ?? asSaid(was))}`;
     // Insulin is counted in units. "Earlier 16 and 8" is two doses, and never milligrams.
     else if (was && isInsulin) line.previously = `${was.amounts.join(" and ")} units`;
-    else if (was) line.previously = strengthText(distinct(products.flatMap((x) => x.strengths.filter((s) => fits(s, was) === "yes")))[0] ?? asSaid(was));
+    // "One in the morning" is how many, and never 1 mg.
+    else if (was && !(was.unit === "" && was.amounts.every((n) => n <= 4) && products.length && !products.some((x) => x.strengths.some((y) => fits(y, was) === "yes")))) line.previously = strengthText(distinct(products.flatMap((x) => x.strengths.filter((s) => fits(s, was) === "yes")))[0] ?? asSaid(was));
     if (line.previously && [line.strength.text, line.amount.text].includes(line.previously)) line.previously = undefined;
+  }
+  // "Changed" with an old dose nobody gave, and no word of a change: "levipil five hundred twice daily to continue".
+  if (p.previously && !line.previously && !old.length && line.status === "changed") {
+    const words = plain(sentences(evidence, src));
+    if (!find(words, CHANGE_WORDS)) line.status = saysGoOn(words) || find(words, "waise hi|waisa hi|as usual|as before|वैसे ही") ? "continue" : "new";
   }
   // "Roz nahi lena hai" says how often, not whether.
   // "Khali pet mat lena" and "sharab mat peena" refuse something else, so only a clause with nothing but the refusal counts.
@@ -1094,6 +1237,27 @@ function said1<T>(spans: Evidence[], src: Source, read: (words: string) => { val
 }
 
 /** The whole sentences these words stand in. */
+/** The sentence that says what "before that" is about: an operation, a test or a day. */
+function eventBefore(evidence: Evidence[], src: Source): Evidence | null {
+  for (const e of evidence) {
+    const text = src.segments[src.at.get(e.segmentId)!].text;
+    const s = sentence(text, e.start, e.end);
+    if (!find(plain(text.slice(s.start, s.end)), "(?:before|after|from|until|till) (?:that|this|it|then)|the day after|the day before|(?:uske|usse|us se|iske|isse|us) (?:pehle|baad|din)|(?:उसके|उससे|इसके|इससे) (?:पहले|बाद)|adhukku (?:munnadi|apram)")) continue;
+    const lead = text.slice(0, s.start).trimEnd();
+    const before = lead ? { id: e.segmentId, text: lead } : src.segments[src.at.get(e.segmentId)! - 1];
+    if (!before || (before as Segment).source === "photo") continue;
+    const end = before.text.trimEnd().length;
+    const p = sentence(before.text, Math.max(0, end - 2), end);
+    // "Farida Sheikh 39 F, tooth is coming out on Saturday": from the comma before the event on.
+    const all = before.text.slice(p.start, end);
+    const word = tokens(all).find((t) => find(` ${t.c} `, `${EVENT}|${DAY_NAMES}`));
+    const comma = word ? all.slice(0, word.start).lastIndexOf(",") + 1 : 0;
+    const start = p.start + comma + /^\s*/.exec(all.slice(comma))![0].length;
+    if (evidence.some((x) => x.segmentId === before.id && x.start < end && start < x.end)) continue;
+    if (find(plain(before.text.slice(start, end)), `${EVENT}|${DAY_NAMES}`) && !/[?？]\s*$/.test(before.text.slice(start, end))) return { segmentId: before.id, start, end };
+  }
+  return null;
+}
 function sentences(evidence: Evidence[], src: Source): string {
   const out: string[] = [];
   for (const e of evidence) {
@@ -1230,6 +1394,42 @@ const otherForm = (a: Built, b: Built) => {
   return !!a.form && !!b.form && !sameForm(a.form, b.form) && (said(a) || said(b));
 };
 
+/**
+ * "Till 36 weeks", said to a woman 20 weeks pregnant, is a week of the pregnancy. Read as a length it gave 252 days of aspirin.
+ * The words print as they were said, with no number of days. "For 12 weeks" is a length, and so is "till 2 weeks" when she is past that.
+ */
+function tillWeek(b: Built, src: Source) {
+  const spoken = src.segments.filter((s) => s.source !== "photo").map((s) => s.text);
+  const said = spoken.map((x) => pregnancyIn(x)?.text ?? "").filter(Boolean);
+  const pregnant = said.length > 0 || spoken.some(saysPregnant);
+  const [week, month] = ["weeks", "months?"].map((u) => Number(said.map((x) => new RegExp(`, (\\d+) ${u}$`).exec(x)?.[1]).find(Boolean) ?? 0));
+  const reached = week || Math.round(month * 4.35);
+  const { line } = b;
+  const isWeek = (e: Evidence | undefined): Evidence | null => {
+    if (!e) return null;
+    const text = src.segments[src.at.get(e.segmentId)!].text;
+    // The reader may file only "36 weeks".
+    const from = Math.max(0, e.start - 14);
+    const at = pin(text.slice(from, e.end + 14), (w) => {
+      const s = plain(w);
+      const m = find(s, "(?:till|until|untill|til|upto|up to) (?:the )?(\\d+)(?:st|nd|rd|th)? (weeks?|wks?|months?)|(\\d+) (weeks?|hafte|hafta|हफ्ते|हफ्ता|vaaram|வாரம்|months?|mahine|mahina|महीने|महीना|maasam|மாசம்|மாதம்) (?:tak|तक|varai|varaikkum|வரை|வரைக்கும்)");
+      if (!m) return null;
+      const n = Number(m[1] ?? m[3]) * (/^(?:m|म|மா)/.test(m[2] ?? m[4]) ? 4.35 : 1);
+      return (pregnant ? n > reached : n >= 20) ? m[0] : null;
+    }, (x, y) => x === y);
+    return at && from + at.start < e.end && e.start < from + at.end ? { segmentId: e.segmentId, start: from + at.start, end: from + at.end } : null;
+  };
+  const at = line.duration.value && "days" in line.duration.value ? isWeek(line.duration.evidence[0]) : null;
+  if (at) {
+    line.duration = blank();
+    addSaid(b, src.slice(at), [at]);
+  }
+  for (const x of line.steps ?? []) {
+    const own = x.duration ? isWeek(x.evidence.find((e) => find(plain(src.slice(e)), "till|until|til|upto|up to|tak|तक|varai|varaikkum|வரை|வரைக்கும்"))) : null;
+    if (own) Object.assign(x, { duration: null, said: [x.said, src.slice(own)].filter(Boolean).join(", "), text: [x.amount || x.timing ? x.text.split(", ").filter((t) => t !== durationText(x.duration!)).join(", ") : "", src.slice(own)].filter(Boolean).join(", ") });
+  }
+}
+
 /** "Telma 40 chal rahi hai?" "Usko Telma H 40 kar do": the line for Telma H says it was Telma 40, or nobody tells the patient to drop the old one. */
 function oldName(b: Built, built: Built[], src: Source, list: MedicineList) {
   const { line } = b;
@@ -1345,7 +1545,7 @@ const ALL_OF_THEM = "(?:all|all of (?:them|these|this)|all (?:these|the) (?:medi
 function settle(built: Built[]): Built[] {
   const out: Built[] = [];
   for (const b of [...built].sort((x, y) => x.order - y.order)) {
-    const twin = out.find((o) => sameMedicine(o, b) && !onOtherDays(o.line.timing.value, b.line.timing.value) && !(o.group && o.group === b.group) && !otherForm(o, b) && !otherName(o, b) && (o.line.status === b.line.status || (isOrder(o.line) && isOrder(b.line))));
+    const twin = out.find((o) => sameMedicine(o, b) && !onOtherDays(o.line.timing.value, b.line.timing.value) && !(o.group && o.group === b.group) && !otherForm(o, b) && !otherName(o, b) && o.away?.who === b.away?.who && (o.line.status === b.line.status || (isOrder(o.line) && isOrder(b.line))));
     if (twin && b.line.status !== "cancelled") {
       join(twin, b);
       continue;
@@ -1739,6 +1939,8 @@ function aboutThePatient(proposal: Proposal, src: Source): Proposal {
   return { ...proposal, complaints: proposal.complaints.map(mine), history: proposal.history.map(mine), allergies: proposal.allergies.map(mine) };
 }
 
+const NEXT_IN =
+  "(?<=^ )(?:(?:ok|okay|haan|ji|sari|yes|hello|hi) )?(?:next(?: please)?(?= $)|next patient|agle ko (?:bhejo|bhejiye|bulao)|agla (?:patient|mareez|number)|token number|(?:namaste|namaskar|namaskaram|vanakkam|good morning|good afternoon|good evening|नमस्ते|नमस्कार|வணக்கம்)(?= [^ ])(?! (?:theek|bye|take care|ji $|dhanyavaad|dhanyawad|thank|thanks|nandri|phir|fir|ok|okay|अच्छा|धन्यवाद|நன்றி))|(?:aaiye|aao|come in|आइए|vaanga|வாங்க) (?:[^ ]+ ){0,2}?(?:baithiye|baitho|bataiye|sit|बैठिए|बताइए|ukkarunga|உட்காருங்க|enna)|(?:please )?(?:have a|take a) seat|अगला (?:मरीज|पेशेंट|नंबर)|अगले को (?:भेजो|भेजिए|बुलाओ)|(?:doctor |डॉक्टर )?(?:inko|isko|unko|inhe|इनको|इसको|उनको|इन्हें) (?:bhi|भी) (?:zara |ज़रा |जरा )?(?:dekh|check|देख)|(?:[^ ]+ ){0,6}?(?:look at|see|check) (?:my|her|his) (?:husband|wife|son|daughter|brother|sister|father|mother|friend) (?:too|also)|(?:ivarai|ivangalai|இவரை|இவங்களை|இவரையும்|இவங்களையும்) (?:[^ ]+ ){0,2}?(?:paarunga|பாருங்க)|टोकन नंबर|அடுத்த (?:பேஷண்ட்|ஆள்)|அடுத்தவங்க)";
 /** A second name, age and sex in one visit is a second patient. */
 const PERSON = "him|her|father|mother|husband|wife|son|daughter|brother|sister|baby|papa|mummy|maa|pati|patni|bete|beti|bachche|पापा|मम्मी|बेटे|बेटी|पति|पत्नी|appa|amma|appavukku|ammavukku|அப்பாவுக்கு|அம்மாவுக்கு";
 function secondPatient(segments: Segment[], list: MedicineList, medicines: ProposedMedicine[]): Evidence | undefined {
@@ -1761,6 +1963,19 @@ function secondPatient(segments: Segment[], list: MedicineList, medicines: Propo
       if (one && one !== who && theirs.length && theirs.every((m) => m.about === "other")) continue;
       if (one && one !== who) return { segmentId: seg.id, start: start + x.length - x.trimStart().length, end: start + x.trimEnd().length };
       one = who;
+    }
+  }
+  // "Thank you doctor." "Namaste, please have a seat." A greeting after an order is the next person walking in.
+  // "Name?" on its own is not one, because many doctors ask it last. A bare "Namaste" may be a goodbye.
+  const given = medicines.filter((m) => m.action !== "taking" && m.about !== "other").flatMap((m) => m.quotes.flatMap((q) => { const k = segments.findIndex((x) => x.id === q.segmentId); const hit = k < 0 ? undefined : locate(segments[k].text, q.quote)[0]; return hit ? [{ k, end: hit.end }] : []; })).sort((a, b) => a.k - b.k || a.end - b.end)[0];
+  if (given) for (const [k, seg] of segments.entries()) {
+    if (seg.source === "photo" || k < given.k) continue;
+    let from = 0;
+    for (const x of seg.text.split(/(?<=[.?!।\n])(?=\s)|\n/)) {
+      const start = seg.text.indexOf(x, from);
+      from = start + x.length;
+      if (k === given.k && start < given.end) continue;
+      if (find(plain(x.replace(/^\s*[\p{L} .]{2,20}:\s*/u, "")), NEXT_IN)) return { segmentId: seg.id, start: start + x.length - x.trimStart().length, end: start + x.trimEnd().length };
     }
   }
   return undefined;
@@ -1790,7 +2005,7 @@ function lastAllergies(previous: NonNullable<PadInput["previous"]>, now: FactLin
 const sameAllergy = (a: string, b: string) => { const [x, y] = [allergens(a), allergens(b)]; return [...x.ingredients].some((i) => y.ingredients.has(i)) || x.classes.some((c) => y.classes.includes(c)); };
 
 /** Name, sex, age and weight as they were said. The doctor's own entry always wins over these. */
-function whoIs(proposal: Proposal, segments: Segment[], src: Source, list: MedicineList, split: Evidence | undefined): Pad["who"] {
+function whoIs(proposal: Proposal, segments: Segment[], src: Source, list: MedicineList, split: Evidence | undefined, whose?: Page): Pad["who"] {
   const p = proposal.patient;
   const quotes = src.cite(p.quotes);
   const mine = segments.filter((s) => s.source !== "photo").filter((s) => !split || src.order({ segmentId: s.id, start: 0, end: 0 }) < src.order(split));
@@ -1821,6 +2036,19 @@ function whoIs(proposal: Proposal, segments: Segment[], src: Source, list: Medic
   const weighed = measures.find((m) => m.what === "Weight" && fits(m.n) && (kg === null || Math.abs(m.n - kg) < 0.5));
   if (weighed) who.weightKg = field(weighed.n, weighed.text, weighed.at);
   else if (kg !== null && fits(kg)) who.weightKg = field(kg, `${kg} kg`, quotes);
+  // "For Riya, 20 kg, paracetamol": the order itself says whose page this is.
+  const page = whose?.page;
+  if (whose?.kinAge) who.ageYears ??= field(whose.kinAge.n, `${whose.kinAge.n} y`, [whose.kinAge.at]);
+  if (page?.name && !page.weak && (!who.name || locate(who.name.text, page.name.split(" ")[0]).length)) {
+    // "பிரியாவுக்கு" holds the name, with an ending no quote would have.
+    const at = mine.flatMap((s) => { const k = s.text.indexOf(page.name!); return k < 0 ? [] : [{ segmentId: s.id, start: k, end: k + page.name!.length }]; })[0];
+    if (at) {
+      who.name ??= field(page.name, page.name, [at]);
+      if (page.age) who.ageYears ??= field(page.age, `${page.age} y`, [at]);
+      if (page.kg) who.weightKg ??= field(page.kg, `${page.kg} kg`, [at]);
+      if (page.sex) who.sex ??= field(page.sex, sexText[page.sex], [at]);
+    }
+  }
   return Object.keys(who).length ? who : undefined;
 }
 /**
@@ -1927,6 +2155,16 @@ function editField(b: Built, field: keyof MedicineLine, text: string, c: EditCon
         line.status = line.status === "new" ? "cancelled" : "stopped";
         line.name = { value: line.name.value, text: line.name.text, state: "doctor", evidence: line.name.evidence };
         b.confirmed = true;
+        break;
+      }
+      if (text === YES && b.away && !b.away.answered) {
+        // It is for this patient after all, and whatever the name asked before is asked now.
+        b.away.answered = true;
+        line.name = b.away.was ?? line.name;
+        break;
+      }
+      if (text === NOT_THEIRS) {
+        c.removed.add(line.id);
         break;
       }
       if (text === YES || text === NO) {

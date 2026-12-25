@@ -17,6 +17,8 @@ export type Working = {
   form: string | null;
   /** Shared by the lines of one order with two strengths at two times. */
   group?: string;
+  /** Said for somebody else, so it never adds to this patient's day. */
+  elsewhere?: boolean;
   /** The name came through the microphone or a recording, and nobody typed it. */
   byEar?: boolean;
 };
@@ -42,6 +44,13 @@ export function unitsTaken(timing: Timing | null, amount: Amount | null): { day:
     const slots = [timing.morning, timing.noon, timing.evening, timing.night];
     const each = amount && !COUNTED.has(amount.unit) ? amount.value : 1;
     return { day: slots.reduce((a, b) => a + b, 0) * each, dose: Math.max(...slots) * each };
+  }
+  // "2 capsules, not more than 4 in a day" is 4 at the most, whatever the number of times.
+  if (timing.kind === "asNeeded" && timing.most) {
+    const each = amount?.value ?? Math.min(1, timing.most.value);
+    const times = timing.maxPerDay ? timing.maxPerDay * each : Infinity;
+    const solid = (u: Amount["unit"]) => (u === "capsule" ? "tablet" : u);
+    return !amount || solid(amount.unit) === solid(timing.most.unit) ? { day: Math.min(times, Math.max(timing.most.value, each)), dose: each } : null;
   }
   // The most in any one day. A weekly or monthly dose still counts in full on its own day.
   const rate = ["weekly", "alternate", "spaced"].includes(timing.kind) ? 1 : perDay(timing);
@@ -189,7 +198,7 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
 
   // Stop 3: the same ingredient summed across lines and combinations.
   const sums = new Map<string, { total: number; lines: Working[]; complete: boolean }>();
-  for (const w of orders.filter(systemic))
+  for (const w of orders.filter((w) => systemic(w) && !w.elsewhere))
     for (const x of taken(w) ?? []) {
       const s = sums.get(x.ingredient) ?? { total: 0, lines: [], complete: true };
       s.total += x.day;
@@ -228,7 +237,7 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
   }
 
   // Amber: the same ingredient in two lines, counting what the patient already takes.
-  const present = work.filter((w) => (isOrder(w.line) || w.line.status === "taking") && systemic(w));
+  const present = work.filter((w) => (isOrder(w.line) || w.line.status === "taking") && systemic(w) && !w.elsewhere);
   const seen = new Map<string, Working[]>();
   for (const w of present) for (const i of generic(w)) seen.set(i, [...(seen.get(i) ?? []), w]);
   const said = new Set<string>();

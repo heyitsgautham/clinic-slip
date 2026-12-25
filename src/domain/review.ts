@@ -24,8 +24,10 @@ export function reviewReason(clause: string): string | null {
   const words = plain(clause);
   const about = symptom(words);
   if (find(words, WORSE) && (about || find(words, IF))) return about ? `worse:${about}` : "worse";
-  if (about && find(words, STAYS)) return `stays:${about}`;
-  if (find(words, `${NOT_BETTER}|symptoms? (?:continue|persist)|problem (?:continues|persists)`) || (find(words, STAYS) && !find(words, ILL))) return "better";
+  // "Levipil to continue, EEG review after three months" has no "if" in it, and says nothing of getting better.
+  const stays = !!find(words, STAYS) && (!!find(words, IF) || !find(words, "continue|continues|continuing|persist|persists|persisting|remains|stays"));
+  if (about && stays) return `stays:${about}`;
+  if (find(words, `${NOT_BETTER}|symptoms? (?:continue|persist)|problem (?:continues|persists)`) || (stays && !find(words, ILL))) return "better";
   if (find(words, NEEDED)) return "needed";
   // An "if" we don't know is shown in the doctor's own words, cut at the comma.
   const at = /(?:^|[\s,])((?:if|unless|in case)\s[^,.;\n]{3,60})/i.exec(clause);

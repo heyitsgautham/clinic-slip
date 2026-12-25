@@ -229,7 +229,7 @@ describe("2. what the page showed and got wrong", () => {
     ["other days of the week", "c11", ["Dytor | 10 mg | 3 times a week, Monday, Wednesday, Friday | 30 days", "Dytor | 20 mg | 3 times a week, Tuesday, Thursday, Saturday | 30 days"]],
     ["a thyroid dose by the day", "e02", ["Thyronorm | 100 mcg | 5 times a week, Monday to Friday | Empty stomach | 90 days", "Thyronorm | 125 mcg | Twice a week, Saturday, Sunday | Empty stomach | 90 days"]],
     ["daily from Tuesday to Sunday", "c13", ["Evion | 400 mg | 6 times a week, Tuesday to Sunday"]],
-    ["at the onset of migraine", "c16", ["Ultracet | Only if needed, up to 2 a day | 3 days", 'Naxdom | 500 mg + 10 mg | maximum 2 per week | "at onset of migraine"']],
+    ["at the onset of migraine", "c16", ["Ultracet | Only if needed, up to twice a day | 3 days", 'Naxdom | 500 mg + 10 mg | maximum 2 per week | "at onset of migraine"']],
     ["x 3 and x 30 are days", "b12", ["Dolo | 650 mg | 1 tablet | 1-1-1 | 3 days", "Azithral | 500 mg | 1 tablet | 1-0-0 | 3 days", "Levocet | 5 mg | 1 tablet | 0-0-1 | 5 days", "Becosules | 1 capsule | 0-1-0 | 30 days"]],
     ["x 1/12 is a month", "d26", ["Livogen | 1 tablet | Once a day | 30 days", "Zentel | 400 mg | Once only, now", "Pan | 40 mg | 1 tablet | Once a day | Before food | 7 days"]],
     ["a condition for stopping, beside the order", "e10", ['continue | Glycomet | 500 mg | Twice a day | "Stop Glycomet if vomiting or loose motions"', "continue | Telma | 40 mg | Once a day"]],
@@ -390,7 +390,7 @@ describe("the reviewer's report", () => {
     const words = "Take paracetamol 500 mg only if the headache is bad, not more than three in a day.";
     for (const m of [{ timing: "not more than three in a day" }, { amount: "three", timing: "in a day" }, { amount: "three" }]) {
       const pad = build([words], { medicines: [med(words.slice(5, -1), { name: "paracetamol", strength: "500 mg", condition: "only if the headache is bad", ...m })] });
-      expect(rows(pad)).toEqual(["Paracetamol | 500 mg | Only if needed, up to 3 a day | only if the headache is bad"]);
+      expect(rows(pad)).toEqual(["Paracetamol | 500 mg | Only if needed, up to 3 times a day | only if the headache is bad"]);
       expect(messages(pad, "stop")).toEqual([]);
     }
   });
@@ -557,7 +557,7 @@ describe("the voice report", () => {
     const words = "Tablet Olmez 20, once daily in the morning, for one month. Capsule Omez 20, before breakfast, for two weeks.";
     const omez = "Capsule Omez 20, before breakfast, for two weeks";
     const both = [med("Tablet Olmez 20, once daily in the morning, for one month", { name: "Olmez", form: "Tablet", strength: "20", timing: "once daily in the morning", duration: "one month" }), med(omez, { name: "Omez", form: "Capsule", strength: "20", timing: "before breakfast", food: "before breakfast", duration: "two weeks" })];
-    expect(rows(build([words], { medicines: both }))).toEqual(["Olmez | 20 mg | 1-0-0 | 30 days", "Omez | 20 mg | 1-0-0 | Before food | 14 days"]);
+    expect(rows(build([words], { medicines: both }))).toEqual(["Olmez | 20 mg | 1-0-0 | 30 days", "Omez | 20 mg | 1-0-0 | Before breakfast | 14 days"]);
     // The second one filed as something told to the patient, with the first one misheard.
     const heard = words.replace("Olmez", "Omes");
     const pad = build([heard], { medicines: [{ ...both[0], name: "Omes", quotes: [{ segmentId: "s1", quote: "Tablet Omes 20, once daily in the morning, for one month" }] }], toldPatient: [{ quotes: [{ segmentId: "s1", quote: omez }], medicineName: "Omez", timing: "before breakfast", duration: "two weeks" }] });
@@ -691,7 +691,7 @@ describe("nothing the reader kept is lost", () => {
   });
   test("'not more than two a day' joins 'if there is pain'", () => {
     const words = "Naxdom 500 dard ho tab ek, din mein do se zyada nahi";
-    expect(build([words], { medicines: [med(words, { name: "Naxdom", strength: "500", amount: "ek", timing: "dard ho tab", condition: "dard ho tab", instructions: ["din mein do se zyada nahi"] })] }).medicines[0].timing.text).toBe("Only if needed, up to 2 a day");
+    expect(build([words], { medicines: [med(words, { name: "Naxdom", strength: "500", amount: "ek", timing: "dard ho tab", condition: "dard ho tab", instructions: ["din mein do se zyada nahi"] })] }).medicines[0].timing.text).toBe("Only if needed, up to twice a day");
   });
   test("a condition on a test is still a condition on the medicine", () => {
     const words = "Start Eltroxin 25 empty stomach only after TSH report comes";
@@ -776,7 +776,7 @@ describe("the lead's list of 25 December", () => {
     const words = "Dolo 650 if fever above 101, gap of 6 hours, not more than 3 a day";
     for (const m of [{ instructions: ["gap of 6 hours", "not more than 3 a day"] }, { timing: "not more than 3 a day", instructions: ["gap of 6 hours"] }]) {
       const pad = build([words], { medicines: [med(words, { name: "Dolo", strength: "650", condition: "if fever above 101", ...m })], advice: [fact("not more than 3 a day", "Not more than 3 a day")] });
-      expect([rows(pad), questions(pad), pad.advice, pad.tray]).toEqual([['Dolo | 650 mg | Only if needed, up to 3 a day | if fever above 101 | "gap of 6 hours"'], [], [], []]);
+      expect([rows(pad), questions(pad), pad.advice, pad.tray]).toEqual([['Dolo | 650 mg | Only if needed, up to 3 times a day | if fever above 101 | "gap of 6 hours"'], [], [], []]);
     }
   });
 });
@@ -787,10 +787,10 @@ describe("the release test of 25 December", () => {
   const show = (id: string, o?: Extra) => build(all[id].words, { ...all[id].proposal, medicines: (all[id].proposal.medicines ?? []).map((m) => ({ ...med("", { name: m.name }), ...m, steps: m.steps?.map((x) => ({ ...{ amount: null, timing: null, duration: null }, ...x })) })) }, o);
   const EXPECTED: Record<string, string[]> = {
     "a04": ["Dytor | 10 mg | 1 tablet | 1-0-0 | \"if your weight goes up two kilos in two days take two that day\"","Lanoxin | 0.25 mg | ½ tablet | 5 times a week? | \"0.25 half tablet, five days a week, leave Saturday and Sunday\"?"],
-    "a05": ["continue | Ecosprin | 75 mg | \"Ecosprin 75 leave it from today, begin again the day after the extraction\"","Amoxil | 500 | 3 times a day? | 5 days | \"500 TDS 5 days, start Friday night\"?"],
+    "a05": ["continue | Ecosprin | 75 mg | \"tooth is coming out on Saturday. Ecosprin 75 leave it from today, begin again the day after the extraction\"","Amoxil | 500 | 3 times a day? | 5 days | \"500 TDS 5 days, start Friday night\"?"],
     "a09": ["continue | Telma | 40 mg | \"Telma 40 mat lo jab tak ulti dast band na ho jaye, uske baad roz ek\"","Oral Rehydration Salts | after every motion","Emeset | 4 mg | Only if needed"],
     "a16": ["continue | Levipil | 500 mg | 1-0-0 | 30 days","continue | Levipil | 750 mg | 0-0-1 | 30 days"],
-    "a26": ["Mixtard 30/70 | units | 20-0-12 | Before food | \"half hour before breakfast\"","Glycomet | 500 mg | 0-1-0 | With food"],
+    "a26": ["Mixtard 30/70 | units | 20-0-12 | Before breakfast and dinner | \"half hour before breakfast\"","Glycomet | 500 mg | 0-1-0 | With lunch"],
     "a30": ["Vigamox | 1 drop | Every 2 hours | 2 days | RIGHT EYE | then 4 times a day, 7 days","Pred Forte | 4 times a day | 7 days | RIGHT EYE | then 3 times a day, 7 days | then Twice a day, 7 days | then Once a day, 7 days"],
     "b31": ["Timolol | 5 mg/ml | Morning 1, evening 1 | BOTH EYES","Latanoprost | 0-0-1 | LEFT EYE | \"Wait ten minutes between the two\""],
     "b32": ["Ciplox | 3 drops | 3 times a day | 5 days | LEFT EAR | \"written eye/ear on bottle\"","Otrivin adult | 2 drops | 0-0-1? | 5 days | \"two drops each nostril at night, not beyond 5 days\"?"],
@@ -799,7 +799,7 @@ describe("the release test of 25 December", () => {
     "b41": ["Mecobalamin | 1500 mcg? | Every other day | then weekly four | then Once a month | \"five injections\""],
     "c65": ["Glycomet | 500 mg | 1-0-2 | 30 days","Telma | 40 mg | 1 tablet | 1-0-0 | 30 days"],
     "c69": ["Glycomet | 1000 mg | 1-0-0 | After food | 30 days","Glycomet | 500 mg | 0-0-1 | After food | 30 days"],
-    "c71": ["Gabapin | 100 mg | 1-0-0 | After food | 15 days","Gabapin | 300 mg | 0-0-1 | 15 days"],
+    "c71": ["Gabapin | 100 mg | 1-0-0 | After breakfast | 15 days","Gabapin | 300 mg | 0-0-1 | 15 days"],
     "c72": ["Lasix | 40 mg | 1-0-0 | \"If feet swell up more, take one extra at 2 pm that day\""],
     "c73": ["Amlong | 5 mg | 1 tablet | 1-0-0 | \"agar upar wala BP 160 se zyada aaye to us din do le lena\""],
     "c75": ["Glycomet | 500 mg | Twice a day | 30 days"],
@@ -823,9 +823,9 @@ describe("the release test of 25 December", () => {
     "e05": ["Calpol | 250 mg/5 ml | 1 teaspoon (5 ml) | Only if needed | \"6 hrly\"","Ambrodil S | ½ teaspoon (2.5 ml) | 3 times a day | 5 days"],
     "e06": ["Eliquis | 5 mg | Twice a day | \"In case of any bleeding from gums only 2.5 twice daily and come to me\""],
     "f01": ["Telma | 40 mg | Once a day | 30 days","Amlong | 5 mg | Once a day | 30 days"],
-    "f02": ["Mixtard | units | 24-0-0 | Before food | \"if fasting sugar comes below 90 take 16 only\""],
+    "f02": ["Mixtard | units | 24-0-0 | Before breakfast | \"if fasting sugar comes below 90 take 16 only\""],
     "f03": ["Wysolone | 20 mg | 1-0-0 | 5 days","Wysolone | 10 mg | Evening 1 | 5 days"],
-    "o02": ["Pan | 40 mg | Once a day | Before food | 14 days","Mucaine | 10 ml | 3 times a day | Before food | 7 days"],
+    "o02": ["Pan | 40 mg | 1-0-0 | Before breakfast | 14 days","Mucaine | 10 ml | 3 times a day | Before food | 7 days"],
     "o06": ["Naxdom | 500 mg + 10 mg | Only if needed","Flunarin | 10 | 0-0-1 | 30 days"],
     "o08": ["Oral Rehydration Salts","Zinc Sulphate | 20 mg | Once a day | 10 days","Sporlac DS | Twice a day | 5 days"],
   };
@@ -853,12 +853,12 @@ describe("the release test of 25 December", () => {
     // A limit is no correction, though it has a "se" and a "nahi" in it, or a "than".
     for (const [words, quote, most] of [["Crocin 500 dard ho to ek goli, din mein teen se zyada nahi", "Crocin 500 dard ho to ek goli, din mein", "teen se zyada nahi"], ["Crocin 500 one tablet if pain, never more than three in a day", "Crocin 500 one tablet if pain", "more than three in a day"]] as const) {
       const l = build([words], { medicines: [med(quote, { name: "Crocin", strength: "500", amount: quote.includes("ek goli") ? "ek goli" : "one tablet", condition: quote.includes("dard") ? "dard ho to" : "if pain" })] }).medicines[0];
-      expect(`${l.timing.text} ${l.asSaid?.text ?? ""}`, words).toMatch(new RegExp(`up to 3 a day|${most}`));
+      expect(`${l.timing.text} ${l.asSaid?.text ?? ""}`, words).toMatch(new RegExp(`up to 3 times a day|${most}`));
     }
     // The reader stops early, and files the whole order as advice too. The limit is still on the line.
     const fever = "Crocin 500 dard ho to ek goli, din mein teen se zyada nahi";
     const [short] = build([fever], { medicines: [med("Crocin 500 dard ho to ek goli, din mein", { name: "Crocin", strength: "500", amount: "ek goli", condition: "dard ho to" })], advice: [fact(fever, "Not more than 3 a day")] }).medicines;
-    expect(`${short.timing.text} ${short.asSaid?.text ?? ""}`).toMatch(/up to 3 a day|teen se zyada nahi/);
+    expect(`${short.timing.text} ${short.asSaid?.text ?? ""}`).toMatch(/up to 3 times a day|teen se zyada nahi/);
     // The number stands beside the first of two mentions, and the reader pointed at the second.
     const two2 = "Amoxyclav 625 BD for seven days.\nTake this antibiotic, Amoxyclav, morning and evening for five days.";
     expect(build([two2], { medicines: [{ ...med("Amoxyclav, morning and evening for five days", { name: "Amoxyclav", strength: "625", timing: "BD", duration: "five days" }), quotes: [{ segmentId: "s1", quote: "Amoxyclav, morning and evening for five days" }, { segmentId: "s1", quote: "Amoxyclav 625 BD for seven days" }] }] }).medicines[0].asSaid?.text).toContain("seven days");
@@ -1007,6 +1007,6 @@ describe("the release test of 25 December", () => {
   });
   test("a stop until something ends is a hold, and 'begin again' too", () => {
     expect(rows(show("a09"))[0]).toBe('continue | Telma | 40 mg | "Telma 40 mat lo jab tak ulti dast band na ho jaye, uske baad roz ek"');
-    expect(patientText(show("a05").medicines[0], "en")).toBe("Ecosprin 75 leave it from today, begin again the day after the extraction.");
+    expect(patientText(show("a05").medicines[0], "en")).toBe("tooth is coming out on Saturday. Ecosprin 75 leave it from today, begin again the day after the extraction.");
   });
 });

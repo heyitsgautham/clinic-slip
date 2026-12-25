@@ -149,6 +149,8 @@ export function buildFacts(section: FactSection, facts: ProposedFact[], ctx: Fac
       continue;
     }
     if (f.present && (section === "advice" || (section === "diagnosis" && !find(s, MAYBE))) && losesNo(said, text)) text = spoken(said);
+    // "Do not take them together" was once cut to "Do not take iron", which is the opposite of the order beside it.
+    if (section === "advice" && find(s, "together|saath|sath|साथ|ek saath|onnaa|ஒன்றாக|சேர்த்து|them|these|both|dono|inko|दोनों|rendum|இரண்டும்") && !find(plain(text), "together|with|gap|apart|same time|saath|sath|साथ|them|these|both|dono|दोनों|and|rendum|இரண்டும்|ஒன்றாக|சேர்த்து")) text = spoken(said);
     const saysNo = noCount(said, false) > 0 && !saysKeepGoing(said);
     // "Bhookh nahi lagti" is a loss of appetite, so its "no" is already in the text.
     if (f.present && saysNo && !NO_WORDS.test(text) && !LACKING.test(text) && (section === "complaints" || section === "allergies" || section === "history" || section === "findings") && (onlyNo(s, text) || saidNo(said, text) || (section === "allergies" && (!mentionsIn(said).length || !!find(s, `(?:${ALLERGY_WORDS}) (?:[^ ,.]+ ){0,2}(?:${NEGATION})`))))) {
@@ -156,7 +158,8 @@ export function buildFacts(section: FactSection, facts: ProposedFact[], ctx: Fac
       notes.push("Is this a yes or a no?");
     }
     // "Bukhar nahi, khansi hai" quoted for a cough that is marked as absent.
-    if (denied && saysNo && conceptsIn(text).length && conceptsIn(text).every(({ concept }) => find(s, concept.words)) && !saidNo(said, text) && evidence.length === 1) {
+    if (denied && saysNo && conceptsIn(text).length && conceptsIn(text).every(({ concept }) => find(s, concept.words)) && !saidNo(said, text) && evidence.length === 1 && !(find(s, "(?<=^ )(?:no|nil|without|denies)") && !/[,;]|\band\b|\bbut\b/i.test(said))) {
+      // "No fracture on X-ray" opens with its no, so there is nothing to ask.
       state = "check";
       notes.push("Is this a yes or a no?");
     }

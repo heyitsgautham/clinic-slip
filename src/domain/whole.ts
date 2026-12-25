@@ -5,10 +5,11 @@
 
 import type { Evidence, Field, Segment, Timing, TrayItem } from "./types";
 import type { MedicineList } from "./medicines";
+import { saysKeepGoing } from "./compare";
 import { sentence } from "./facts";
-import { ask, blank, sameRate } from "./line";
+import { ask, blank, places, sameRate } from "./line";
 import { isAdvice, mentionsIn } from "./orphans";
-import { AS_NEEDED, FORM_WORDS, ILL, LIMIT, numbersIn, TO_BUY, parseDuration, parseFood, parseQuantity, parseSide, parseTiming, timingText, foodText, UNIT_WORDS, STOPPING, durationText } from "./parse";
+import { AS_NEEDED, bareLimit, FORM_WORDS, ILL, LIMIT, numbersIn, TO_BUY, parseDuration, parseFood, parseQuantity, parseSide, parseTiming, timingText, timingWords, foodText, UNIT_WORDS, STOPPING, durationText } from "./parse";
 import { COUNTED, isOrder, type Working } from "./rules";
 import { find, key, locate, plain, tokens, type Token } from "./text";
 
@@ -17,12 +18,12 @@ export type Order = Working & { body: Evidence[]; apart?: Evidence[]; from?: "pr
 const MEAL = "food|meal|meals|stomach|pet|empty|khali|khaali|khana|khane|khaane|nashta|nashte|breakfast|lunch|dinner|before|after|with|not|mat|nahi|na|bilkul|kabhi|pehle|pahle|baad|saath|sath|खाली|पेट|खाना|खाने|नाश्ते|पहले|बाद|साथ|मत|नहीं|verum|vayithula|munnadi|piragu|apram|வெறும்|வயிற்றில்|வயித்துல|முன்|பிறகு|அப்புறம்|சாப்பிட|சாப்பிட்ட";
 /** Grammar, politeness and the verbs every order has. Losing them loses nothing. */
 const HARMLESS =
-  "cst|ct all|tablets|adv|advice|एंड|only|sirf|mattum|tak|lagana|lagao|lagaye|lagaiye|lagani|laga|khaani|peena|piyo|pijiye|drink|use|used|using|once|currently|been|going|refill|my|our|mean|correct|i've|i'd|you're|you've|we're|he's|she's|it's|that's|there|here|up|out|also|too|et|regularly|regular|just|again|chhoti|badi|chhota|bada|nayi|naya|purani|purana|goliyan|hogaya|jayega|jayegi|dekar|deke|leke|lekar|kaafi|kafi|enough|antibiotic|antibiotics|सिर्फ|तक|हर|फॉर|टेक|ओके|अ|डे|टू|काफी|लगाना|लगाएं|लगाओ|पीना|पिएं|பண்ணுங்க|pannunga|podaren|poduren|போடுறேன்|போடறேன்|குடிங்க|மட்டும்|அத|தொடர்ந்து|pe|pr|ko|ka|ki|ke|kar|karke|karo|kariye|karna|karein|kare|karen|karenge|kijiye|me|mein|mai|main|at|in|on|of|the|a|an|to|and|aur|or|ya|ek|1|just|bas|se|hi|bhi|le|lo|lena|leni|lene|lein|len|lijiye|lijiyega|loge|lenge|lete|leti|leta|do|dena|deni|dene|dijiye|den|de|dete|deti|deta|denge|dedo|dijiyega|take|taken|taking|give|given|giving|have|kha|khaiye|khao|khani|khana|khayenge|hai|hain|h|ho|hoga|hogi|hu|hoon|hun|is|are|be|was|also|same|time|times|waqt|samay|baar|wali|wala|wale|please|ji|sir|madam|haan|han|yes|ok|okay|theek|thik|achha|accha|acha|right|well|so|now|ab|abhi|toh|to|na|start|starting|started|shuru|begin|add|adding|continue|continued|chalu|chalao|chalne|chalti|chalta|chal|rakhiye|rakho|rakhna|rakhein|rahegi|rahega|rahe|raha|rahi|jaari|jari|carry|keep|likh|likho|likhna|likhiye|likhta|likhti|likha|write|writing|prescribe|prescribing|prescribed|will|would|can|i|im|i'm|ill|i'll|we|we'll|you|your|he|she|him|her|his|it|its|this|that|these|those|let|let's|us|aap|aapko|aapke|aapki|unko|inko|isko|usko|iska|uska|iski|uski|yeh|ye|woh|wo|vo|tum|main|hum|humne|doctor|dr|patient|daughter|son|wife|mother|father|husband|rx|dawa|dawai|dawaai|medicine|medicines|medication|course|dose|doses|naam|name|new|another|extra|got|get|go|for|into|with|x|day|days|din|daily|roz|rozana|roj|each|every|total|per|by|mg|mgs|mcg|ml|gm|g|k|iu|t|c|s|r|cap|bade|waise|bol|bolo|dekho|dekhiye|sun|suno|suniye|samjhe|samjhi|samajh|beta|bhai|uncle|aunty|amma|good|fine|need|needs|one|namely|called|which|jo|yani|matlab|means|ismein|isme|iske|uske|saath|sath|साथ|" +
+  "cst|ct all|tablets|adv|advice|एंड|only|sirf|mattum|tak|lagana|lagao|lagaye|lagaiye|lagani|laga|khaani|peena|piyo|pijiye|drink|use|used|using|once|currently|been|going|refill|my|our|mean|correct|i've|i'd|you're|you've|we're|he's|she's|it's|that's|there|here|up|out|also|too|et|regularly|regular|just|again|chhoti|badi|chhota|bada|nayi|naya|purani|purana|goliyan|hogaya|jayega|jayegi|dekar|deke|leke|lekar|kaafi|kafi|enough|antibiotic|antibiotics|सिर्फ|तक|हर|फॉर|टेक|ओके|अ|डे|टू|काफी|लगाना|लगाएं|लगाओ|पीना|पिएं|பண்ணுங்க|pannunga|podaren|poduren|போடுறேன்|போடறேன்|குடிங்க|மட்டும்|அத|தொடர்ந்து|pe|pr|ko|ka|ki|ke|kar|karke|karo|kariye|karna|karein|kare|karen|karenge|kijiye|me|mein|mai|main|at|in|on|of|the|a|an|to|and|aur|or|ya|ek|1|just|bas|se|hi|bhi|le|lo|lena|leni|lene|lein|len|lijiye|lijiyega|loge|lenge|lete|leti|leta|do|dena|deni|dene|dijiye|den|de|dete|deti|deta|denge|dedo|dijiyega|take|taken|taking|give|given|giving|have|kha|khaiye|khao|khani|khana|khayenge|hai|hain|h|ho|hoga|hogi|hu|hoon|hun|is|are|be|was|also|same|time|times|waqt|samay|baar|बार|दफा|wali|wala|wale|please|ji|sir|madam|haan|han|yes|ok|okay|theek|thik|achha|accha|acha|right|well|so|now|ab|abhi|toh|to|na|start|starting|started|shuru|begin|add|adding|continue|continued|chalu|chalao|chalne|chalti|chalta|chal|rakhiye|rakho|rakhna|rakhein|rahegi|rahega|rahe|raha|rahi|jaari|jari|carry|keep|likh|likho|likhna|likhiye|likhta|likhti|likha|write|writing|prescribe|prescribing|prescribed|will|would|can|i|im|i'm|ill|i'll|we|we'll|you|your|he|she|him|her|his|it|its|this|that|these|those|let|let's|us|aap|aapko|aapke|aapki|unko|inko|isko|usko|iska|uska|iski|uski|yeh|ye|woh|wo|vo|tum|main|hum|humne|doctor|dr|patient|daughter|son|wife|mother|father|husband|rx|dawa|dawai|dawaai|medicine|medicines|medication|course|dose|doses|naam|name|new|another|extra|got|get|go|for|into|with|x|day|days|din|daily|roz|rozana|roj|each|every|total|per|by|mg|mgs|mcg|ml|gm|g|k|iu|t|c|s|r|cap|bade|waise|bol|bolo|dekho|dekhiye|sun|suno|suniye|samjhe|samjhi|samajh|beta|bhai|uncle|aunty|amma|good|fine|need|needs|one|namely|called|which|jo|yani|matlab|means|ismein|isme|iske|uske|saath|sath|साथ|" +
   "को|का|की|के|कर|करके|करना|करो|करें|में|मे|से|और|या|एक|बस|ही|भी|लेना|लेनी|लेने|लें|लो|लीजिए|लीजिएगा|लेते|लेती|दो|देना|देनी|दें|दीजिए|देते|दे|खाना|खानी|खाने|खाइए|है|हैं|हो|हूं|वाली|वाला|तो|समय|वक्त|रोज|रोज़|दवा|दवाई|डॉक्टर|मरीज|मरीज़|ठीक|अच्छा|जी|हां|अब|अभी|यह|ये|वह|वो|इसको|उसको|आप|आपको|शुरू|चालू|जारी|रखिए|रखें|लिख|लिखो|रहा|रही|रहे|हम|मैं|दिन|" +
   "கு|க்கு|la|le|ku|kku|podu|podunga|podanum|saapidunga|saapidanum|edunga|edukkanum|edukanum|eduthukonga|vaanga|oru|kudunga|kudikkanum|unga|ungalukku|idhu|adhu|sari|seri|marundhu|mathirai|maathirai|போடு|போடுங்க|போடவும்|போடணும்|சாப்பிடுங்க|சாப்பிடவும்|சாப்பிடணும்|எடுங்க|எடுத்துக்கோங்க|எடுக்கணும்|ஒரு|கொடுங்க|மருந்து|மாத்திரை|சரி|இது|அது|நாள்|தினமும்";
 export const GRAMMAR = `${HARMLESS}|${FORM_WORDS}|${UNIT_WORDS}`;
 
-const BODY =
+export const BODY =
   "face|scalp|head|forehead|cheek|cheeks|chin|lip|lips|neck|shoulder|shoulders|arm|arms|armpit|armpits|elbow|elbows|wrist|hand|hands|palm|palms|finger|fingers|nail|nails|chest|back|abdomen|stomach|navel|groin|thigh|thighs|knee|knees|leg|legs|calf|ankle|ankles|foot|feet|heel|heels|sole|soles|toe|toes|skin|wound|wounds|rash|patch|patches|lesion|lesions|area|areas|gums|gum|tongue|mouth|nostril|nostrils|nose|ear|ears|eye|eyes|eyelid|eyelids|body|" +
   "chehra|chehre|muh|munh|mooh|sar|sir|gardan|kandha|kandhe|haath|hath|kohni|kalai|ungli|ungliyon|nakhun|chhaati|chhati|peeth|kamar|pet|jaangh|jangh|ghutna|ghutne|ghutno|pair|pairon|takhna|takhne|edi|edhi|talwa|talwe|chamdi|zakhm|ghaav|ghav|daad|jagah|naak|kaan|aankh|aankhon|masoode|badan|" +
   "चेहरा|चेहरे|मुंह|सिर|गर्दन|कंधा|कंधे|हाथ|उंगली|उंगलियों|नाखून|छाती|पीठ|कमर|जांघ|घुटना|घुटने|पैर|पैरों|टखना|टखने|एड़ी|एडी|चमड़ी|त्वचा|जख्म|घाव|जगह|नाक|कान|आंख|आंखों|बदन|" +
@@ -42,6 +43,7 @@ const COMPLETE = [
   "(?:on |at )?(?:the )?(?:first day|days? \\d+)(?: ?(?:,|and|aur|&|-)? ?\\d+)*|\\d+(?: ?, ?\\d+){2,} days?|day \\d+(?: ?(?:,|and|&) ?\\d+)+",
   `(?:before|after|with|without|away from) (?:the |a |your |any )?(?:milk|tea|coffee|juice|curd|bath|bathing|shower|exercise|brushing|sex|fasting|walk|antacid|antacids|calcium|iron)(?: .{0,12})?`,
   `(?:chai|tea|coffee|doodh|nahane|khane|nashte|breakfast|food|meals?|dinner|lunch|sone|चाय|दूध|नहाने|खाने|नाश्ते) (?:se |ke |से |के )?(?:\\d+(?:\\.\\d+)?|half|aadha) (?:min|minutes?|hours?|ghanta|ghante|मिनट|घंटा|घंटे) (?:pehle|pahle|baad|before|after|पहले|बाद)`,
+  `(?:(?:to|for) (?:reduce|relieve|control) (?:the )?)?(?:${ILL})(?: (?:ko|को))? (?:kam|कम) (?:karne|करने) (?:ke liye|के लिए)|(?:to|for) (?:reduce|reducing|relieve|control) (?:the |your )?(?:${ILL})`,
   `(?:for|ke liye) (?:the |your |his |her )?[^ ]+(?: [^ ]+)?|[^ ]+(?: [^ ]+)? (?:ke liye|के लिए|ku|க்கு)`,
   "(?:jaise|jaisa|as) (?:pehle|before)(?: [^ ]+){0,3}(?: waise hi| waisa hi)?",
   `(?:at|on) (?:the )?(?:onset|start|first sign) of .{3,24}|(?:${ILL}) shuru hote hi`,
@@ -57,11 +59,11 @@ const COMPLETE = [
   "(?:wait|leave|keep|give)(?: for| a)?(?: gap| wait| break)?(?: of)?(?: at least)? \\d+ (?:min|mins|minutes?|hours?)(?: gap)?(?: (?:between|before|after|then|in between|apart)(?: [^ ]+){0,6})?|(?:dono|donon) (?:ke beech|mein) (?:[^ ]+ ){0,2}\\d+ (?:min|minutes?|ghante)(?: (?:ka|ke))?(?: [^ ]+){0,3}",
   "(?:not to|don't|dont|do not|never|please don't) (?:miss|skip|forget)(?: (?:even|any|it|a|1|one|single|the|dose|doses|tablet|in between|between)){0,5}|(?:ek bhi|koi bhi)(?: dose)? (?:miss|chhodna|chhodni) (?:nahi|mat)(?: [^ ]+)?|(?:beech mein|in between) (?:nahi|don't|do not) [^ ]+",
   "(?:during|only during|only in|in) (?:the |your |her )?(?:periods?|menses|bleeding|attack|winter|summer|season)|periods? (?:ke dauran|mein|ke time)",
-  "(?:\\d+(?:\\.\\d+)? |half |half an |0.5 )(?:min|minutes?|hours?|hour) (?:before|after) (?:the |each |every )?(?:food|meals?|breakfast|lunch|dinner|bed|sleep|sleeping)",
+  "(?:both |dono )?(?:within |at least )?(?:\\d+(?:\\.\\d+)? |half |half an |0.5 |0.5 an )(?:min|minutes?|hours?|hour) (?:before|after) (?:the |each |every )?(?:food|meals?|breakfast|lunch|dinner|bed|sleep|sleeping)",
   "(?:you can |can |please )?(?:start|begin)(?: it| this)?(?: from)? (?:tonight|today|now|tomorrow(?: morning| night| evening)?|this evening)|(?:aaj|aaj raat|kal|kal subah) se(?: hi)?(?: shuru| start)?(?: (?:karo|karna|kar do|karein))?",
   "(?:capsule |tablet |it is |it's |is )?not to be (?:swallowed|chewed|crushed|opened|broken|dissolved)|(?:do not|don't|never) (?:swallow|chew|crush|open|break)(?: (?:it|the|capsule|tablet)){0,2}",
   "(?:aap |hum |tum |pati patni )dono(?: (?:lagana|lagao|lagaiye|lena|lo|lijiye|ko|bhi))*|both of you(?: .{0,24})?|(?:husband|wife|partner) also(?: .{0,24})?",
-  "local application|locally|la|l a|thin layer|patli parat|ooper se|upar se|externally|external use",
+  "local application|locally(?: today| now)?|la|l a|thin layer|patli parat|ooper se|upar se|externally|external use",
   "(?:\\d+(?:\\.\\d+)? |half |aadha |0.5 )(?:min|minutes|hours?|hour|ghanta|ghante|घंटा|घंटे|मिनट)(?: (?:se|ke|से|के))? ?(?:before|after|pehle|baad|पहले|बाद|gap)?(?: .{0,24})?",
 ];
 /** Said while putting something right. The value that was dropped is looked at in leftovers.ts. */
@@ -69,7 +71,7 @@ const CORRECTING = "nahi|nahin|na|no|not|sorry|galti|galat|mean|actually|rather|
 /** Nothing to do with how it is taken. */
 const CHATTER = "(?:kitna|kitni|kitne|kaunsi|kaunsa|kaun si|kya|kab)(?: [^ ]+){0,5}|(?:ok |okay |theek hai )?(?:sir |doctor )?(?:thank you|thanks|shukriya|dhanyavaad)(?: [^ ]+){0,3}|rev sos|review sos|(?:all|sab|sabhi|saari|सब|सभी)(?: (?:of )?(?:them|these|this|dawai|dawa|medicines|tablets))?(?: for)?|(?:aaj|today|आज) se|from today|(?:mummy|mummyji|mother|maa|papa|father|dad|aap|aapke|inke|unke|iske|uske|bachche|bachchi|baby|beti|bete|biwi|wife|husband|patient|मम्मी|पापा|आपके|बच्चे|amma|appa) (?:ke liye|ko|के लिए|को)|for (?:him|her|you|mummy|the (?:child|baby|patient))|(?:naam |mujhe |hame )?(?:yaad|pata|maloom) (?:nahi|नहीं)|don't (?:know|remember)|(?:(?:teeno|dono|sab|sabhi|yeh|ye|isko|inko) )*(?:band|bandh|बंद) (?:mat|nahi|मत|नहीं)(?: (?:karna|karo|kariye|kijiye|करना|करो))?|(?:samajh|samjh) (?:hi )?(?:nahi|nahin) (?:aata|aati|aaya|aa raha|aa rahi)|(?:phir|fir|wapas|dobara) se (?:shuru|start|chalu)(?: (?:karo|karna|karein|kar do|kijiye))?|resume|restart|(?:phir|then|and then|aur phir|uske baad|फिर|apram|அப்புறம்) (?:stop|band|bandh|close|बंद|niruthidunga|நிறுத்திடுங்க)(?: (?:kar|do|dena|kar do|kar dena|karna|कर दो|करना))?|(?:se |ke |से |के )?(?:pehle|pahle|baad|before|after|पहले|बाद)";
 /** A return date or a test, which orphans.ts looks for. */
-const NEXT_VISIT = "(?<=^ )(?:phir |then |aur |and )?(?:after |in )?\\d+ (?:days?|weeks?|months?|din|hafte|hafta|mahine|mahina|दिन|हफ्ते|महीने|naal|vaaram|maasam|நாள்|வாரம்|மாசம்|மாதம்)(?: (?:ke )?(?:baad|later|बाद|के बाद|kazhichu|kalichu|கழிச்சு|கழித்து))?(?= $)|aana|aaiye|aao|dikhana|dikhaiye|dikhao|come back|come again|review|recheck|follow up|आना|आइए|दिखाना|दिखाइए|vaanga|வாங்க|test|tests|report|reports|cbc|hba1c|x ray|ecg|jaanch|जांच";
+const NEXT_VISIT = "next visit|next time|agli baar|अगली बार|(?<=^ )(?:phir |then |aur |and )?(?:after |in )?\\d+ (?:days?|weeks?|months?|din|hafte|hafta|mahine|mahina|दिन|हफ्ते|महीने|naal|vaaram|maasam|நாள்|வாரம்|மாசம்|மாதம்)(?: (?:ke )?(?:baad|later|बाद|के बाद|kazhichu|kalichu|கழிச்சு|கழித்து))?(?= $)|aana|aaiye|aao|dikhana|dikhaiye|dikhao|come back|come again|review|recheck|follow up|आना|आइए|दिखाना|दिखाइए|vaanga|வாங்க|test|tests|report|reports|cbc|hba1c|x ray|ecg|jaanch|जांच";
 /** "3 days max" and "at least 8 weeks" say something about the number beside them. */
 const BOUND = "max|maximum|minimum|min|at least|atleast|at most|about|around|approx|kam se kam|zyada se zyada|lagbhag|karib|or more|or so|कम से कम";
 /** Any of these left over could change how much, how often, how long, when or whether. */
@@ -136,8 +138,8 @@ function adopt(b: Order, piece: string, at: Evidence, text: string): boolean {
   const { line } = b;
   const covers = (said: string, need: Token[], from: number) => tokens(said).filter((t) => isWord(t) && t.start >= from).every((t) => need.some((n) => n.start === t.start) || !!find(` ${t.c} `, `${GRAMMAR}|${MEAL}|${RATE}|from`));
   // "Dard ho tab", and then "din mein do se zyada nahi".
-  const most = line.timing.value?.kind === "asNeeded" && !line.timing.value.maxPerDay && line.timing.state !== "doctor" && isAll(plain(piece), LIMIT) ? parseTiming(piece).value : null;
-  if (most?.kind === "asNeeded" && most.maxPerDay) {
+  const most = line.timing.value?.kind === "asNeeded" && !line.timing.value.maxPerDay && !line.timing.value.most && line.timing.state !== "doctor" && isAll(plain(piece), LIMIT) ? parseTiming(piece).value : null;
+  if (most?.kind === "asNeeded" && (most.maxPerDay || most.most)) {
     line.timing = { ...line.timing, value: most, text: timingText(most), evidence: [...line.timing.evidence, at] };
     return true;
   }
@@ -158,9 +160,9 @@ function adopt(b: Order, piece: string, at: Evidence, text: string): boolean {
   const both = text.slice(e.start, at.end);
   const fuller = parseTiming(both, { amount: line.amount.value && COUNTED.has(line.amount.value.unit) ? line.amount.value.value : null }).value;
   const now = line.timing.value;
-  if (!fuller || fuller.kind === "asNeeded" || !now || line.timing.evidence.length > 1 || sameRate(fuller, now)) return false;
+  if (!fuller || fuller.kind === "asNeeded" || !now || line.timing.evidence.length > 1 || (sameRate(fuller, now) && !(now.kind === "times" && fuller.kind === "daily"))) return false;
   // It may only add to what was read. "Daily" takes in the days, and "subah" takes in "aur raat ko".
-  const grows = now.kind === "daily" ? fuller.kind === "daily" && (["morning", "noon", "evening", "night"] as const).every((k) => !now[k] || fuller[k] === now[k]) : now.kind === "times" && now.perDay === 1 && (fuller.kind === "spaced" || fuller.kind === "weekly");
+  const grows = now.kind === "daily" ? fuller.kind === "daily" && (["morning", "noon", "evening", "night"] as const).every((k) => !now[k] || fuller[k] === now[k]) : now.kind === "times" && ((now.perDay === 1 && (fuller.kind === "spaced" || fuller.kind === "weekly")) || (fuller.kind === "daily" && [fuller.morning, fuller.noon, fuller.evening, fuller.night].filter(Boolean).length === now.perDay));
   if (!grows) return false;
   if (!covers(both, needed(both, (x) => parseTiming(x).value, (x, y) => sameRate(x, y, true)), at.start - e.start)) return false;
   line.timing = { value: fuller, text: timingText(fuller), state: "ok", evidence: [{ ...e, end: at.end }] };
@@ -218,7 +220,7 @@ function accounted(text: string, b: Order, settled: (field: string) => boolean):
         const v = r.read(said);
         // "Not more than two a day" is not said by a plain "only if needed".
         const [heard, has] = [v, r.value] as (Timing | null)[];
-        if (field === "timing" && heard?.kind === "asNeeded" && heard.maxPerDay && !(has?.kind === "asNeeded" && has.maxPerDay === heard.maxPerDay)) return false;
+        if (field === "timing" && heard?.kind === "asNeeded" && (heard.maxPerDay || heard.most) && !(has?.kind === "asNeeded" && has.maxPerDay === heard.maxPerDay && has.most?.value === heard.most?.value)) return false;
         if (field === "timing" && v !== null && r.value !== null && sameRate(v as Timing, r.value as Timing)) {
           const need = needed(said, r.read, r.same as never).map((t) => t.start + part[0].start);
           return part.every((w) => need.includes(w.start) || (w.n !== undefined && numbers.has(w.n)) || !!find(` ${w.c} `, `${GRAMMAR}|${RATE}`));
@@ -235,9 +237,9 @@ function accounted(text: string, b: Order, settled: (field: string) => boolean):
   return known;
 }
 
-const EVENT = "operation|surgery|procedure|scan|ct|mri|test|extraction|delivery|dialysis|endoscopy|angiography|angio|daant|dant|dental|tooth|vaccination|fasting|ramzan|roza|ऑपरेशन|सर्जरी|जांच|दांत|அறுவை|ஆபரேஷன்";
+export const EVENT = "operation|surgery|procedure|scan|ct|mri|test|extraction|delivery|dialysis|endoscopy|angiography|angio|daant|dant|dental|tooth|vaccination|fasting|ramzan|roza|ऑपरेशन|सर्जरी|जांच|दांत|அறுவை|ஆபரேஷன்";
 const SPAN = "day|days|din|dino|hour|hours|ghante|ghanta|week|weeks|hafta|hafte|month|months|mahina|mahine|दिन|दिनों|घंटे|हफ्ते|हफ्ता|महीने|naal|vaaram|நாள்|வாரம்";
-const DAY_NAMES = "sunday|monday|tuesday|wednesday|thursday|friday|saturday|somwar|somvar|mangalwar|budhwar|guruwar|shukrawar|shaniwar|ravivar|itwar|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|thingal|sevvai|budhan|viyazhan|velli|sani|gnayiru|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி|ஞாயிறு";
+export const DAY_NAMES = "sunday|monday|tuesday|wednesday|thursday|friday|saturday|somwar|somvar|mangalwar|budhwar|guruwar|shukrawar|shaniwar|ravivar|itwar|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|thingal|sevvai|budhan|viyazhan|velli|sani|gnayiru|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி|ஞாயிறு";
 /** Words that tie a stop to a day, a time or a condition. */
 const WITH_STRINGS =
   `${DAY_NAMES}|(?:sirf|only|just|bas|सिर्फ|mattum) (?:kal|parso|aaj|today|tomorrow|tonight|subah|raat|shaam|dopahar|the morning|the night|[^ ]+ (?:day|morning|night))|(?:kal|parso|tomorrow|कल) (?:subah|raat|morning|night|सुबह|रात)|(?:[^ ]+ )(?:tak|till|तक|varai|varaikkum|வரை|வரைக்கும்)|(?:morning|night|evening|day) (?:of|before|after)|while|during|whilst|temporarily|for now|filhal|फिलहाल|abhi ke liye|if|agar|unless|in case|when|whenever|jab|jis din|us din|अगर|जब|जिस दिन|until|till|jab tak|tab tak|जब तक|restart|resume|re start|start again|begin again|begin it again|(?:phir|wapas|dobara|फिर|वापस) (?:se |से )?(?:shuru|chalu|start|le|lena|शुरू|चालू)|` +
@@ -450,12 +452,24 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
     }
   }
 
+  // "Vitamin C once daily with it": with the medicine before. Said ahead of a name, "uske saath Pan" is only "and".
+  for (const b of orders) for (const e of b.body) {
+    const text = c.segments.find((x) => x.id === e.segmentId)!.text;
+    const words = tokens(text.slice(e.start, e.end)).filter(isWord);
+    const at = places(words, "(?:along )?with (?:it|that|this|these)|(?:uske|iske|usi ke|isi ke) (?:saath|sath)|(?:उसके|इसके) साथ|(?:adhu|idhu) kooda")[0];
+    if (!at || words[at[0]].start < 0 || !b.line.name.evidence.some((n) => n.segmentId === e.segmentId && n.end <= e.start + words[at[0]].start)) continue;
+    const next = words[at[1] + 1];
+    if (next && !/[,;.।\n]/.test(text.slice(e.start + words[at[1]].end, e.start + next.start))) continue;
+    const span = { segmentId: e.segmentId, start: e.start + words[at[0]].start, end: e.start + words[at[1]].end };
+    addSaid(b, text.slice(span.start, span.end), [span]);
+  }
   for (const b of orders) {
     const loose = free.get(b) ?? [];
     const phrases: { text: string; at: Evidence; kind: "complete" | "changes" | "other"; site?: boolean }[] = [];
     for (const { segmentId, words } of loose) {
       const text = c.segments.find((s) => s.id === segmentId)!.text;
       const all = tokens(text).filter(isWord);
+      const place = (w: Token) => all.findIndex((x) => x.start === w.start);
       // Leftover words that stand together, up to a comma or a word that a field already used.
       const runs: Token[][] = [];
       for (const w of words) {
@@ -486,11 +500,22 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
         const again = accounted(piece, b, settled);
         // "4." at the start of a line numbers the list.
         const listed = (w: Token) => w.n !== undefined && /(?:^|\n)\s*$/.test(text.slice(0, w.start)) && /^\s*[.)]/.test(text.slice(w.end));
-        const small = (w: Token) => listed(w) || (!!find(` ${w.c} `, THEN) && (!!b.line.steps?.length || !b.line.name.evidence.some((e) => e.segmentId === segmentId && e.end <= w.start && e.start >= s.start))) || (w.n === 2 && /^(?:do|दो)$/i.test(text.slice(w.start, w.end)) && !find(` ${all[all.indexOf(w) + 1]?.c ?? ""} `, `${UNIT_WORDS}|days?|din|times?|baar|weeks?|hafte|months?|mahine|subah|raat|shaam|dopahar`));
+        // "ஒரு நாளைக்கு மூன்று வேளை": three times in one day. On its own the same word is "tomorrow".
+        const inOneDay = (w: Token) => (w.n === 1 && !!find(` ${all[place(w) + 1]?.c ?? ""} `, "naalaikku|naaliku|நாளைக்கு")) || (!!find(` ${w.c} `, "naalaikku|naaliku|நாளைக்கு") && all[place(w) - 1]?.n === 1);
+        // "Rendu thadavai" is two times, and the two is on the line. "Oru thadavai raathiri" may be one dose in all, so it stays.
+        const times = (w: Token) => !!find(` ${w.c} `, "velai|vela|வேளை|thadavai|thadava|தடவை|murai|முறை") && ((all[place(w) - 1]?.n ?? 0) > 1 || !!find(around, "dhinamum|thinamum|dinamum|தினமும்|1 (?:naalaikku|naaliku|நாளைக்கு)"));
+        // "Both half an hour before food" is the two times the line already shows.
+        const twice = b.line.timing.value?.kind === "daily" ? [b.line.timing.value.morning, b.line.timing.value.noon, b.line.timing.value.evening, b.line.timing.value.night].filter(Boolean).length === 2 : b.line.timing.value?.kind === "times" && b.line.timing.value.perDay === 2;
+        const both = (w: Token) => twice && !!find(` ${w.c} `, "both|dono|donon|दोनों|rendum|இரண்டும்") && !find(` ${all[place(w) + 1]?.c ?? ""} `, BODY);
+        // "From today" is when every order begins.
+        const today = (w: Token) => (!!find(` ${w.c} `, "from|today") && !!find(` ${text.slice(all[Math.max(0, place(w) - 1)].start, all[Math.min(all.length - 1, place(w) + 1)].end).toLowerCase()} `, "from today")) || (!!find(` ${w.c} `, "aaj|ab|आज|अब") && !!find(` ${all[place(w) + 1]?.c ?? ""} `, "se|से"));
+        const small = (w: Token) => listed(w) || both(w) || today(w) || inOneDay(w) || times(w) || (!!find(` ${w.c} `, THEN) && (!!b.line.steps?.length || !b.line.name.evidence.some((e) => e.segmentId === segmentId && e.end <= w.start && e.start >= s.start))) || (w.n === 2 && /^(?:do|दो)$/i.test(text.slice(w.start, w.end)) && !find(` ${all[place(w) + 1]?.c ?? ""} `, `${UNIT_WORDS}|days?|din|times?|baar|weeks?|hafte|months?|mahine|subah|raat|shaam|dopahar`));
         // Words filed as the schedule that nobody could read are never small talk, though "day 1" looks like it.
         const riddle = !b.line.timing.value && b.line.timing.question && !b.line.timing.choices?.length ? b.line.timing.evidence.filter((e) => e.segmentId === segmentId) : [];
         const quiet = (w: Token) => !riddle.some((e) => inside(w, e)) && (small(w) || again.has(w.start - start) || !!find(` ${w.c} `, GRAMMAR) || (!!organ && !!find(` ${w.c} `, organ)) || (b.line.food.value === "empty" && !!find(` ${w.c} `, "empty|stomach|pet|khali|khaali|पेट|खाली|வெறும்|வயிற்றில்")) || (OPENING.test(text.slice(s.start, w.end)) && all.find((x) => x.start >= s.start)?.start === w.start));
-        const left = run.filter((w) => !quiet(w));
+        // "Ecosprin you continue, don't stop" says the same thing twice.
+        const goOn = saysKeepGoing(piece) && b.line.status !== "stopped";
+        const left = run.filter((w) => !quiet(w) && !(goOn && find(` ${w.c} `, "don't|dont|do|not|never|stop|band|bandh|mat|nahi|na|बंद|मत|नहीं")));
         if (!left.length || isAll(spaced(run), CHATTER)) continue;
         // "Earlier he was on 16 and 8", when the line says "was 16 and 8 units".
         if (b.line.previously && find(around, `earlier|before|previously|was|were|pehle|pahle|tha|thi|the|chal (?:raha|rahi|rahe)|पहले|था|थी|थे|चल (?:रहा|रही|रहे)|munnadi|${TAKES}`) && left.every((w) => (w.n === undefined ? !!find(` ${w.c} `, `earlier|before|previously|was|were|been|pehle|pahle|tha|thi|the|chal|meri|mera|mere|पहले|था|थी|थे|चल|munnadi|units?|${TAKES}`) : !!find(plain(b.line.previously!), String(w.n))))) continue;
@@ -509,6 +534,9 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
           if (!beside(t, text.slice(to, t.start)) || !(t.n !== undefined || find(` ${t.c} `, "d|days?|din|weeks?|hafte|months?|mahine|times?|baar"))) break;
           to = t.end;
         }
+        // "Both half an hour", with "before food" read as food already: the whole gap is one thing.
+        const gap = /^(?:(?:both|dono)\s+)?((?:\d+|half|aadha|aadhe|one|two|five|ten|fifteen|twenty|thirty)(?:\s+an)?\s+(?:hours?|hrs?|min(?:ute)?s?)\s+(?:before|after)\s+(?:the\s+|each\s+|every\s+)?(?:food|meals?|breakfast|lunch|dinner|sleep|sleeping|bed|bedtime))(?![\p{L}])/iu.exec(text.slice(from));
+        if (gap) [from, to] = [from + gap[0].indexOf(gap[1]), Math.max(to, from + gap[0].length)];
         const shown = text.slice(from, to);
         // Beside "only if needed", a time of day or a gap between doses is a limit. It prints as said.
         const kind = b.line.timing.value?.kind;
@@ -518,12 +546,12 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
         let lead = run.indexOf(left[0]);
         while (lead > 0 && find(` ${run[lead - 1].c} `, `${PLACE}|a|an|with|into|by|from|one|every|har|हर`)) lead--;
         const core = plain(text.slice(run[lead].start, left[left.length - 1].end));
-        const place = !COMPLETE.some((p) => isAll(spaced(run), p) || isAll(plain(shown), p) || isAll(plain(tidy(shown)), p)) && COMPLETE.some((p) => isAll(core, p));
-        const whole = place || bound || limits || COMPLETE.some((p) => isAll(spaced(run), p) || isAll(plain(shown), p) || isAll(plain(tidy(shown)), p));
+        const spot = !COMPLETE.some((p) => isAll(spaced(run), p) || isAll(plain(shown), p) || isAll(plain(tidy(shown)), p)) && COMPLETE.some((p) => isAll(core, p));
+        const whole = spot || bound || limits || COMPLETE.some((p) => isAll(spaced(run), p) || isAll(plain(shown), p) || isAll(plain(tidy(shown)), p));
         // Inside the words the reader took for the schedule, a word nobody knows may be a time that was misheard.
         const timely = b.line.timing.evidence.some((e) => e.segmentId === segmentId && e.start <= start && end <= e.end);
         const site = !!find(spaced(run), BODY) && !!find(plain(shown), SIDES);
-        if (place) [from, to] = [run[lead].start, left[left.length - 1].end];
+        if (spot) [from, to] = [run[lead].start, left[left.length - 1].end];
         phrases.push({ text: tidy(text.slice(from, to)), at: { segmentId, start: from, end: to }, kind: whole ? "complete" : timely || left.some(loud) || run.some((w) => !!find(` ${w.c} `, ONLY)) ? "changes" : "other", site });
       }
     }
@@ -563,6 +591,14 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
       if (beside && !b.named?.has(f) && guess.state !== "doctor") (b.line[f] as Field<unknown>) = blank();
     }
     unsettle(b.line);
+  }
+  // "Two capsules if pain, not more than 4 a day": 4 capsules, or 4 times? One reading is double the other.
+  for (const { line } of orders) {
+    const [t, a] = [line.timing.value, line.amount.value];
+    if (t?.kind !== "asNeeded" || !t.maxPerDay || t.most || line.timing.state !== "ok" || !a || a.value <= 1 || !["tablet", "capsule", "puff", "sachet", "spoon"].includes(a.unit) || t.maxPerDay < a.value) continue;
+    if (!line.timing.evidence.some((e) => bareLimit(c.segments.find((x) => x.id === e.segmentId)!.text.slice(e.start, e.end)) === t.maxPerDay)) continue;
+    const either: Timing[] = [{ kind: "asNeeded", most: { value: t.maxPerDay, unit: a.unit } }, { kind: "asNeeded", maxPerDay: t.maxPerDay }];
+    line.timing = ask(line.timing, `At most ${t.maxPerDay} ${a.unit}s a day, or ${t.maxPerDay} times?`, either.map((x) => ({ label: timingText(x), value: timingWords(x) })));
   }
   for (const b of orders) {
     const lost = strayNumbers(b, beyond.get(b), c);
@@ -608,7 +644,7 @@ function valuesOn(line: Order["line"]): Set<number> {
     else if (t.kind === "times") add(t.perDay);
     else if (t.kind === "every") add(t.hours);
     else if (t.kind === "spaced") add(t.times, t.days, t.days / 7, t.days / 30);
-    else if (t.kind === "asNeeded") add(t.maxPerDay);
+    else if (t.kind === "asNeeded") add(t.maxPerDay, t.most?.value, t.most?.spoons);
   };
   const dose = (a: Order["line"]["amount"]["value"]) => add(a?.value, a?.spoons);
   time(line.timing.value); length(line.duration.value); dose(line.amount.value);
@@ -697,7 +733,9 @@ export function nowhere(b: Order, kept: { text: string; at: Evidence | null }[],
     // "Nahi nahi", "going to increase": the correction itself, with its value already on the line.
     if (!left.length || left.every((w) => w.n === undefined && !!find(` ${w.c} `, `${CORRECTING}|${CUE}|${MOVING}`) && !find(` ${w.c} `, "from|ab|only"))) return [];
     const where = at ?? line.name.evidence[0];
-    return [{ id: `t-${where?.segmentId ?? line.id}-${where?.start ?? 0}-kept`, text: text.trim(), reason: `Heard beside ${line.name.text || "a medicine"}, not used`, important: isOrder(line) && left.some((w) => (w.n !== undefined && w.n !== 1) || !!find(` ${w.c} `, CHANGES)), evidence: at ? [at] : [] }];
+    // "Don't stop", kept aside for a medicine that goes on, says nothing new.
+    const goOn = line.status !== "stopped" && saysKeepGoing(text) && plain(text).trim().split(" ").length <= 4;
+    return [{ id: `t-${where?.segmentId ?? line.id}-${where?.start ?? 0}-kept`, text: text.trim(), reason: `Heard beside ${line.name.text || "a medicine"}, not used`, important: isOrder(line) && !goOn && left.some((w) => (w.n !== undefined && w.n !== 1) || !!find(` ${w.c} `, CHANGES)), evidence: at ? [at] : [] }];
   });
 }
 

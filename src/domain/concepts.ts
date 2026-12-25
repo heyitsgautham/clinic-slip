@@ -52,7 +52,7 @@ export const CONCEPTS: Concept[] = [
     urine: "burning urine|burning urination|peshab mein jalan|पेशाब में जलन",
   }),
   ...group("test", {
-    cbc: "cbc|complete blood count|hemogram|सीबीसी|சிபிசி", hba1c: "hba1c|hb a1c|एचबीए1सी", lipid: "lipid|lipid profile|cholesterol test|लिपिड", tsh: "tsh|thyroid test|thyroid profile|t3 t4",
+    cbc: "cbc|complete blood count|hemogram|सीबीसी|சிபிசி", hba1c: "hba1c|hb a1c|एचबीए1सी", lipid: "lipid|lipid profile|cholesterol test|लिपिड", tsh: "tsh|टीएसएच|டிஎஸ்எச்|டிஎஸ்ஹெச்|thyroid test|thyroid profile|t3 t4",
     ecg: "ecg|ekg|ईसीजी|இசிஜி", xray: "x - ray|xray|x ray|एक्स रे|एक्सरे|எக்ஸ்ரே", scan: "ultrasound|usg|sonography|अल्ट्रासाउंड|सोनोग्राफी|mri|ct scan|echo|doppler|endoscopy|ஸ்கேன்",
     chestxray: "cxr|chest x - ray|chest xray", haemoglobin: "hb|haemoglobin|hemoglobin|हीमोग्लोबिन", eyecheck: "eye check|eye test|aankh check|aankhon ki jaanch", sugarchart: "sugar chart|sugar diary|sugar reading", salts: "potassium|sodium|electrolytes|uric acid|calcium test", vitamins: "vitamin d level|vitamin d test|b12 level|ferritin|iron studies", other: "biopsy|mantoux|sputum|pft|spirometry|tmt|stress test|eeg|dexa|pap smear|stool test|stool routine",
     kidneytest: "kft|rft|creatinine|kidney function|renal function|क्रिएटिनिन", livertest: "lft|liver function|sgpt|sgot", urinetest: "urine test|urine routine|urine culture|peshab ki jaanch|यूरिन टेस्ट|यूरिन",
@@ -131,7 +131,13 @@ const POUND = "(\\d+(?:\\.\\d+)?) ?(?:lb|lbs|pound|pounds)";
 const CLAUSE = /[,;]|\b(?:but|and|now|lekin|aur|ab|then)\b|अब|और|लेकिन/i;
 const NOT_TODAY =
   "birth|born|janam|janm|paida|जन्म|पैदा|pirandha|pirakkum|பிறந்த|had|previous|previously|lose|loses|losing|loss|gain|gains|gaining|(?:gone|goes|go|going|went|came|come) (?:up|down)|(?:up|down) by|increase|increased|increases|decrease|decreased|reduce|reduced|badh|badhe|badhta|badha|बढ़ा|बढ़े|kam kar|kam karo|kam karna|कम|" +
-  "lift|lifts|lifting|carry|carrying|pick up|uthana|uthao|uthaye|uthaiye|uthani|उठाना|उठाएं|heavier|heavy|bag|load|more than|less than|not more|over|under|above|below|se zyada|se jyada|se kam|se upar|से ज्यादा|से कम|target|goal|ideal|should be|hona chahiye|per|/|(?:in|within) (?:a |1 |\\d+ )?(?:days?|weeks?|months?)|(?:hafte|hafta|mahine|din) (?:mein|me)|हफ्ते में|महीने में";
+  "lift|lifts|lifting|carry|carrying|pick up|uthana|uthao|uthaye|uthaiye|uthani|उठाना|उठाएं|heavier|heavy|bag|load|more than|less than|not more|over|under|above|below|se zyada|se jyada|se kam|se upar|से ज्यादा|से कम|target|goal|ideal|should be|hona chahiye|(?:per|/) (?:\\d+ )?(?:kg|kgs|kilo|kilos)|(?:kg|kgs|kilo|kilos) (?:per|/)|(?:in|within) (?:a |1 |\\d+ )?(?:days?|weeks?|months?)|(?:hafte|hafta|mahine|din) (?:mein|me)|हफ्ते में|महीने में";
+/** The words around a weight. Typed without a full stop, a whole visit is one clause, and "250 per 5 syrup" says nothing about the child's 18 kilos. */
+function besideWeight(p: string): string {
+  const at = find(p, KILO) ?? find(p, POUND) ?? find(p, `(?:${HEAVY}) (?:[^ ]+ ){0,2}(\\d+(?:\\.\\d+)?)`);
+  if (!at) return p;
+  return ` ${[...p.slice(0, at.index).trim().split(" ").slice(-6), at[0].trim(), ...p.slice(at.index + at[0].length).trim().split(" ").slice(0, 5)].join(" ")} `;
+}
 /** When a weight in the words was taken. "last" is one from the visit before, which the doctor is asked about. "no" is never the patient's weight today. */
 export function whenWeighed(text: string, kg: number): "now" | "last" | "no" | null {
   let best: "last" | "no" | null = null;
@@ -140,10 +146,11 @@ export function whenWeighed(text: string, kg: number): "now" | "last" | "no" | n
     const n = Number(find(p, KILO)?.[1] ?? find(p, `(?:${HEAVY}) (?:[^ ]+ ){0,2}(\\d+(?:\\.\\d+)?)`)?.[1] ?? NaN);
     const lb = Number(find(p, POUND)?.[1] ?? NaN) / 2.2046;
     if (!(Math.abs(n - kg) < 0.5) && !(Math.abs(lb - kg) < 0.5)) continue;
+    const near = besideWeight(p);
     // "Weight 71 kg today, it was 74 last visit": today settles it.
-    if (find(p, "today|aaj|abhi|now|आज|अभी|innaikku|இன்னைக்கு") && !find(p, "birth|born|paida|जन्म|पैदा")) return "now";
-    if (find(p, "pichhli baar|pichli baar|last time|last visit|last month|पिछली बार|pona thadava|போன தடவை")) best = "last";
-    else if (find(p, `${BEFORE_NOW}|${NOT_TODAY}`)) best ??= "no";
+    if (find(near, "today|aaj|abhi|now|आज|अभी|innaikku|இன்னைக்கு") && !find(near, "birth|born|paida|जन्म|पैदा")) return "now";
+    if (find(near, "pichhli baar|pichli baar|last time|last visit|last month|पिछली बार|pona thadava|போன தடவை")) best = "last";
+    else if (find(near, `${BEFORE_NOW}|${NOT_TODAY}`)) best ??= "no";
     else return "now";
   }
   return best;
@@ -166,7 +173,7 @@ export function measuresIn(text: string): Measure[] {
     else if (weeks > 0 && weeks <= 60) out.push({ what: "Age", n: weeks / 52, text: `${weeks} ${weeks === 1 ? "week" : "weeks"}`, ...at });
     const near = (unit: string) => [`(?:${HEAVY}) (?:[^ ]+ ){0,2}${unit}`, `${unit} (?:[^ ]+ )?(?:${HEAVY})`, `(?:${LITTLE}) (?:[^ ]+ ){0,4}?${unit}`, `${unit} (?:ka|ki|का|की) (?:hai|है|${LITTLE})`, `(?<=^ )${unit}(?= $| (?:doctor|sir|madam|hai|है) )`];
     // "Birth weight 2.8 kg", "68 kg earlier" and "don't lift more than 10 kg": each clause is looked at on its own, and none of these is today's weight.
-    const now = s.replace(/^[\p{L} ]{2,14}:\s*/u, "").split(CLAUSE).map((x) => plain(x)).filter((x) => !find(x, `${BEFORE_NOW}|${NOT_TODAY}`));
+    const now = s.replace(/^[\p{L} ]{2,14}:\s*/u, "").split(CLAUSE).map((x) => plain(x)).filter((x) => !find(besideWeight(x), `${BEFORE_NOW}|${NOT_TODAY}`));
     const weigh = (all: string[]) => Number(now.flatMap((x) => all.map((w) => find(x, w)?.slice(1).find((v) => /^\d/.test(v ?? "")))).find(Boolean) ?? NaN);
     const [kg, lb] = [weigh(near(KILO)), weigh(near(POUND))];
     if (kg > 0 && kg <= 250) out.push({ what: "Weight", n: kg, text: `${kg} kg`, ...at });
@@ -176,14 +183,15 @@ export function measuresIn(text: string): Measure[] {
 }
 
 export type Header = { name?: string; ageYears?: number; sex?: "F" | "M"; start: number; end: number };
-const NOT_A_NAME = /^(?:temp|temperature|pulse|spo2|sugar|resp|husband|wife|mother|father|son|daughter|brother|sister|fever|cough|pain|bp|tab|syp|cap|inj|patient|name|age|sex|child|baby|known|case|male|female|mr|mrs|ms|dr|doctor|weight|pregnant|post|acute|chronic|viral|type|day|next|case|follow|review|hb|on|the|a|an|uti|htn|dm|t2dm|rx|dx|diagnosis|advice|allergic|allergy|continue|stop|start)$/i;
+export const NOT_A_NAME = /^(?:temp|temperature|pulse|spo2|sugar|resp|husband|wife|mother|father|son|daughter|brother|sister|fever|cough|pain|bp|tab|syp|cap|inj|patient|name|age|sex|child|baby|known|case|male|female|mr|mrs|ms|dr|doctor|weight|pregnant|post|acute|chronic|viral|type|day|next|case|follow|review|hb|on|the|a|an|uti|htn|dm|t2dm|rx|dx|diagnosis|advice|allergic|allergy|continue|stop|start)$/i;
 /** "Ramesh 50 M", "Suresh 45M", "Name: Sunita Rao, Sex: Female" and "58-year-old female", at the start of a line or after "Next". */
 export function headersIn(text: string): Header[] {
   const out: Header[] = [];
   const sexOf = (s?: string) => (!s ? undefined : /^f|^woman|^girl|^lady/i.test(s) ? "F" : ("M" as const));
   const line = /(?:^|\n|[.?!]\s+|\bnext\s*[:!,]?\s*|\b(?:patient|pt)\s*\d*\s*[:.)-]\s*)\s*(?:\d{1,2}[.)]\s*)?(?:name\s*[:-]\s*|(?:mr|mrs|ms|master|baby|smt|shri)\.?\s+)?([A-Z][a-z]+(?:\s+[A-Z][a-z]*\.?){0,2})[\s,:-]+(\d{1,3})\s*(?:years?|yrs?|y\/?o?|\/)?[\s,\/-]*(?:old\s+)?(male|female|m|f)\b/gi;
   for (const m of text.matchAll(line)) {
-    const name = m[1].trim();
+    // "Family deworming. Om, 33 M" is Om.
+    const name = m[1].trim().split(/\.\s+/).at(-1)!;
     if (!/^[A-Z]/.test(name) || name.split(/\s+/).some((w) => NOT_A_NAME.test(w)) || Number(m[2]) > 110) continue;
     const start = m.index + m[0].indexOf(m[1]);
     out.push({ name, ageYears: Number(m[2]), sex: sexOf(m[3]), start, end: m.index + m[0].length });
