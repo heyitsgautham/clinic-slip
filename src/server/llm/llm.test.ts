@@ -57,8 +57,62 @@ test("a broken Google key never shows up in the error", async () => {
   expect(`${e.message} ${e.detail}`).not.toContain("private-key-text");
   expect(e.kind).toBe("refused");
 });
-test("the two companies back each other up", () => {
+test("a model whose account says no is left alone for ten minutes", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const closed: Model = { provider: "sarvam", id: "closed" };
+  serve(() => new Response("no", { status: 403 }), () => reply('{"n":1}'), () => reply('{"n":2}'), () => reply('{"n":3}'));
+  await askJson(ask, [closed, B]);
+  await askJson(ask, [closed, B]);
+  expect(asked).toEqual(["closed", "second", "second"]);
+  vi.advanceTimersByTime(10 * 60_000);
+  await askJson(ask, [closed, B]);
+  expect(asked.at(-1)).toBe("closed");
+  vi.useRealTimers();
+});
+test("a closed backup is skipped, and the next one answers", async () => {
+  const [one, shut, spare] = ["one", "shut", "spare"].map((id): Model => ({ provider: "sarvam", id }));
+  const down = () => new Response("", { status: 400 });
+  serve(down, () => new Response("", { status: 401 }), () => reply('{"n":1}'), down, () => reply('{"n":2}'));
+  expect((await askJson(ask, [one, shut, spare])).model).toBe("spare");
+  expect((await askJson(ask, [one, shut, spare])).model).toBe("spare");
+  expect(asked).toEqual(["one", "shut", "spare", "one", "spare"]);
+});
+test("when every account has said no, they are still asked", async () => {
+  const only: Model = { provider: "sarvam", id: "only" };
+  serve(() => new Response("", { status: 403 }), () => reply('{"n":1}'));
+  await askJson(ask, [only]).catch(() => null);
+  expect((await askJson(ask, [only])).value).toEqual({ n: 1 });
+});
+test("a rate limit goes straight to the next model, and the next request starts there", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const [full, free]: Model[] = [{ provider: "sarvam", id: "full" }, { provider: "sarvam", id: "free" }];
+  serve(() => new Response("", { status: 429, headers: { "retry-after": "3" } }), () => reply('{"n":1}'), () => reply('{"n":2}'), () => reply('{"n":3}'));
+  const waited = vi.spyOn(globalThis, "setTimeout");
+  expect((await askJson(ask, [full, free])).attempts).toBe(2);
+  expect(waited.mock.calls.filter(([, ms]) => (ms ?? 0) >= 100)).toEqual([]);
+  await askJson(ask, [full, free]);
+  expect(asked).toEqual(["full", "free", "free"]);
+  vi.advanceTimersByTime(3000);
+  await askJson(ask, [full, free]);
+  expect(asked.at(-1)).toBe("full");
+  vi.useRealTimers();
+});
+test("four full models in a row still end in an answer", async () => {
+  const ids = ["w", "x", "y", "z"];
+  serve(...ids.slice(0, 3).map(() => () => new Response("", { status: 429 })), () => reply('{"n":1}'));
+  expect((await askJson(ask, ids.map((id): Model => ({ provider: "sarvam", id })))).model).toBe("z");
+});
+test("when one company hangs, the other is asked before its other models", async () => {
+  vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_JSON", "broken");
+  const [p, q]: Model[] = [{ provider: "sarvam", id: "p" }, { provider: "sarvam", id: "q" }];
+  serve(hang, () => reply('{"n":1}'));
+  const answer = await askJson(ask, [p, q, { provider: "gemini", id: "g" }]);
+  // Three tries: the one that hung, the other company, then the second model.
+  expect([answer.model, answer.attempts]).toEqual(["q", 3]);
+});
+test("two companies stand behind each other, with four models that are counted apart", () => {
   expect(new Set(models().map((m) => m.provider)).size).toBe(2);
+  expect(new Set(models().map((m) => m.id)).size).toBe(5);
   const first = models()[0].provider;
   vi.stubEnv("LLM_ROUTE", first === "gemini" ? "sarvam" : "gemini");
   expect(models()[0].provider).not.toBe(first);

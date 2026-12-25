@@ -11,14 +11,16 @@ export type Model = {
   thinking?: string;
 };
 
-const SARVAM: Model = { provider: "sarvam", id: "deepseekv4.1-flash-1017-interactive", thinking: "none" };
+const sarvam = (id: string): Model => ({ provider: "sarvam", id, ...(id.startsWith("deepseek") ? { thinking: "none" } : {}) });
+/** Sarvam counts requests for each model apart, so four of them carry about four times as many people. Best first. */
+const SARVAM = ["deepseekv4.1-flash-1017-interactive", "deepseekv4.1-flash-1214", "deepseekv4.1-flash-1017", "gemma4"].map(sarvam);
 const GEMINI: Model = { provider: "gemini", id: "gemini-3.5-flash", location: "asia-south1", thinking: "MINIMAL" };
 
 /**
- * First choice, then the fallback, for words and photos alike. LLM_ROUTE=gemini swaps them.
- * Two companies, so one outage can't stop both. The numbers behind the order are in evals/RESULTS.md.
+ * First choice, then the backups in order, for words and photos alike. LLM_ROUTE=gemini puts Gemini first.
+ * The numbers behind the order are in evals/RESULTS.md.
  */
-export const models = (): Model[] => (process.env.LLM_ROUTE === "gemini" ? [GEMINI, SARVAM] : [SARVAM, GEMINI]);
+export const models = (): Model[] => (process.env.LLM_ROUTE === "gemini" ? [GEMINI, ...SARVAM] : [...SARVAM, GEMINI]);
 
 export type Ask<S extends z.ZodType> = {
   system: string;
@@ -41,26 +43,41 @@ export type Answer<T> = {
 export class LlmError extends Error {
   constructor(
     message: string,
-    /** "refused" will fail the same way again, so the same model is not asked twice. */
-    readonly kind: "timeout" | "busy" | "refused" | "bad-reply",
+    /**
+     * "busy" and "bad-reply" may work on a second try. The others will fail the same way again:
+     * "limited" is a rate limit, "denied" is an account that may not use the model, "refused" is a request it won't take.
+     */
+    readonly kind: "timeout" | "busy" | "limited" | "denied" | "refused" | "bad-reply",
     /** The service's own words. They may repeat the visit, so this never goes in a log. */
     readonly detail = "",
+    /** How long the service asked us to stay away. */
+    readonly restMs = 0,
   ) {
     super(message);
   }
 }
 
-/** Asks the first model, once more if it failed quickly, then the fallback. */
+const DENIED_MS = 10 * 60_000;
+/** Models that said no, and when to try them again. Kept in this server's memory only. */
+const resting = new Map<string, number>();
+const awake = (m: Model) => Date.now() >= (resting.get(m.id) ?? 0);
+
+/**
+ * Asks the first model that isn't resting, then the others in order. Nobody waits: a refusal comes back in about 40 ms,
+ * and the next model answers in half a second. Only a hiccup or a broken answer is asked for once more.
+ */
 export async function askJson<S extends z.ZodType>(ask: Ask<S>, models: Model[]): Promise<Answer<z.infer<S>>> {
-  const [first, fallback] = models;
   const started = performance.now();
-  const plan = [first, first, ...(fallback ? [fallback] : [])];
+  const ready = models.filter(awake);
+  // When all of them have said no, asking again beats giving up.
+  const queue = [...(ready.length ? ready : models)];
   let last = new LlmError("No model is set up.", "refused");
   let attempts = 0;
-  for (const [i, model] of plan.entries()) {
-    // A model that hung or refused will do it again, and the patient is waiting.
-    if (i === 1 && (last.kind === "timeout" || last.kind === "refused")) continue;
-    if (i > 0 && last.kind === "busy") await new Promise((r) => setTimeout(r, 400));
+  let again = true;
+  while (queue.length) {
+    const model = queue.shift()!;
+    // Another request may have found out meanwhile.
+    if (attempts && !awake(model) && queue.some(awake)) continue;
     attempts++;
     try {
       const reply = await (model.provider === "gemini" ? askGemini(ask, model) : askSarvam(ask, model));
@@ -73,6 +90,16 @@ export async function askJson<S extends z.ZodType>(ask: Ask<S>, models: Model[])
       };
     } catch (e) {
       last = e instanceof LlmError ? e : asLlmError(e, model);
+      if (last.kind === "denied") resting.set(model.id, Date.now() + DENIED_MS);
+      if (last.kind === "limited") resting.set(model.id, Date.now() + last.restMs);
+      if (again && (last.kind === "busy" || last.kind === "bad-reply")) {
+        again = false;
+        if (last.kind === "busy") await new Promise((r) => setTimeout(r, 300));
+        queue.unshift(model);
+      } else if (last.kind === "timeout" || last.kind === "busy" || last.kind === "denied") {
+        // The trouble may be the whole company, so somebody else is asked next.
+        queue.sort((a, b) => Number(a.provider === model.provider) - Number(b.provider === model.provider));
+      }
     }
   }
   throw last;
@@ -119,8 +146,11 @@ async function send(url: string, headers: Record<string, string>, body: unknown,
   });
   if (!res.ok) {
     const detail = (await res.text()).slice(0, 300);
-    const busy = res.status === 429 || res.status >= 500;
-    throw new LlmError(`${model.id} answered ${res.status}`, busy ? "busy" : "refused", detail);
+    const kind = res.status === 401 || res.status === 403 ? "denied" : res.status === 429 ? "limited" : res.status >= 500 ? "busy" : "refused";
+    const asked = Number(res.headers.get("retry-after"));
+    // Sarvam asks for one to four seconds. Anything odd counts as four.
+    const rest = asked > 0 && asked <= 60 ? asked * 1000 : 4000;
+    throw new LlmError(`${model.id} answered ${res.status}`, kind, detail, rest);
   }
   return (await res.json()) as unknown;
 }
