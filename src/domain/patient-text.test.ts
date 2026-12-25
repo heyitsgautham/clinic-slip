@@ -27,6 +27,19 @@ describe("the patient's half", () => {
     const insulin = patientText(line({ form: f("injection"), amount: { value: null, text: "units", state: "ok", evidence: [] }, timing: f<Timing>({ kind: "daily", morning: 20, noon: 0, evening: 0, night: 10 }), food: f("before" as const) }), "hi");
     expect(insulin).toBe("सुबह 20 यूनिट, रात 10 यूनिट। खाने से पहले। इंजेक्शन से।");
   });
+  test("two puffs in the morning and one at night stay two and one", () => {
+    const puffs = (timing: Timing, amount: Amount | null) => patientText(line({ form: f("inhaler"), strength: f("200 mcg"), timing: f<Timing>(timing), amount: f<Amount>(amount) }), "en");
+    const two = { value: 2, unit: "puff" } as const;
+    expect(puffs({ kind: "daily", morning: 2, noon: 0, evening: 0, night: 1 }, two)).toContain("Morning 2 puffs, Night 1 puff");
+    expect(puffs({ kind: "daily", morning: 2, noon: 0, evening: 0, night: 1 }, null)).toContain("Morning 2 puffs, Night 1 puff");
+    // "1-0-1" only says when, so two puffs is each time.
+    expect(puffs(bd, two)).toContain("Morning 2 puffs, Night 2 puffs");
+    const syrup = patientText(line({ form: f("syrup"), timing: f<Timing>({ kind: "daily", morning: 2, noon: 0, evening: 0, night: 1 }) }), "en");
+    expect(syrup).not.toMatch(/\d ml/);
+    expect(syrup).toContain("Ask the doctor how much to take");
+    // A count and an amount that disagree are never merged into a guess.
+    expect(puffs({ kind: "daily", morning: 3, noon: 0, evening: 0, night: 1 }, two)).toContain("Ask the doctor how much to take");
+  });
   test("a gap says to ask, and is never filled", () => {
     expect(patientText(line({}), "hi")).toBe("कब लेनी है, डॉक्टर से पूछें।");
     expect(patientText(line({ status: "stopped" }), "ta")).toBe("இந்த மருந்தை இனி எடுக்க வேண்டாம்.");

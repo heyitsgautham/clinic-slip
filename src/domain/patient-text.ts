@@ -3,7 +3,7 @@
 
 import type { Amount, MedicineLine, PatientLang, Timing } from "./types";
 import { reasonText } from "./review";
-import { GIVEN, parseTiming, STOPPING } from "./parse";
+import { GIVEN, parseTiming, STOPPING, unitForForm } from "./parse";
 import { find, plain } from "./text";
 
 type Phrases = Record<string, string>;
@@ -76,13 +76,31 @@ function many(n: number, unit: Amount["unit"], t: Phrases): string {
   return `${unit === "ml" ? n : digits(n)} ${word}`;
 }
 
+const SLOTS = ["morning", "noon", "evening", "night"] as const;
+type Daily = Extract<Timing, { kind: "daily" }>;
+
+/**
+ * How much at one time of day. "2-0-1" already counts puffs, drops or tablets, so one night puff never becomes two.
+ * "1-0-1" with "2 puffs" only says when, and the amount is the same each time. Null when the two disagree or nothing was said.
+ */
+export function amountAt(timing: Daily, amount: Amount | null, unit: Amount["unit"] | null, slot: (typeof SLOTS)[number]): number | null {
+  const counts = SLOTS.map((s) => timing[s]).filter((n) => n > 0);
+  if (unit === "tablet" || unit === "capsule" || unit === "unit") return timing[slot];
+  if (counts.every((n) => n === 1)) return amount?.value ?? null;
+  // "2-0-1" of an inhaler or a drop can only be puffs or drops. Of a syrup it could be spoons, so it is asked.
+  if (!amount && unit !== "puff" && unit !== "drop") return null;
+  return !amount || Math.max(...counts) === amount.value ? timing[slot] : null;
+}
+
 function when(timing: Timing, amount: Amount | null, unit: Amount["unit"] | null, t: Phrases): string[] {
   const each = amount ? amountWords(amount, t) : "";
   switch (timing.kind) {
     case "daily": {
-      const counted = unit === "tablet" || unit === "capsule" || unit === "unit";
-      const slots = (["morning", "noon", "evening", "night"] as const).filter((s) => timing[s] > 0);
-      return [slots.map((s) => [t[s], counted ? many(timing[s], unit, t) : each].filter(Boolean).join(" ")).join(", ")];
+      const slots = SLOTS.filter((s) => timing[s] > 0);
+      const amounts = slots.map((s) => amountAt(timing, amount, unit, s));
+      const unclear = amounts.includes(null) && (amount !== null || (unit !== null && slots.some((s) => timing[s] !== 1)));
+      const at = slots.map((s, i) => [t[s], amounts[i] !== null && unit ? many(amounts[i], unit, t) : ""].filter(Boolean).join(" ")).join(", ");
+      return unclear ? [at, t.askAmount] : [at];
     }
     case "times":
       return [[timing.perDay === 1 ? t.onceDay : fill(t.perDay, { n: timing.perDay }), each].filter(Boolean).join(", ")];
@@ -156,7 +174,7 @@ export function patientText(line: MedicineLine, lang: PatientLang): string {
   if (said && (whole || line.asSaid!.state === "check" || (alone && enough))) return end(said);
   const form = (line.form.value ?? "").replace("~", "");
   const amount = line.amount.value;
-  const unit = amount?.unit ?? (line.amount.text === "units" ? "unit" : form === "tablet" || form === "capsule" ? form : null);
+  const unit = amount?.unit ?? (line.amount.text === "units" ? "unit" : unitForForm(form));
   const out: string[] = [];
   if (line.status === "changed" && line.previously && line.strength.text) out.push(fill(t.changed, { a: line.previously, b: /^\p{L}/u.test(line.previously) ? `${line.name.text} ${line.strength.text}` : line.strength.text }));
   if (line.condition.text) {

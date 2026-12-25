@@ -85,7 +85,7 @@ export const isOpenStop = (m: Mark) => m.level === "stop" && !m.kept;
 export const inDays = (days: number) => (days === 1 ? "Tomorrow" : `In ${days} days`);
 
 /** Units that the pattern of the day already counts, so saying them again can only be misread. */
-const COUNTED = new Set<Amount["unit"]>(["tablet", "capsule", "unit"]);
+const COUNTED = new Set<Amount["unit"]>(["tablet", "capsule", "unit", "puff", "drop"]);
 
 const countedByTime = ({ timing, amount }: Pick<MedicineLine, "timing" | "amount">) =>
   timing.value?.kind === "daily" &&

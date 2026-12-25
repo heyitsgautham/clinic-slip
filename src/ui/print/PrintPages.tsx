@@ -2,7 +2,8 @@
 
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { patientFact } from "@/domain/patient-fact";
-import { patientLabels, patientReview } from "@/domain/patient-text";
+import { unitForForm } from "@/domain/parse";
+import { amountAt, patientLabels, patientReview } from "@/domain/patient-text";
 import { reasonText } from "@/domain/review";
 import type { FactLine, Field, MedicineLine, Pad, PatientLang, Timing } from "@/domain/types";
 import type { Settings } from "@/client/visit/settings";
@@ -412,10 +413,11 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
   const dose = (m: MedicineLine, timing: Extract<Timing, { kind: "daily" }>, key: (typeof TIMES)[number]["key"]) => {
     if (!timing[key]) return <span className="t-none">–</span>;
     const amount = m.amount.value;
-    const each = amount && !["tablet", "capsule", "unit", "application"].includes(amount.unit);
-    return (
-      <span className="t-dose">{each ? `${count(amount.value)} ${amount.unit === "ml" ? "ml" : ""}`.trim() : count(timing[key])}</span>
-    );
+    const unit = amount?.unit ?? unitForForm(m.form.value ?? "");
+    const much = unit === "application" ? timing[key] : amountAt(timing, amount, unit, key);
+    // When, but not how much. The words beside it say to ask.
+    if (much === null) return <span className="t-dose">{unit ? "✓" : count(timing[key])}</span>;
+    return <span className="t-dose">{`${count(much)} ${unit === "ml" ? "ml" : ""}`.trim()}</span>;
   };
 
   const blocks: Block[] = [];
