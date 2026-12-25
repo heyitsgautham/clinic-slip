@@ -2,20 +2,21 @@ import { describe, expect, test } from "vitest";
 import { nextVisit, sentences } from "@/server/extract/backed";
 import { locate, toLines } from "@/server/extract/locate";
 import { roundOf, segmentsOf, split } from "./case";
-import { blind, cases } from "./cases";
+import { blind, cases, release } from "./cases";
 import { wordsOf } from "./score";
 
 test("there are at least 120 cases, each with its own id", () => {
   expect(cases.length).toBeGreaterThanOrEqual(120);
-  const all = [...cases, ...blind];
+  const all = [...cases, ...blind, ...release];
   expect(new Set(all.map((c) => c.id)).size).toBe(all.length);
 });
 test("the later rounds are split evenly and moved nothing in the first", () => {
   const halves = split(cases);
-  const count = (r: 1 | 2 | 3, half: string) => cases.filter((c) => roundOf(c.id) === r && halves.get(c.id) === half).length;
+  const count = (r: 1 | 2 | 3 | 4, half: string) => cases.filter((c) => roundOf(c.id) === r && halves.get(c.id) === half).length;
   expect([count(1, "tuning"), count(1, "held-back")]).toEqual([142, 90]);
   expect(count(2, "tuning")).toBe(count(2, "held-back"));
   expect(Math.abs(count(3, "tuning") - count(3, "held-back"))).toBeLessThan(6);
+  expect(count(4, "tuning")).toBe(count(4, "held-back"));
 });
 test("practice cases are never held back", () => {
   const halves = split(cases);
@@ -33,7 +34,7 @@ test("no ordinary tuning visit looks like two, even if every sentence were an or
 });
 // A typing mistake in an expected answer would fail a model that was right.
 describe("every expected word is really in the case", () => {
-  test.each([...cases, ...blind].map((c) => [c.id, c] as const))("%s", (_, c) => {
+  test.each([...cases, ...blind, ...release].map((c) => [c.id, c] as const))("%s", (_, c) => {
     const lines = toLines(segmentsOf(c));
     const said = (spec: string) => wordsOf(spec).some((w) => locate(w, lines) !== null);
     for (const o of c.orders ?? []) {

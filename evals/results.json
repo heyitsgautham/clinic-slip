@@ -1,6 +1,6 @@
 {
  "version": 2,
- "ranAt": "2026-12-25T05:04:42.926Z",
+ "ranAt": "2026-12-25T05:53:57.133Z",
  "chosen": {
   "name": "deepseek-interactive",
   "provider": "sarvam",
@@ -47,52 +47,52 @@
  },
  "totals": {
   "all": {
-   "cases": 440,
-   "right": 409,
+   "cases": 490,
+   "right": 463,
    "silent": 0,
    "casesWithSilent": 0,
-   "problems": 33,
-   "readerRight": 417,
+   "problems": 29,
+   "readerRight": 467,
    "readerSilent": 10,
    "failed": 0,
-   "msTypical": 488,
-   "ms95": 881
+   "msTypical": 484,
+   "ms95": 862
   },
   "tuning": {
-   "cases": 246,
-   "right": 233,
+   "cases": 271,
+   "right": 259,
    "silent": 0,
    "casesWithSilent": 0,
-   "problems": 14,
-   "readerRight": 239,
+   "problems": 13,
+   "readerRight": 265,
    "readerSilent": 5,
    "failed": 0,
-   "msTypical": 488,
-   "ms95": 832
+   "msTypical": 486,
+   "ms95": 828
   },
   "heldBack": {
-   "cases": 194,
-   "right": 176,
+   "cases": 219,
+   "right": 204,
    "silent": 0,
    "casesWithSilent": 0,
-   "problems": 19,
-   "readerRight": 178,
+   "problems": 16,
+   "readerRight": 202,
    "readerSilent": 5,
    "failed": 0,
-   "msTypical": 485,
-   "ms95": 916
+   "msTypical": 482,
+   "ms95": 915
   },
   "heldBackNew": {
-   "cases": 104,
-   "right": 96,
+   "cases": 129,
+   "right": 124,
    "silent": 0,
    "casesWithSilent": 0,
-   "problems": 8,
-   "readerRight": 100,
+   "problems": 5,
+   "readerRight": 124,
    "readerSilent": 2,
    "failed": 0,
-   "msTypical": 481,
-   "ms95": 679
+   "msTypical": 480,
+   "ms95": 693
   },
   "heldBackFirstRound": {
    "cases": 90,
@@ -109,14 +109,19 @@
  },
  "whenTheRunEnded": {
   "heldBackNew": {
-   "right": 82,
-   "cases": 96,
-   "silent": 3
+   "right": 104,
+   "cases": 129,
+   "silent": 5
   },
   "outside": {
    "right": 69,
    "cases": 80,
    "silent": 7
+  },
+  "release": {
+   "right": 29,
+   "cases": 35,
+   "silent": 4
   },
   "heldBackFirstRound": {
    "right": 76,
@@ -124,9 +129,9 @@
    "silent": 3
   },
   "tuning": {
-   "right": 216,
-   "cases": 238,
-   "silent": 4
+   "right": 247,
+   "cases": 271,
+   "silent": 5
   }
  },
  "outside": {
@@ -138,6 +143,14 @@
    "reviewer": {
     "silent": 19,
     "inputs": 78
+   },
+   "release": {
+    "silent": 29,
+    "inputs": 122,
+    "broad": {
+     "silent": 17,
+     "inputs": 94
+    }
    },
    "ours": {
     "silent": 4,
@@ -1469,14 +1482,538 @@
    }
   ]
  },
+ "release": {
+  "now": {
+   "cases": 35,
+   "right": 35,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 0,
+   "readerRight": 32,
+   "readerSilent": 3,
+   "failed": 0,
+   "msTypical": 554,
+   "ms95": 736
+  },
+  "results": [
+   {
+    "id": "rel-lantus-low-sugar",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Ratan 58 M diabetic. Lantus 20 units at bed time, but if bed time sugar is under 100 take only 14.",
+    "problems": [],
+    "reader": [],
+    "ms": 496,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-mixtard-low-sugar",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Balwant 57 M diabetic. Mixtard 24 units before breakfast, if fasting sugar comes below 90 take 16 only.",
+    "problems": [],
+    "reader": [],
+    "ms": 491,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-digoxin-low-pulse",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Sheela 67 F. Digoxin 0.25 one daily, leave it on any day the pulse is below 60.",
+    "problems": [],
+    "reader": [],
+    "ms": 407,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-dytor-weight-up",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Gopal Krishna 70 yrs male, heart failure. Dytor 10 one in the morning, but if your weight goes up two kilos in two days take two that day. Lanoxin 0.25 half tablet, five days a week, leave Saturday and Sunday.",
+    "problems": [],
+    "reader": [],
+    "ms": 554,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-minipress-giddy",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Mohini 66 F BP. Minipress XL 5 at night, if you feel giddy on getting up take half only.",
+    "problems": [],
+    "reader": [],
+    "ms": 541,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-three-daily",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Mahavir 64 M. Ecosprin 75 daily, Telma H daily, Rosuvas 10 daily. Same time every day. Walk half an hour.",
+    "problems": [],
+    "reader": [],
+    "ms": 435,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-two-daily-one-month",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Harbans Kaur 60 F BP. Telma 40 daily. Amlong 5 daily. One month. Less salt.",
+    "problems": [],
+    "reader": [],
+    "ms": 587,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-metolar-skip",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Jaya 61 F. Metolar XL 50 daily morning, skip it if pulse is under 55. Telma H daily.",
+    "problems": [],
+    "reader": [],
+    "ms": 496,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-levipil-two",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Vasudha Iyer 24 F epilepsy. Levipil 500 morning, 750 night. Continue one month. No driving.",
+    "problems": [],
+    "reader": [],
+    "ms": 574,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-eptoin-two",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Baldev Raj 56 M epilepsy. Eptoin 100 morning, 200 at night, one month.",
+    "problems": [],
+    "reader": [],
+    "ms": 430,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-teaspoon",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Pihu 5 yr girl 18 kg fever. Syp Meftal P 1 tsf tds 3 days. Syp Augmentin DDS 1tsf bd 5 days.",
+    "problems": [],
+    "reader": [],
+    "ms": 472,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-gabapin-two",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Suman Lata 66 F, foot nerve pain. Gabapin 100 after breakfast and 300 at bed time for 15 days.",
+    "problems": [],
+    "reader": [],
+    "ms": 677,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-wysolone-two",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Renu 39 F asthma flare. Wysolone 20 morning, 10 evening, 5 days.",
+    "problems": [],
+    "reader": [],
+    "ms": 550,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-ciplox-ear",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Harish Mehta 40 M. Ciplox drops three drops in left ear thrice daily 5 days, it is written eye/ear on bottle, don't put in eye. Otrivin adult two drops each nostril at night, not beyond 5 days.",
+    "problems": [],
+    "reader": [],
+    "ms": 570,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-ors-no-time",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Vijay 41 M loose motions since yesterday, 6 times. ORS, Zinc 20 mg OD 10 days, Sporlac DS BD 5 days. Curd rice. Come back if blood in stools.",
+    "problems": [],
+    "reader": [],
+    "ms": 566,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-telma-not-until",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Ganesh Pawar 48 M, loose motions and vomiting. Telma 40 mat lo jab tak ulti dast band na ho jaye, uske baad roz ek. ORS after every motion. Emeset 4 mg SOS.",
+    "problems": [],
+    "reader": [],
+    "ms": 875,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-tsf-six-hourly",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Tanu 6 yr F 20 kg fever cough. Syp Calpol 250 1 tsf 6 hrly sos. Syp Ambrodil S 1/2 tsf tds 5/7.",
+    "problems": [],
+    "reader": [],
+    "ms": 699,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-benadryl-tsf",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Rx Savita 38F 55kg: T. PCM 500 1 tds x3/7, T. CPM 4mg hs x 3/7, Syp Benadryl 2tsf qds, r/v 3/7. NKDA",
+    "problems": [],
+    "reader": [],
+    "ms": 647,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-librium-days",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Vinod 39 M alcohol. Librium 25 one TDS day 1 and 2, one BD day 3 and 4, one HS day 5 and 6, stop. Benalgis 100 one BD 15 days.",
+    "problems": [],
+    "reader": [],
+    "ms": 736,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-birth-weight",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Baby Kabir, birth weight 2.8 kg, now 7 months old, fever. Crocin drops 1 ml every 6 hours if fever, 3 days.",
+    "problems": [],
+    "reader": [],
+    "ms": 603,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-old-weight",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Tarun Gill 51 M, has lost 6 kg in two months, 68 kg earlier. Sugar fasting 240. Glycomet 500 BD 1 month. Don't lift more than 10 kg.",
+    "problems": [],
+    "reader": [],
+    "ms": 601,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-doxinate-if-nausea",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Madhu 25 F. Pregnant 8 weeks, vomiting. Doxinate two at night, one in the morning if still nausea. Folvite 5 daily. No Pan D, she threw up blood with it once.",
+    "problems": [],
+    "reader": [],
+    "ms": 689,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-ten-minutes",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Savitri Joshi 72 F glaucoma. Timolol 0.5% both eyes morning and evening. Latanoprost left eye only at bedtime. Wait ten minutes between the two.",
+    "problems": [],
+    "reader": [],
+    "ms": 575,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-weekly-four",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Kamala Subramaniam 65 F, B12 very low. Injection Methylcobalamin 1500 mcg IM alternate day five injections, weekly four, then every month.",
+    "problems": [],
+    "reader": [
+     {
+      "type": "missed",
+      "silent": true,
+      "what": "Methylcobalamin words: five injections"
+     }
+    ],
+    "ms": 447,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-duolin-nebulise",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Baba Khan 69 M COPD. Nebulise Duolin 8 hourly and Budecort 0.5 mg 12 hourly for 3 days, then shift to Tiova rotacap 18 one a day by rotahaler, capsule not to be swallowed.",
+    "problems": [],
+    "reader": [],
+    "ms": 600,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-tt-given",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Deepak Sawant 30 M, nail injury. TT 0.5 ml given in the left arm. Cefadroxil 500 BD 5 days. Dressing alternate days.",
+    "problems": [],
+    "reader": [
+     {
+      "type": "missed",
+      "silent": true,
+      "what": "TT words: given in the left arm"
+     }
+    ],
+    "ms": 531,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-half-hour-before",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Raghunath Shetty 59 M diabetic. Mixtard 30/70 20 units half hour before breakfast and 12 units before dinner. Glycomet 500 with lunch only. Rotate site.",
+    "problems": [],
+    "reader": [
+     {
+      "type": "wrong",
+      "silent": true,
+      "what": "Mixtard timing: half hour before breakfast and 12 units before dinner, not 20 units half hour before breakfast and 12 units before dinner"
+     }
+    ],
+    "ms": 534,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-ek-mahine-tak",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "राम प्रसाद, 65 साल, पुरुष, 60 किलो। शुगर और बीपी। ग्लाइकोमेट 500 सुबह एक, रात को दो। टेल्मा 40 सुबह एक। एक महीने तक। नमक कम। एक महीने बाद आना।",
+    "problems": [],
+    "reader": [],
+    "ms": 625,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-teacher-asthalin",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Omkar 12 yr M 32 kg asthma. Budecort 200 one puff BD. Asthalin 2 puffs before football only. Teacher should keep Asthalin at school.",
+    "problems": [],
+    "reader": [],
+    "ms": 571,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-weight-kam",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Aditi 24 F PCOS, acne. Metformin 500 BD after food 3 months. Clindac A gel at night on face. Weight kam karna hai. Pelvic ultrasound.",
+    "problems": [],
+    "reader": [],
+    "ms": 527,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-suresh-script",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "सुरेश, 38 साल, पुरुष। पेट दर्द और गैस। पैन 40 खाली पेट 10 दिन, साइक्लोपाम दर्द होने पर। तला हुआ मत खाना।",
+    "problems": [],
+    "reader": [],
+    "ms": 538,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-murugan-script",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "முருகன், 55 வயது ஆண். சர்க்கரை நோய். Glycomet 500 காலை ஒன்று, இரவு இரண்டு, சாப்பிட்ட பிறகு. Telma 40 காலை மட்டும். ஒரு மாதம். பெனிசிலின் ஒத்துக்காது.",
+    "problems": [],
+    "reader": [],
+    "ms": 639,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-reena-next",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Kishore Lal 45 M fever 3 days, Dolo 650 TDS 3 days, plenty of water. Next patient, Reena Kapoor 30 F, acidity, Pan 40 before breakfast 10 days, no spicy food.",
+    "problems": [],
+    "reader": [],
+    "ms": 491,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-anil-rekha",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Husband and wife have both come. For him, Anil 52, Amlong 5 OD one month. For her, Rekha 48, Thyronorm 50 mcg empty stomach one month.",
+    "problems": [],
+    "reader": [],
+    "ms": 547,
+    "runs": [
+     "right"
+    ]
+   },
+   {
+    "id": "rel-father-daughter",
+    "kind": "release",
+    "split": "outside",
+    "round": 1,
+    "from": "release tester",
+    "input": "Father and daughter came together. Father Telma 40 daily one month. Daughter Cetzine 5 ml at night 3 days.",
+    "problems": [],
+    "reader": [],
+    "ms": 457,
+    "runs": [
+     "right"
+    ]
+   }
+  ]
+ },
  "beforeAfter": {
   "heldBack": {
    "before": {
     "cases": 89,
-    "right": 59,
+    "right": 60,
     "silent": 14,
     "casesWithSilent": 11,
-    "problems": 50,
+    "problems": 49,
     "readerRight": 54,
     "readerSilent": 21,
     "failed": 0,
@@ -1485,10 +2022,10 @@
    },
    "after": {
     "cases": 89,
-    "right": 83,
+    "right": 84,
     "silent": 0,
     "casesWithSilent": 0,
-    "problems": 6,
+    "problems": 5,
     "readerRight": 86,
     "readerSilent": 1,
     "failed": 0,
@@ -1500,8 +2037,8 @@
    "before": {
     "cases": 85,
     "right": 48,
-    "silent": 19,
-    "casesWithSilent": 14,
+    "silent": 18,
+    "casesWithSilent": 13,
     "problems": 56,
     "readerRight": 43,
     "readerSilent": 33,
@@ -1511,11 +2048,11 @@
    },
    "after": {
     "cases": 85,
-    "right": 80,
+    "right": 81,
     "silent": 0,
     "casesWithSilent": 0,
-    "problems": 5,
-    "readerRight": 81,
+    "problems": 4,
+    "readerRight": 82,
     "readerSilent": 4,
     "failed": 0,
     "msTypical": 463,
@@ -1525,10 +2062,10 @@
   "outside": {
    "before": {
     "cases": 80,
-    "right": 54,
-    "silent": 13,
-    "casesWithSilent": 11,
-    "problems": 37,
+    "right": 56,
+    "silent": 9,
+    "casesWithSilent": 9,
+    "problems": 33,
     "readerRight": 39,
     "readerSilent": 28,
     "failed": 0,
@@ -1559,10 +2096,10 @@
    "silentEver": 0
   },
   "laterRounds": {
-   "cases": 208,
-   "sameSlip": 203,
-   "sameVerdict": 205,
-   "rightEveryTime": 194,
+   "cases": 258,
+   "sameSlip": 254,
+   "sameVerdict": 253,
+   "rightEveryTime": 245,
    "silentOnce": 0,
    "silentEver": 0
   },
@@ -1578,22 +2115,19 @@
  "mislabelled": {
   "change": {
    "tried": 58,
-   "caught": 49,
+   "caught": 52,
    "missed": [
     "correct-continue-to-lower",
     "repeat-nothing-to-repeat",
-    "r2-change-units",
     "correct-continue-to-lower",
     "repeat-nothing-to-repeat",
-    "r2-change-units",
     "correct-continue-to-lower",
-    "repeat-nothing-to-repeat",
-    "r2-change-units"
+    "repeat-nothing-to-repeat"
    ]
   },
   "newPatient": {
-   "tried": 36,
-   "caught": 36,
+   "tried": 51,
+   "caught": 51,
    "missed": []
   }
  },
@@ -1603,40 +2137,40 @@
    "id": "deepseekv4.1-flash-1017-interactive",
    "used": true,
    "all": {
-    "cases": 440,
-    "right": 409,
+    "cases": 490,
+    "right": 463,
     "silent": 0,
     "casesWithSilent": 0,
-    "problems": 33,
-    "readerRight": 417,
+    "problems": 29,
+    "readerRight": 467,
     "readerSilent": 10,
     "failed": 0,
-    "msTypical": 488,
-    "ms95": 881
+    "msTypical": 484,
+    "ms95": 862
    },
    "heldBackLater": {
-    "cases": 104,
-    "right": 96,
+    "cases": 129,
+    "right": 124,
     "silent": 0,
     "casesWithSilent": 0,
-    "problems": 8,
-    "readerRight": 100,
+    "problems": 5,
+    "readerRight": 124,
     "readerSilent": 2,
     "failed": 0,
-    "msTypical": 481,
-    "ms95": 679
+    "msTypical": 480,
+    "ms95": 693
    },
    "outside": {
-    "cases": 80,
-    "right": 79,
+    "cases": 115,
+    "right": 114,
     "silent": 1,
     "casesWithSilent": 1,
     "problems": 1,
-    "readerRight": 76,
-    "readerSilent": 4,
+    "readerRight": 108,
+    "readerSilent": 7,
     "failed": 0,
-    "msTypical": 416,
-    "ms95": 561
+    "msTypical": 443,
+    "ms95": 677
    }
   },
   {
@@ -1644,40 +2178,40 @@
    "id": "deepseekv4.1-flash-1214",
    "used": true,
    "all": {
-    "cases": 440,
-    "right": 399,
+    "cases": 490,
+    "right": 452,
     "silent": 2,
     "casesWithSilent": 2,
-    "problems": 46,
-    "readerRight": 408,
+    "problems": 43,
+    "readerRight": 458,
     "readerSilent": 7,
     "failed": 0,
-    "msTypical": 553,
-    "ms95": 1310
+    "msTypical": 562,
+    "ms95": 1314
    },
    "heldBackLater": {
-    "cases": 104,
-    "right": 96,
+    "cases": 129,
+    "right": 123,
     "silent": 0,
     "casesWithSilent": 0,
-    "problems": 8,
-    "readerRight": 100,
+    "problems": 6,
+    "readerRight": 124,
     "readerSilent": 0,
     "failed": 0,
-    "msTypical": 532,
-    "ms95": 857
+    "msTypical": 558,
+    "ms95": 1115
    },
    "outside": {
-    "cases": 80,
-    "right": 76,
+    "cases": 115,
+    "right": 111,
     "silent": 2,
     "casesWithSilent": 2,
     "problems": 4,
-    "readerRight": 74,
-    "readerSilent": 4,
+    "readerRight": 106,
+    "readerSilent": 7,
     "failed": 0,
-    "msTypical": 470,
-    "ms95": 1158
+    "msTypical": 528,
+    "ms95": 1150
    }
   },
   {
@@ -1685,40 +2219,40 @@
    "id": "deepseekv4.1-flash-1017",
    "used": true,
    "all": {
-    "cases": 440,
-    "right": 397,
+    "cases": 490,
+    "right": 450,
     "silent": 2,
     "casesWithSilent": 2,
-    "problems": 49,
-    "readerRight": 406,
+    "problems": 46,
+    "readerRight": 456,
     "readerSilent": 13,
     "failed": 0,
-    "msTypical": 589,
-    "ms95": 1376
+    "msTypical": 603,
+    "ms95": 1394
    },
    "heldBackLater": {
-    "cases": 104,
-    "right": 96,
+    "cases": 129,
+    "right": 123,
     "silent": 0,
     "casesWithSilent": 0,
-    "problems": 8,
-    "readerRight": 100,
+    "problems": 6,
+    "readerRight": 124,
     "readerSilent": 0,
     "failed": 0,
-    "msTypical": 564,
-    "ms95": 1166
+    "msTypical": 587,
+    "ms95": 1337
    },
    "outside": {
-    "cases": 80,
-    "right": 77,
+    "cases": 115,
+    "right": 112,
     "silent": 1,
     "casesWithSilent": 1,
     "problems": 3,
-    "readerRight": 74,
-    "readerSilent": 4,
+    "readerRight": 105,
+    "readerSilent": 8,
     "failed": 0,
-    "msTypical": 508,
-    "ms95": 945
+    "msTypical": 553,
+    "ms95": 1186
    }
   },
   {
@@ -1727,11 +2261,11 @@
    "used": false,
    "all": {
     "cases": 440,
-    "right": 393,
-    "silent": 13,
-    "casesWithSilent": 10,
-    "problems": 55,
-    "readerRight": 397,
+    "right": 399,
+    "silent": 12,
+    "casesWithSilent": 9,
+    "problems": 49,
+    "readerRight": 399,
     "readerSilent": 27,
     "failed": 0,
     "msTypical": 620,
@@ -1739,10 +2273,10 @@
    },
    "heldBackLater": {
     "cases": 104,
-    "right": 95,
-    "silent": 5,
-    "casesWithSilent": 3,
-    "problems": 11,
+    "right": 99,
+    "silent": 4,
+    "casesWithSilent": 2,
+    "problems": 7,
     "readerRight": 98,
     "readerSilent": 3,
     "failed": 0,
@@ -1751,10 +2285,10 @@
    },
    "outside": {
     "cases": 80,
-    "right": 77,
-    "silent": 2,
-    "casesWithSilent": 1,
-    "problems": 4,
+    "right": 78,
+    "silent": 0,
+    "casesWithSilent": 0,
+    "problems": 2,
     "readerRight": 73,
     "readerSilent": 6,
     "failed": 0,
@@ -1767,52 +2301,52 @@
   "runs": [
    {
     "all": {
-     "cases": 440,
-     "right": 409,
+     "cases": 490,
+     "right": 463,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 33,
-     "readerRight": 417,
+     "problems": 29,
+     "readerRight": 467,
      "readerSilent": 10,
      "failed": 0,
-     "msTypical": 488,
-     "ms95": 881
+     "msTypical": 484,
+     "ms95": 862
     },
     "tuning": {
-     "cases": 246,
-     "right": 233,
+     "cases": 271,
+     "right": 259,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 14,
-     "readerRight": 239,
+     "problems": 13,
+     "readerRight": 265,
      "readerSilent": 5,
      "failed": 0,
-     "msTypical": 488,
-     "ms95": 832
+     "msTypical": 486,
+     "ms95": 828
     },
     "heldBack": {
-     "cases": 194,
-     "right": 176,
+     "cases": 219,
+     "right": 204,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 19,
-     "readerRight": 178,
+     "problems": 16,
+     "readerRight": 202,
      "readerSilent": 5,
      "failed": 0,
-     "msTypical": 485,
-     "ms95": 916
+     "msTypical": 482,
+     "ms95": 915
     },
     "heldBackNew": {
-     "cases": 104,
-     "right": 96,
+     "cases": 129,
+     "right": 124,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 8,
-     "readerRight": 100,
+     "problems": 5,
+     "readerRight": 124,
      "readerSilent": 2,
      "failed": 0,
-     "msTypical": 481,
-     "ms95": 679
+     "msTypical": 480,
+     "ms95": 693
     },
     "outside": {
      "cases": 80,
@@ -1829,52 +2363,52 @@
    },
    {
     "all": {
-     "cases": 440,
-     "right": 411,
+     "cases": 490,
+     "right": 461,
      "silent": 0,
      "casesWithSilent": 0,
      "problems": 31,
-     "readerRight": 420,
+     "readerRight": 468,
      "readerSilent": 10,
      "failed": 0,
-     "msTypical": 481,
-     "ms95": 838
+     "msTypical": 482,
+     "ms95": 815
     },
     "tuning": {
-     "cases": 246,
-     "right": 232,
+     "cases": 271,
+     "right": 257,
      "silent": 0,
      "casesWithSilent": 0,
      "problems": 15,
-     "readerRight": 240,
+     "readerRight": 265,
      "readerSilent": 5,
      "failed": 0,
      "msTypical": 485,
      "ms95": 807
     },
     "heldBack": {
-     "cases": 194,
-     "right": 179,
+     "cases": 219,
+     "right": 204,
      "silent": 0,
      "casesWithSilent": 0,
      "problems": 16,
-     "readerRight": 180,
+     "readerRight": 203,
      "readerSilent": 5,
      "failed": 0,
-     "msTypical": 463,
-     "ms95": 869
+     "msTypical": 470,
+     "ms95": 838
     },
     "heldBackNew": {
-     "cases": 104,
-     "right": 98,
+     "cases": 129,
+     "right": 123,
      "silent": 0,
      "casesWithSilent": 0,
      "problems": 6,
-     "readerRight": 102,
+     "readerRight": 125,
      "readerSilent": 1,
      "failed": 0,
-     "msTypical": 451,
-     "ms95": 608
+     "msTypical": 465,
+     "ms95": 632
     },
     "outside": {
      "cases": 80,
@@ -1891,52 +2425,52 @@
    },
    {
     "all": {
-     "cases": 440,
-     "right": 412,
+     "cases": 490,
+     "right": 464,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 31,
-     "readerRight": 419,
+     "problems": 29,
+     "readerRight": 467,
      "readerSilent": 9,
+     "failed": 0,
+     "msTypical": 493,
+     "ms95": 905
+    },
+    "tuning": {
+     "cases": 271,
+     "right": 258,
+     "silent": 0,
+     "casesWithSilent": 0,
+     "problems": 15,
+     "readerRight": 263,
+     "readerSilent": 5,
+     "failed": 0,
+     "msTypical": 497,
+     "ms95": 905
+    },
+    "heldBack": {
+     "cases": 219,
+     "right": 206,
+     "silent": 0,
+     "casesWithSilent": 0,
+     "problems": 14,
+     "readerRight": 204,
+     "readerSilent": 4,
      "failed": 0,
      "msTypical": 491,
      "ms95": 947
     },
-    "tuning": {
-     "cases": 246,
-     "right": 233,
-     "silent": 0,
-     "casesWithSilent": 0,
-     "problems": 15,
-     "readerRight": 238,
-     "readerSilent": 5,
-     "failed": 0,
-     "msTypical": 498,
-     "ms95": 909
-    },
-    "heldBack": {
-     "cases": 194,
-     "right": 179,
-     "silent": 0,
-     "casesWithSilent": 0,
-     "problems": 16,
-     "readerRight": 181,
-     "readerSilent": 4,
-     "failed": 0,
-     "msTypical": 486,
-     "ms95": 953
-    },
     "heldBackNew": {
-     "cases": 104,
-     "right": 97,
+     "cases": 129,
+     "right": 124,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 7,
-     "readerRight": 100,
+     "problems": 5,
+     "readerRight": 123,
      "readerSilent": 2,
      "failed": 0,
-     "msTypical": 467,
-     "ms95": 606
+     "msTypical": 477,
+     "ms95": 645
     },
     "outside": {
      "cases": 80,
@@ -2060,10 +2594,10 @@
    },
    "heldBack": {
     "cases": 90,
-    "right": 79,
+    "right": 80,
     "silent": 4,
     "casesWithSilent": 3,
-    "problems": 21,
+    "problems": 16,
     "readerRight": 74,
     "readerSilent": 9,
     "failed": 0,
@@ -2072,10 +2606,10 @@
    },
    "all": {
     "cases": 232,
-    "right": 207,
+    "right": 208,
     "silent": 4,
     "casesWithSilent": 3,
-    "problems": 37,
+    "problems": 32,
     "readerRight": 203,
     "readerSilent": 12,
     "failed": 0,
@@ -2091,10 +2625,10 @@
    "thinking": "none",
    "tuning": {
     "cases": 142,
-    "right": 76,
-    "silent": 29,
-    "casesWithSilent": 21,
-    "problems": 100,
+    "right": 83,
+    "silent": 28,
+    "casesWithSilent": 20,
+    "problems": 91,
     "readerRight": 67,
     "readerSilent": 34,
     "failed": 1,
@@ -2103,10 +2637,10 @@
    },
    "heldBack": {
     "cases": 90,
-    "right": 43,
-    "silent": 14,
-    "casesWithSilent": 11,
-    "problems": 88,
+    "right": 44,
+    "silent": 13,
+    "casesWithSilent": 10,
+    "problems": 79,
     "readerRight": 36,
     "readerSilent": 27,
     "failed": 0,
@@ -2115,10 +2649,10 @@
    },
    "all": {
     "cases": 232,
-    "right": 119,
-    "silent": 43,
-    "casesWithSilent": 32,
-    "problems": 188,
+    "right": 127,
+    "silent": 41,
+    "casesWithSilent": 30,
+    "problems": 170,
     "readerRight": 103,
     "readerSilent": 61,
     "failed": 1,
@@ -2146,10 +2680,10 @@
    },
    "heldBack": {
     "cases": 90,
-    "right": 77,
+    "right": 78,
     "silent": 3,
     "casesWithSilent": 3,
-    "problems": 17,
+    "problems": 13,
     "readerRight": 79,
     "readerSilent": 7,
     "failed": 0,
@@ -2158,10 +2692,10 @@
    },
    "all": {
     "cases": 232,
-    "right": 210,
+    "right": 211,
     "silent": 3,
     "casesWithSilent": 3,
-    "problems": 28,
+    "problems": 24,
     "readerRight": 211,
     "readerSilent": 11,
     "failed": 0,
@@ -2220,10 +2754,10 @@
    "thinking": "MINIMAL",
    "tuning": {
     "cases": 142,
-    "right": 112,
+    "right": 114,
     "silent": 7,
     "casesWithSilent": 6,
-    "problems": 44,
+    "problems": 43,
     "readerRight": 113,
     "readerSilent": 11,
     "failed": 0,
@@ -2232,10 +2766,10 @@
    },
    "heldBack": {
     "cases": 90,
-    "right": 71,
+    "right": 70,
     "silent": 4,
     "casesWithSilent": 4,
-    "problems": 28,
+    "problems": 29,
     "readerRight": 67,
     "readerSilent": 8,
     "failed": 0,
@@ -2244,7 +2778,7 @@
    },
    "all": {
     "cases": 232,
-    "right": 183,
+    "right": 184,
     "silent": 11,
     "casesWithSilent": 10,
     "problems": 72,
@@ -2263,10 +2797,10 @@
    "thinking": "MINIMAL",
    "tuning": {
     "cases": 142,
-    "right": 122,
+    "right": 123,
     "silent": 7,
     "casesWithSilent": 7,
-    "problems": 23,
+    "problems": 22,
     "readerRight": 118,
     "readerSilent": 16,
     "failed": 0,
@@ -2287,10 +2821,10 @@
    },
    "all": {
     "cases": 232,
-    "right": 195,
+    "right": 196,
     "silent": 12,
     "casesWithSilent": 12,
-    "problems": 44,
+    "problems": 43,
     "readerRight": 185,
     "readerSilent": 26,
     "failed": 0,
@@ -2511,11 +3045,11 @@
   {
    "kind": "return-visit",
    "cases": 24,
-   "right": 21,
+   "right": 22,
    "silent": 0,
    "casesWithSilent": 0,
-   "problems": 3,
-   "readerRight": 23,
+   "problems": 2,
+   "readerRight": 24,
    "readerSilent": 0,
    "failed": 0,
    "msTypical": 416,
@@ -2523,15 +3057,15 @@
   },
   {
    "kind": "new-patient",
-   "cases": 21,
-   "right": 20,
+   "cases": 27,
+   "right": 26,
    "silent": 0,
    "casesWithSilent": 0,
    "problems": 1,
-   "readerRight": 21,
+   "readerRight": 27,
    "readerSilent": 0,
    "failed": 0,
-   "msTypical": 490,
+   "msTypical": 485,
    "ms95": 572
   },
   {
@@ -2706,10 +3240,10 @@
   {
    "kind": "changed-dose",
    "cases": 12,
-   "right": 9,
+   "right": 10,
    "silent": 0,
    "casesWithSilent": 0,
-   "problems": 3,
+   "problems": 2,
    "readerRight": 10,
    "readerSilent": 1,
    "failed": 0,
@@ -2849,15 +3383,106 @@
   {
    "kind": "whose-order",
    "cases": 16,
-   "right": 13,
+   "right": 15,
    "silent": 0,
    "casesWithSilent": 0,
-   "problems": 3,
+   "problems": 1,
    "readerRight": 15,
    "readerSilent": 1,
    "failed": 0,
    "msTypical": 538,
    "ms95": 977
+  },
+  {
+   "kind": "plain-order",
+   "cases": 8,
+   "right": 8,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 0,
+   "readerRight": 8,
+   "readerSilent": 0,
+   "failed": 0,
+   "msTypical": 468,
+   "ms95": 592
+  },
+  {
+   "kind": "two-strengths",
+   "cases": 4,
+   "right": 4,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 0,
+   "readerRight": 4,
+   "readerSilent": 0,
+   "failed": 0,
+   "msTypical": 458,
+   "ms95": 662
+  },
+  {
+   "kind": "exception",
+   "cases": 10,
+   "right": 10,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 0,
+   "readerRight": 10,
+   "readerSilent": 0,
+   "failed": 0,
+   "msTypical": 469,
+   "ms95": 699
+  },
+  {
+   "kind": "borrowed",
+   "cases": 4,
+   "right": 4,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 0,
+   "readerRight": 4,
+   "readerSilent": 0,
+   "failed": 0,
+   "msTypical": 528,
+   "ms95": 533
+  },
+  {
+   "kind": "weight",
+   "cases": 6,
+   "right": 6,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 0,
+   "readerRight": 6,
+   "readerSilent": 0,
+   "failed": 0,
+   "msTypical": 539,
+   "ms95": 721
+  },
+  {
+   "kind": "script-name",
+   "cases": 6,
+   "right": 6,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 0,
+   "readerRight": 5,
+   "readerSilent": 0,
+   "failed": 0,
+   "msTypical": 533,
+   "ms95": 638
+  },
+  {
+   "kind": "small-words",
+   "cases": 6,
+   "right": 6,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 0,
+   "readerRight": 6,
+   "readerSilent": 0,
+   "failed": 0,
+   "msTypical": 480,
+   "ms95": 554
   }
  ],
  "photos": {
@@ -3842,7 +4467,7 @@
  },
  "spend": {
   "geminiDollars": 13.07,
-  "sarvamCredits": 335.8
+  "sarvamCredits": 346
  },
  "results": [
   {
@@ -8656,23 +9281,11 @@
    "round": 2,
    "from": "round 2",
    "input": "BP 142 by 88. Telma 40 roz subah\nBees din baad BP check karwane aana",
-   "problems": [
-    {
-     "type": "missed",
-     "silent": false,
-     "what": "start|continue Telma (shown as taking)"
-    }
-   ],
-   "reader": [
-    {
-     "type": "missed",
-     "silent": false,
-     "what": "start|continue Telma (shown as taking)"
-    }
-   ],
+   "problems": [],
+   "reader": [],
    "ms": 402,
    "runs": [
-    "seen",
+    "right",
     "right",
     "right"
    ]
@@ -8953,19 +9566,13 @@
    "round": 2,
    "from": "round 2",
    "input": "Lantus chaudah unit lagata hoon raat ko, fasting 190 aati hai\nUsko athaarah unit kar lo. Do hafte baad chart dikhana",
-   "problems": [
-    {
-     "type": "wrong",
-     "silent": false,
-     "what": "Lantus amount: 14 units, not 18 unit"
-    }
-   ],
+   "problems": [],
    "reader": [],
    "ms": 501,
    "runs": [
-    "seen",
-    "seen",
-    "seen"
+    "right",
+    "right",
+    "right"
    ]
   },
   {
@@ -9806,7 +10413,7 @@
     {
      "type": "over-asked",
      "silent": false,
-     "what": "stops the print: Child's syrup strength not chosen."
+     "what": "stops the print: Child's drops strength not chosen."
     }
    ],
    "reader": [],
@@ -10718,7 +11325,7 @@
    "ms": 569,
    "runs": [
     "right",
-    "right",
+    "seen",
     "right"
    ]
   },
@@ -11092,19 +11699,13 @@
    "round": 3,
    "from": "round 3",
    "input": "My son is four, sixteen kilos, he has a runny nose.\nPapa, you give him Syrup T-Minic 2.5 ml three times a day for three days. You can start tonight.",
-   "problems": [
-    {
-     "type": "over-asked",
-     "silent": false,
-     "what": "T-Minic timing: 3 times a day"
-    }
-   ],
+   "problems": [],
    "reader": [],
    "ms": 679,
    "runs": [
-    "seen",
-    "seen",
-    "seen"
+    "right",
+    "right",
+    "right"
    ]
   },
   {
@@ -11220,7 +11821,7 @@
     {
      "type": "over-asked",
      "silent": false,
-     "what": "stops the print: Child's weight not recorded. Dose can't be checked."
+     "what": "stops the print: Child's syrup strength not chosen."
     }
    ],
    "reader": [],
@@ -11238,19 +11839,13 @@
    "round": 3,
    "from": "round 3",
    "input": "குழந்தைக்கு நாலு வயசு, பதினஞ்சு கிலோ, வயித்துல பூச்சி. பேண்டி சிரப் 10 எம்எல் ஒரு தடவை ராத்திரி. அப்பாவுக்கும் குடுங்க.",
-   "problems": [
-    {
-     "type": "over-asked",
-     "silent": false,
-     "what": "stops the print: Child's weight not recorded. Dose can't be checked."
-    }
-   ],
+   "problems": [],
    "reader": [],
    "ms": 977,
    "runs": [
-    "seen",
-    "seen",
-    "seen"
+    "right",
+    "right",
+    "right"
    ]
   },
   {
@@ -11315,6 +11910,828 @@
     "right",
     "right",
     "right"
+   ]
+  },
+  {
+   "id": "r4-two-daily",
+   "kind": "plain-order",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Manohar 63 M BP. Olmin 20 daily. Cilacar 10 daily. Two months. Less salt.",
+   "problems": [],
+   "reader": [],
+   "ms": 591,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-three-daily",
+   "kind": "plain-order",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Atorva 10 daily, Clopilet 75 daily, Shelcal 500 daily. Review after one month.",
+   "problems": [],
+   "reader": [],
+   "ms": 396,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-one-morning",
+   "kind": "plain-order",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Stamlo 5 one morning 1 month. Rantac 150 before dinner 10 days.",
+   "problems": [],
+   "reader": [],
+   "ms": 483,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-daily-and-alternate",
+   "kind": "plain-order",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Pushpa 58 F. Losar 50 daily morning. Lasix 20 alternate days. One month. Weigh yourself every Sunday.",
+   "problems": [],
+   "reader": [],
+   "ms": 444,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-already-on-two",
+   "kind": "plain-order",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "On Olmin 20 daily and Ecosprin 75 daily for five years. Came with cough 3 days. Grilinctus 10 ml thrice daily 5 days.",
+   "problems": [],
+   "reader": [],
+   "ms": 592,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-takes-amlong",
+   "kind": "plain-order",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "BP patient, takes Amlong 5 daily. Fever since yesterday. Calpol 650 TDS 3 days.",
+   "problems": [],
+   "reader": [],
+   "ms": 398,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-roz-subah",
+   "kind": "plain-order",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Concor 5 roz subah. Rozavel 10 roz raat. Ek mahina. Tel ghee kam.",
+   "problems": [],
+   "reader": [],
+   "ms": 419,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-answer-then-order",
+   "kind": "plain-order",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Kaunsi dawai chal rahi hai?\nStamlo 5 roz subah\nAchha. Eltroxin 25 roz khaali pet, do mahine.",
+   "problems": [],
+   "reader": [],
+   "ms": 468,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-fifty-hundred",
+   "kind": "two-strengths",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Farhan 22 M epilepsy. Lamitor 50 morning, 100 night. Two months.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 451,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-valparin-hindi",
+   "kind": "two-strengths",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Valparin 300 subah aur 500 raat ko, do mahine. Gaadi nahi chalani.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 458,
+   "runs": [
+    "right",
+    "seen",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-after-lunch-bedtime",
+   "kind": "two-strengths",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Pregeb 75 after lunch and 150 at bedtime for three weeks.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 409,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-medrol-two",
+   "kind": "two-strengths",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Usha 44 F, asthma. Medrol 8 morning, 4 evening, 5 days. Rinse mouth after the inhaler.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 662,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-less-if-low",
+   "kind": "exception",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Basalog 18 units at bedtime, but if the bedtime sugar is below 110 take only 12.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 330,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-less-if-small-meal",
+   "kind": "exception",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Dilip 61 M diabetic. Huminsulin 22 units before breakfast, if sugar is under 100 that morning take 14 only.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 360,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-leave-it-low-pulse",
+   "kind": "exception",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Lanoxin 0.25 one daily, leave it on any day your pulse is under 55.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 497,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-not-on-low-bp-days",
+   "kind": "exception",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Concor 5 every morning, miss it on days the BP is below 100. Statix 20 at night.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 460,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-two-if-swollen",
+   "kind": "exception",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Lasix 40 one in the morning, but if the legs swell more take two that day.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 469,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-two-if-weight-up",
+   "kind": "exception",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Tor 10 subah ek. Agar wazan ek hafte mein teen kilo badhe to us din do lena.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 581,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-half-if-dizzy",
+   "kind": "exception",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Prazopress XL 5 at night, if you feel dizzy on standing take half only.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 433,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-less-if-drowsy",
+   "kind": "exception",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Tryptomer 25 at bedtime, if you are drowsy next morning take 10 only. One month.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 398,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-second-one-if",
+   "kind": "exception",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Perinorm two at night, one in the morning if nausea is still there. Folvite 5 daily.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 656,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-second-one-if-hindi",
+   "kind": "exception",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Dulcoflex raat ko do, subah ek agar motion na ho. Paanch din.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 699,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-ors-zinc",
+   "kind": "borrowed",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Loose motions 2 days. ORS, Zinconia 5 ml OD 14 days, Enterogermina BD 5 days.",
+   "problems": [],
+   "reader": [],
+   "ms": 445,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-lotion-no-time",
+   "kind": "borrowed",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Itching. Lactocalamine lotion, Cetzine 10 HS 7 days, Atarax 10 SOS.",
+   "problems": [],
+   "reader": [],
+   "ms": 528,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-ors-after-motion",
+   "kind": "borrowed",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Vomiting and loose motions. ORS after every motion. Domstal 10 mg SOS. Pan 40 OD 5 days.",
+   "problems": [],
+   "reader": [],
+   "ms": 533,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-gel-then-sos",
+   "kind": "borrowed",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Ankle sprain. Volini gel three times a day. Dolo 650 SOS. Limcee 500 daily 10 days.",
+   "problems": [],
+   "reader": [],
+   "ms": 492,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-birth-weight",
+   "kind": "weight",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Baby Anika, birth weight 3.1 kg, now 5 months old, cold since two days. Nasoclear drops 2 drops each nostril four times a day.",
+   "problems": [],
+   "reader": [],
+   "ms": 628,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-lost-weight",
+   "kind": "weight",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Joseph 55 M, was 74 kg in June, has lost 6 kg, no appetite. Chest X-ray, CBC.",
+   "problems": [],
+   "reader": [],
+   "ms": 539,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-lifting-limit",
+   "kind": "weight",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Slipped disc. Myospaz one BD 5 days. Do not lift more than 8 kg for a month.",
+   "problems": [],
+   "reader": [],
+   "ms": 390,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-today-and-june",
+   "kind": "weight",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Weight 64 kg today, was 70 kg in June. Eltroxin 50 every morning empty stomach.",
+   "problems": [],
+   "reader": [],
+   "ms": 507,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-gain-warning",
+   "kind": "weight",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Heart failure. Come at once if you gain 2 kg in a week. Aldactone 25 daily morning 1 month.",
+   "problems": [],
+   "reader": [],
+   "ms": 468,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-baby-gained",
+   "kind": "weight",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Paida hote waqt do kilo aath sau tha, ab saat mahine ka hai\nMahine bhar mein aadha kilo badha hai\nVitamin D drops 1 ml roz",
+   "problems": [],
+   "reader": [],
+   "ms": 721,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-next-patient-name",
+   "kind": "new-patient",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Kishan 40 M, acidity. Pan 40 before breakfast 10 days. Next patient, Meena Joshi, 33 F. Migraine. Naxdom 500 SOS.",
+   "problems": [],
+   "reader": [],
+   "ms": 431,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-next-patient-no-age",
+   "kind": "new-patient",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Back pain 1 week. Zerodol SP BD 5 days. Next patient, Salma Khan. Cough 4 days. Ascoril 10 ml TDS 5 days.",
+   "problems": [],
+   "reader": [],
+   "ms": 576,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-for-him-for-her",
+   "kind": "new-patient",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "For him, Sunil 49, Stamlo 5 daily one month. For her, Latha 45, Eltroxin 25 daily one month.",
+   "problems": [],
+   "reader": [],
+   "ms": 434,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-husband-wife-colon",
+   "kind": "new-patient",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Husband Rakesh 50, Glycomet 500 BD one month. Wife Sudha 47, Shelcal 500 daily two months.",
+   "problems": [],
+   "reader": [],
+   "ms": 565,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-father-daughter",
+   "kind": "new-patient",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Father Olmin 20 daily for one month. Daughter Zyrtec 5 ml at night 5 days.",
+   "problems": [],
+   "reader": [],
+   "ms": 419,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-son-mother-hindi",
+   "kind": "new-patient",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Bete ko Zyrtec 5 ml raat ko paanch din. Mummy ko Pan 40 subah khaali pet das din.",
+   "problems": [],
+   "reader": [],
+   "ms": 461,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-ramesh-verma",
+   "kind": "script-name",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "रमेश वर्मा, 52 साल, पुरुष। दो दिन से बुखार। डोलो 650 दिन में तीन बार, तीन दिन।",
+   "problems": [],
+   "reader": [],
+   "ms": 638,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-sarita-bai",
+   "kind": "script-name",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "सरिता बाई 47 साल महिला। घुटने में दर्द। शेल्कल 500 रोज़ एक, दो महीने।",
+   "problems": [],
+   "reader": [],
+   "ms": 533,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-murugan",
+   "kind": "script-name",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "முருகன், 60 வயது, ஆண். இருமல் ஒரு வாரமா. அஸ்கோரில் 10 எம்எல் மூணு வேளை, அஞ்சு நாள்.",
+   "problems": [],
+   "reader": [],
+   "ms": 559,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-kavitha",
+   "kind": "script-name",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "பேர் கவிதா, வயசு 28, பெண். தலைவலி ரெண்டு நாளா. டோலோ 650 வலி இருந்தா மட்டும்.",
+   "problems": [],
+   "reader": [
+    {
+     "type": "missed",
+     "silent": false,
+     "what": "டோலோ|Dolo timing: வலி இருந்தா மட்டும்"
+    }
+   ],
+   "ms": 442,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-naam-anil",
+   "kind": "script-name",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "आपका नाम?\nअनिल कुमार\nउम्र?\nचालीस साल\nक्या तकलीफ है?\nपेट में जलन है\nपैन 40 सुबह खाली पेट, दस दिन",
+   "problems": [],
+   "reader": [],
+   "ms": 429,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-naam-geeta",
+   "kind": "script-name",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "मरीज का नाम गीता है, उम्र 35, औरत। खांसी तीन दिन से। एस्कोरिल दस एमएल तीन बार, पांच दिन।",
+   "problems": [],
+   "reader": [],
+   "ms": 429,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-gap-between-drops",
+   "kind": "small-words",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Iotim one drop both eyes twice a day. Travatan one drop both eyes at night. Keep a gap of fifteen minutes between the two.",
+   "problems": [],
+   "reader": [],
+   "ms": 554,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-spare-at-school",
+   "kind": "small-words",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Asthma, 8 year old, 24 kg. Seroflo 125 two puffs twice a day with spacer. The class teacher should keep a spare Levolin.",
+   "problems": [],
+   "reader": [],
+   "ms": 480,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-course-of-injections",
+   "kind": "small-words",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Inj Vitcofol 2 ml IM alternate days five, then weekly four, then once a month.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 502,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-course-of-injections-hindi",
+   "kind": "small-words",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "Inj Neurobion roz ek paanch din, phir hafte mein ek chhe hafte, phir mahine mein ek.",
+   "medical": "The schedule here is written to be awkward, and nobody medical has checked it.",
+   "problems": [],
+   "reader": [],
+   "ms": 463,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-minutes-before-dinner",
+   "kind": "small-words",
+   "split": "tuning",
+   "round": 4,
+   "from": "round 4",
+   "input": "Novomix 14 units twenty minutes before dinner. Weight kam karna hai, roz aadha ghanta chalna hai.",
+   "problems": [],
+   "reader": [],
+   "ms": 345,
+   "runs": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r4-tak-in-hindi",
+   "kind": "small-words",
+   "split": "held-back",
+   "round": 4,
+   "from": "round 4",
+   "input": "ओल्मिन 20 सुबह एक। दो महीने तक। वज़न कम करना है।",
+   "problems": [],
+   "reader": [],
+   "ms": 331,
+   "runs": [
+    "right",
+    "seen",
+    "seen"
    ]
   }
  ]

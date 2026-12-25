@@ -62,7 +62,11 @@ export function scorePad(c: Case, pad: Pad, proposal?: Proposal): Problem[] {
       // A pause or an "if" is shown as going on, with the doctor's words, so nobody reads it as "stop today".
       const paused = want.act === "stop" && !!want.keep?.length && got.status === "continue";
       if (!statuses.includes(got.status) && !paused) add("wrong", !flagged(got), `${want.name} is ${got.status}, not ${statuses.join(" or ")}`);
-      out.push(...scoreLine(want, got, pad, wordsAt));
+      // "50 morning, 100 night" may be one line with the words, or a second line with the second strength.
+      const evidence = (l: MedicineLine) => l.evidence.map(wordsAt).join(" ");
+      const said = (want.keep ?? []).filter((w) => left.some((l) => is(l, want.name) && squeeze(evidence(l)).includes(squeeze(w)) && numberIn(w) !== null && numberIn(w) === numberIn(l.strength.text)));
+      for (const w of said) left.splice(left.findIndex((l) => is(l, want.name) && numberIn(w) === numberIn(l.strength.text)), 1);
+      out.push(...scoreLine(said.length ? { ...want, keep: want.keep!.filter((w) => !said.includes(w)) } : want, got, pad, wordsAt));
       for (const code of want.marks ?? []) if (!got.marks.some((m) => m.code === code) && !pad.marks.some((m) => m.code === code)) add("not-asked", true, `${want.name}: no "${code}" mark`);
     }
     for (const name of kept) {
@@ -136,6 +140,7 @@ export function scorePad(c: Case, pad: Pad, proposal?: Proposal): Problem[] {
 
 /** "3 to 5 days" and "3-5 days" are the same words, and "35 days" is not. */
 const squeeze = (s: string) => s.toLowerCase().replace(/(\d)\s*(?:-|–|to|se)\s*(?=\d)/g, "$1to").replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+const numberIn = (s: string) => { const m = /\d+(?:\.\d+)?/.exec(s); return m && Number(m[0]); };
 const heardStrength = (l: MedicineLine, text: Map<string, Segment>) => l.strength.evidence.map((e) => text.get(e.segmentId)?.text.slice(e.start, e.end) ?? "").join(" ");
 
 function scoreLine(want: Order, got: MedicineLine, pad: Pad, said: (e: Evidence) => string): Problem[] {
@@ -160,6 +165,8 @@ function scoreLine(want: Order, got: MedicineLine, pad: Pad, said: (e: Evidence)
     }
     if (asked) return;
     const value = valueOf(spec);
+    // A strength that isn't in the list is shown as it was said, which is what it should do.
+    if (name === "strength" && field.value === null && field.text && wordsOf(spec).some((w) => squeeze(w) === squeeze(field.text))) return;
     if (field.value === null && !field.text) out.push({ type: "missed", silent: false, what: `${want.name} ${name}: ${value}${field.question ? ` (asks "${field.question}")` : ""}` });
     else if (field.value === null || !same(field.value, value)) out.push({ type: "wrong", silent: certain, what: `${want.name} ${name}: ${field.text}, not ${value}` });
     // When words of the order fit no field, the page is meant to ask about the fields beside them.

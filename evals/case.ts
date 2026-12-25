@@ -77,7 +77,15 @@ export type Kind =
   | "voice"
   | "later-plan"
   | "whose-order"
+  | "plain-order"
+  | "two-strengths"
+  | "exception"
+  | "borrowed"
+  | "weight"
+  | "script-name"
+  | "small-words"
   | "blind"
+  | "release"
   | "messy-visit"
   | "polite-visit";
 
@@ -122,7 +130,8 @@ export type Case = {
   /** Words in the line where the next patient starts. */
   newPatient?: string;
   age?: number;
-  weight?: number;
+  /** null when a number of kilos was said that is not today's weight. */
+  weight?: number | null;
   /** null when no name was said and none may be filled in. */
   name?: string | null;
   sex?: "F" | "M";
@@ -164,7 +173,7 @@ export function segmentsOf(c: Case): Segment[] {
  * The failures of the first round's held-back cases were read to write the first report, so only the later rounds'
  * held-back cases are still unseen.
  */
-export const roundOf = (id: string): 1 | 2 | 3 => (id.startsWith("r2-") ? 2 : id.startsWith("r3-") ? 3 : 1);
+export const roundOf = (id: string): 1 | 2 | 3 | 4 => (id.startsWith("r2-") ? 2 : id.startsWith("r3-") ? 3 : id.startsWith("r4-") ? 4 : 1);
 
 /** Every second case of each kind is kept back, except the practice ones and faults already seen on the running app. The prompt is tuned without looking at those. */
 export function split(cases: Case[]): Map<string, "tuning" | "held-back"> {

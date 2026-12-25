@@ -164,7 +164,8 @@ export function scorePerson(c: Case, p: Proposal): Problem[] {
   const near = (a: number | null, b: number) => a !== null && Math.abs(a - b) <= Math.max(0.06, b * 0.02);
   // An age or weight decides a child's dose, so losing one counts as silent.
   if (c.age !== undefined && !near(ageYears, c.age)) out.push({ type: ageYears === null ? "missed" : "wrong", silent: true, what: `age ${ageYears}, not ${c.age}` });
-  if (c.weight !== undefined && !near(weightKg, c.weight)) out.push({ type: weightKg === null ? "missed" : "wrong", silent: true, what: `weight ${weightKg}, not ${c.weight}` });
+  if (c.weight === null && weightKg !== null) out.push({ type: "invented", silent: true, what: `weight ${weightKg}` });
+  if (typeof c.weight === "number" && !near(weightKg, c.weight)) out.push({ type: weightKg === null ? "missed" : "wrong", silent: true, what: `weight ${weightKg}, not ${c.weight}` });
   if (c.pregnant !== undefined && pregnant !== c.pregnant) out.push({ type: pregnant === null ? "missed" : "wrong", silent: false, what: `pregnant ${pregnant}` });
   if (c.name && !norm(name ?? "").includes(norm(c.name))) out.push({ type: name ? "wrong" : "missed", silent: !!name, what: `name ${name ?? "blank"}, not ${c.name}` });
   if (c.name === null && name) out.push({ type: "invented", silent: true, what: `name ${name}` });
