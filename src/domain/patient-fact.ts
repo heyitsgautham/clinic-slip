@@ -5,7 +5,7 @@
 import type { Evidence, FactLine, MedicineLine, Pad, PatientLang, Segment } from "./types";
 import { mentionsIn } from "./orphans";
 import { conditionPhrase, PHRASES } from "./patient-text";
-import { find, plain, tokens } from "./text";
+import { find, isIndic, plain, tokens } from "./text";
 
 /** The whole line must match, so "Avoid cold drinks and rice" is not cut down to "Avoid cold drinks". {n} is a number from the line. */
 export const ADVICE: { id: string; en: string; match: string; hi: string; ta: string }[] = [
@@ -241,7 +241,9 @@ export function advicePhrase(text: string, lang: PatientLang): string | null {
 export function patientFact(line: FactLine, lang: PatientLang, segments: Segment[]): string {
   if (lang === "en") return line.text;
   const words = line.state === "doctor" ? "" : line.evidence.map((e: Evidence) => segments.find((s) => s.id === e.segmentId)?.text.slice(e.start, e.end).trim() ?? "").filter(Boolean).join(". ");
-  if (words && words.length <= 160 && spokenIn(words, lang)) return words.replace(/^[\p{L} ]{2,14}:\s*/u, "");
+  const spoken = words && words.length <= 160 && spokenIn(words, lang) ? words.replace(/^[\p{L} ]{2,14}:\s*/u, "") : "";
+  // "Paani zyada pijiye" is Hindi in English letters. A checked phrase in the patient's own script comes first, when there is one.
+  if (spoken && isIndic(spoken)) return spoken;
   const whole = advicePhrase(line.text, lang);
   if (whole) return whole;
   const next = /^(.+?)\s+next (?:visit|time)$/i.exec(line.text.trim());
@@ -252,12 +254,12 @@ export function patientFact(line: FactLine, lang: PatientLang, segments: Segment
   if (parts.length > 1 && each.every(Boolean)) return each.join(lang === "hi" ? "। " : ". ");
   const later = /^(.+?)\s+(?:after|in)\s+(\d+)\s+(day|week|month)s?$/i.exec(line.text.trim());
   if (later) return AFTER[lang][later[3].toLowerCase()].replace("{a}", later[1]).replace("{n}", later[2]);
-  return line.text;
+  return spoken || line.text;
 }
 
-/** True when words on the patient's half are still in English there, and not the name of a medicine or a test. */
-function leftInEnglish(text: string, lang: PatientLang): boolean {
-  return (text.match(/[A-Za-z]{2,}/g)?.filter((w) => !/^(?:ml|mg|mcg|iu|ors)$/i.test(w)).length ?? 0) > 1 && !spokenIn(text, lang);
+/** True when words on the patient's half are still in English letters there, whichever language they are, and not the name of a medicine or a test. */
+function leftInEnglish(text: string): boolean {
+  return (text.match(/[A-Za-z]{2,}/g)?.filter((w) => !/^(?:ml|mg|mcg|iu|ors)$/i.test(w)).length ?? 0) > 1;
 }
 /**
  * "Ask the doctor or chemist to read this line to you", once on the page, when an order or a piece of advice stays in the doctor's own words.
@@ -267,5 +269,5 @@ export function readToYou(pad: Pick<Pad, "medicines" | "advice">, lang: PatientL
   if (lang === "en") return null;
   const own = (l: MedicineLine) => [l.asSaid?.text, l.condition.text && !conditionPhrase(l.condition.text) ? l.condition.text : "", ...(l.steps ?? []).map((s) => s.said ?? "")];
   const words = [...pad.medicines.filter((l) => l.status !== "cancelled" && l.status !== "taking").flatMap(own), ...pad.advice.map((f) => namedPhrase(f.text, lang) ? "" : patientFact(f, lang, segments))];
-  return words.some((w) => !!w && leftInEnglish(w, lang)) ? PHRASES[lang].readToYou : null;
+  return words.some((w) => !!w && leftInEnglish(w)) ? PHRASES[lang].readToYou : null;
 }

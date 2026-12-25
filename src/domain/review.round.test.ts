@@ -1,0 +1,162 @@
+// What three outside reviewers found on the finished app, as rules.
+
+import { describe, expect, test } from "vitest";
+import { allergyIn } from "./facts";
+import { buildPad } from "./pad";
+import { patientText } from "./patient-text";
+import { patientFact } from "./patient-fact";
+import type { Edit, MedicineLine, Pad, Patient, ProposedMedicine, Proposal, Segment } from "./types";
+
+const empty: Proposal = { complaints: [], history: [], allergies: [], findings: [], diagnosis: [], medicines: [], tests: [], advice: [], review: null, repeatPrevious: null, toldPatient: [], patient: { ageYears: null, weightKg: null, pregnant: null, quotes: [] }, newPatientAt: null };
+const pad = (edits: Edit[], who: Partial<Patient> = {}): Pad =>
+  buildPad({ proposal: empty, segments: [], patient: { id: "p", name: "", ageYears: null, sex: null, weightKg: null, vitals: {}, lang: "en", ...who }, previous: null, edits, habits: { medicines: [], corrections: {} }, today: "2026-12-25" });
+const add = (text: string, id = "x1"): Edit => ({ kind: "add-medicine", id, text });
+const typed = (text: string): MedicineLine => pad([add(text)]).medicines[0];
+const stops = (p: Pad) => [...new Set([...p.medicines.flatMap((m) => m.marks), ...p.marks].filter((m) => m.level === "stop").map((m) => m.message))];
+
+describe("a line added by hand", () => {
+  test.each(["Stop Glycomet 500 twice daily", "Dolo 650 band karo", "Stop Ecosprin"])("%s is a stop", (t) => {
+    expect(typed(t).status).toBe("stopped");
+    expect(patientText(typed(t), "en")).toBe("Stop taking this medicine.");
+  });
+  test.each([
+    ["Telma 40 once daily, hold if SBP below 100", /hold if SBP below 100/],
+    ["Wysolone 10 mg 2 tablets in the morning for 5 days then 1 tablet for 5 days then stop", /then 1 tablet for 5 days then stop/],
+    ["Candid cream twice daily on the groin", /on the groin/],
+    ["Telma 40 change to Telma H", /change to Telma H/],
+  ])("%s keeps every word that changes it", (t, words) => {
+    expect(typed(t).asSaid).toMatchObject({ state: "doctor", text: expect.stringMatching(words) });
+    expect(patientText(typed(t), "en")).toMatch(words);
+  });
+  test("keeps the eye and the amount", () => {
+    expect(patientText(typed("Ciplox eye drops 1 drop left eye four times a day for 5 days"), "en")).toBe("4 times a day, 1 drop. Left eye. For 5 days.");
+    expect(patientText(typed("syp Ascoril LS 5ml tds 5 days"), "en")).toBe("3 times a day, 5 ml. For 5 days.");
+  });
+  test.each(["Dolo 650 TDS after food 3 days", "Azithral 500 od 3d", "Augmentin 625 1-0-1 x 5 days", "Lantus 12 units at bedtime", "Folitrax 7.5 once a week on Sunday"])("%s needs no words of its own", (t) => expect(typed(t).asSaid).toBeUndefined());
+});
+
+describe("a field changed by hand", () => {
+  const edited = (field: "timing" | "duration" | "food", text: string) => pad([add("Dolo 650 TDS 3 days"), { kind: "field", lineId: "x1", field, text }]).medicines[0];
+  test.each([["timing", "once daily only if fever above 101"], ["timing", "twice daily for 3 days then once daily"], ["duration", "5 days only if pain"], ["food", "after food, not with milk"]] as const)("%s: %s keeps all of it", (field, text) => expect(edited(field, text).asSaid?.text).toBe(text));
+  test.each([["timing", "1-0-1-0"], ["timing", "once a week on Sunday"], ["timing", "bd"], ["duration", "2 weeks"], ["food", "khane ke baad"]] as const)("%s: %s is said by the field alone", (field, text) => expect(edited(field, text).asSaid).toBeUndefined());
+});
+
+describe("an allergy with a no in it", () => {
+  test.each([
+    ["Penicillin, rash but no anaphylaxis", "Penicillin, rash but no anaphylaxis"],
+    ["Dolo caused rash, no breathing difficulty", "Dolo caused rash, no breathing difficulty"],
+    ["No other allergies except aspirin", "aspirin"],
+    ["No penicillin allergy", null],
+    ["None", null],
+    ["NKDA", null],
+    ["Penicillin: no", null],
+    ["Not allergic to anything", null],
+  ])("%s", (text, real) => expect(allergyIn(text)).toBe(real));
+  test("still stops the print", () => {
+    const with_ = (text: string) => stops(pad([add("Augmentin 625 twice daily for 5 days"), { kind: "add-fact", section: "allergies", id: "a1", text }]));
+    expect(with_("Penicillin, rash but no anaphylaxis")).toHaveLength(1);
+    expect(with_("No penicillin allergy")).toEqual([]);
+  });
+});
+
+describe("a child", () => {
+  const child = { ageYears: 4, weightKg: 14 };
+  test("two brands of paracetamol are added up", () => {
+    expect(stops(pad([add("Calpol 250/5 syrup 5 ml TDS 3 days"), add("Dolo 250/5 syrup 5 ml TDS 3 days", "x2")], child))).toEqual(["Paracetamol totals 107 mg/kg a day. Usual maximum 60."]);
+    expect(stops(pad([add("Calpol 250/5 syrup 5 ml TDS 3 days")], child))).toEqual([]);
+  });
+  test("a strength nobody said is named as ours", () => {
+    const marks = pad([add("Ibugesic Plus syrup 5 ml twice daily 3 days")], child).medicines[0].marks.map((m) => m.message);
+    expect(marks.some((m) => /^Strength not said\. Checked as .+, the only one we list\.$/.test(m))).toBe(true);
+  });
+});
+
+test.each([["if nausea", /nausea/], ["if wheezing", /wheezing/], ["if gas", /gas/], ["if nausea or vomiting", /nausea or vomiting/]])("%s names the symptom that was said", (text, words) => {
+  const m = pad([add("Emeset 4 mg SOS"), { kind: "field", lineId: "x1", field: "condition", text }]).medicines[0];
+  expect(patientText(m, "en")).toMatch(words);
+  expect(patientText(m, "hi")).not.toMatch(/^उल्टी|सांस लेने में तकलीफ|जलन/);
+});
+
+describe("a stated allergy stops the print, whatever the brand is called", () => {
+  const check = (allergy: string, order: string) => stops(pad([add(order), { kind: "add-fact", section: "allergies", id: "a1", text: allergy }]));
+  test.each([
+    ["Mox, rash", "Augmentin 625 BD 5 days"],
+    ["Mox", "Novamox 500 TDS 5 days"],
+    ["Pan", "Pantocid 40 OD"],
+    ["Sumo", "Nise 100 BD"],
+    ["Amoxcillin", "Augmentin 625 BD 5 days"],
+    ["ऑगमेंटिन", "Mox 500 TDS 5 days"],
+    ["Dolo gives rash", "Crocin 650 TDS"],
+    ["Septran since childhood", "Bactrim DS BD"],
+  ])("%s, then %s", (allergy, order) => expect(check(allergy, order)).toHaveLength(1));
+  test.each([["Dust", "Dolo 650 TDS"], ["Mox", "Dolo 650 TDS"], ["Egg and milk", "Azithral 500 OD"], ["Penicillin", "Pan 40 OD"]])("%s has nothing against %s", (allergy, order) => expect(check(allergy, order)).toEqual([]));
+  test("one we can't place says that nothing was checked, and food doesn't", () => {
+    const marks = (allergy: string) => pad([add("Dolo 650 TDS"), { kind: "add-fact", section: "allergies", id: "a1", text: allergy }]).marks.map((m) => m.message);
+    expect(marks("Zyxoral")).toEqual(['Allergy "Zyxoral" fits no medicine we know, so nothing was checked against it.']);
+    for (const known of ["Dust", "Peanuts, rash", "Mox", "Sulfa", "No known allergy", "Painkillers"]) expect(marks(known), known).toEqual([]);
+  });
+});
+
+describe("the patient's half", () => {
+  test("a mouthwash is spat out", () => {
+    const say = (lang: "en" | "hi" | "ta") => patientText(typed("Hexidine mouthwash 10 ml 1-0-1 for 5 days"), lang);
+    expect(say("en")).toContain("Rinse or gargle, then spit it out. Do not swallow.");
+    expect(say("hi")).toContain("निगलें नहीं");
+    expect(say("ta")).toContain("விழுங்க வேண்டாம்");
+    expect(patientText(typed("Ascoril LS syrup 5 ml TDS 5 days"), "en")).not.toContain("swallow");
+  });
+});
+
+test("keeping one stop on a line leaves the others", () => {
+  const edits = [add("Calpol syrup 5 ml TDS 3 days")];
+  const before = pad(edits, { ageYears: 4 });
+  expect(stops(before)).toHaveLength(2);
+  const one = [...before.medicines.flatMap((m) => m.marks), ...before.marks].find((m) => m.level === "stop")!;
+  const after = pad([...edits, { kind: "keep", lineId: one.lineIds[0], code: one.code, message: one.message, reason: "Seen" }], { ageYears: 4 });
+  expect([...after.medicines.flatMap((m) => m.marks), ...after.marks].filter((m) => m.level === "stop" && !m.kept)).toHaveLength(1);
+  expect(after.canPrint).toBe(false);
+});
+
+test("methotrexate as an injection is weekly too", () => {
+  expect(stops(pad([add("Inj Folitrax 15 mg once daily")]))[0]).toMatch(/once a week/);
+  expect(stops(pad([add("Inj Folitrax 15 mg once a week")]))).toEqual([]);
+});
+
+/** One spoken order, read perfectly, with the doctor's changes after it. */
+const spoken = (words: string, m: Partial<ProposedMedicine>, edits: Omit<Extract<Edit, { kind: "field" }>, "kind" | "lineId">[] = [], action: ProposedMedicine["action"] = "start") => {
+  const none = { strength: null, form: null, amount: null, timing: null, food: null, duration: null, condition: null, route: null, side: null, previously: null };
+  const segments: Segment[] = [{ id: "s1", source: "text", startMs: 0, endMs: 0, text: words, heard: [] }];
+  const build = (e: Edit[]) =>
+    buildPad({ proposal: { ...empty, medicines: [{ ...none, name: "", action, quotes: [{ segmentId: "s1", quote: words }], ...m }] }, segments, patient: { id: "p", name: "", ageYears: 40, sex: null, weightKg: null, vitals: {}, lang: "en" }, previous: null, edits: e, habits: { medicines: [], corrections: {} }, today: "2026-12-25" });
+  const id = build([]).medicines[0].id;
+  return build(edits.map((e) => ({ ...e, kind: "field", lineId: id }))).medicines[0];
+};
+
+describe("insulin with no number", () => {
+  test.each([["Lantus at bedtime", "at bedtime"], ["Mixtard subah shaam", "subah shaam"]])("%s asks how many units", (words, timing) => {
+    const m = spoken(words, { name: words.split(" ")[0], timing });
+    expect(m.amount).toMatchObject({ value: null, state: "check", question: "How many units?" });
+    expect(patientText(m, "en")).not.toMatch(/1 unit/);
+  });
+  test("typed by hand too, and a number needs no question", () => {
+    expect(typed("Lantus at bedtime").amount.question).toBe("How many units?");
+    expect(patientText(typed("Lantus 12 units at bedtime"), "en")).toBe("Night 12 units. By injection.");
+    expect(patientText(spoken("Lantus at bedtime", { name: "Lantus", timing: "at bedtime" }, [{ field: "amount", text: "10 units" }]), "en")).toBe("Night 10 units. By injection.");
+  });
+});
+
+test.each([
+  ["Pan 40 subah khali pet do hafte", { name: "Pan", strength: "40", timing: "subah", food: "khali pet", duration: "do hafte" }, { field: "duration", text: "1 month" }],
+  ["Azee 500 roz ek, teen din", { name: "Azee", strength: "500", amount: "ek", timing: "roz", duration: "teen din" }, { field: "strength", text: "250 mg" }],
+  ["Azee 500 roz ek, teen din", { name: "Azee", strength: "500", amount: "ek", timing: "roz", duration: "teen din" }, { field: "duration", text: "5 days" }],
+] as const)("%s, corrected by hand, keeps none of the old words", (words, m, edit) => {
+  const line = spoken(words, m, [edit]);
+  expect(line.asSaid).toBeUndefined();
+  expect([line.timing, line.amount, line.duration, line.strength].map((f) => f.state)).not.toContain("check");
+});
+
+test("advice said in Hindi in English letters prints in Hindi letters when a checked phrase says it", () => {
+  const segments: Segment[] = [{ id: "s1", source: "text", startMs: 0, endMs: 0, text: "Paani zyada pijiye", heard: [] }];
+  const fact = { id: "f", text: "Drink more water", state: "ok" as const, evidence: [{ segmentId: "s1", start: 0, end: 18 }] };
+  expect(patientFact(fact, "hi", segments)).toMatch(/^[\u0900-\u097F, ।]+$/);
+});

@@ -414,7 +414,7 @@ describe("10. advice in the patient's language", () => {
   });
   test("one line tells the patient who can read it out, and only when something is left in English", () => {
     const words = (pad: Pad, lang: PatientLang, id: string) => readToYou(pad, lang, segments(saved[id].words));
-    expect(words(show("X26"), "hi", "X26")).toBe("जो लाइन अंग्रेज़ी में है, वह डॉक्टर या दवा की दुकान वाले से पढ़वा लें");
+    expect(words(show("X26"), "hi", "X26")).toBe("जो लाइन अंग्रेज़ी अक्षरों में है, वह डॉक्टर या दवा की दुकान वाले से पढ़वा लें");
     expect(words(show("X26"), "ta", "X26")).toBeTruthy();
     expect(words(show("X26"), "en", "X26")).toBeNull();
     for (const id of ["B02_adv", "C06", "X23"]) expect(words(show(id), "hi", id), id).toBeNull();

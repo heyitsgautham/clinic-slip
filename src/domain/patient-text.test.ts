@@ -12,7 +12,7 @@ const bd = { kind: "daily", morning: 1, noon: 0, evening: 0, night: 1 } as const
 describe("the patient's half", () => {
   test("a full line in three languages", () => {
     const l = line({ timing: f<Timing>(bd), amount: f<Amount>({ value: 1, unit: "tablet" }), food: f("after" as const), duration: f<Duration>({ days: 5 }) });
-    expect(patientText(l, "en")).toBe("Morning 1 tablet, Night 1 tablet. After food. For 5 days.");
+    expect(patientText(l, "en")).toBe("Morning 1 tablet, night 1 tablet. After food. For 5 days.");
     expect(patientText(l, "hi")).toBe("सुबह 1 गोली, रात 1 गोली। खाने के बाद। 5 दिन तक।");
     expect(patientText(l, "ta")).toBe("காலை 1 மாத்திரை, இரவு 1 மாத்திரை. சாப்பிட்ட பிறகு. 5 நாட்கள்.");
   });
@@ -30,10 +30,10 @@ describe("the patient's half", () => {
   test("two puffs in the morning and one at night stay two and one", () => {
     const puffs = (timing: Timing, amount: Amount | null) => patientText(line({ form: f("inhaler"), strength: f("200 mcg"), timing: f<Timing>(timing), amount: f<Amount>(amount) }), "en");
     const two = { value: 2, unit: "puff" } as const;
-    expect(puffs({ kind: "daily", morning: 2, noon: 0, evening: 0, night: 1 }, two)).toContain("Morning 2 puffs, Night 1 puff");
-    expect(puffs({ kind: "daily", morning: 2, noon: 0, evening: 0, night: 1 }, null)).toContain("Morning 2 puffs, Night 1 puff");
+    expect(puffs({ kind: "daily", morning: 2, noon: 0, evening: 0, night: 1 }, two)).toContain("Morning 2 puffs, night 1 puff");
+    expect(puffs({ kind: "daily", morning: 2, noon: 0, evening: 0, night: 1 }, null)).toContain("Morning 2 puffs, night 1 puff");
     // "1-0-1" only says when, so two puffs is each time.
-    expect(puffs(bd, two)).toContain("Morning 2 puffs, Night 2 puffs");
+    expect(puffs(bd, two)).toContain("Morning 2 puffs, night 2 puffs");
     const syrup = patientText(line({ form: f("syrup"), timing: f<Timing>({ kind: "daily", morning: 2, noon: 0, evening: 0, night: 1 }) }), "en");
     expect(syrup).not.toMatch(/\d ml/);
     expect(syrup).toContain("Ask the doctor how much to take");
@@ -57,7 +57,7 @@ describe("the patient's half", () => {
     }
     // The doctor's answer brings the full line back, and a gap keeps its own words.
     const settled = line({ ...full, strength: { ...f("650 mg"), state: "doctor" } });
-    expect([needsAsking(settled), patientText(settled, "en")]).toEqual([false, "Morning 2 tablets, Night 2 tablets. After food. For 5 days."]);
+    expect([needsAsking(settled), patientText(settled, "en")]).toEqual([false, "Morning 2 tablets, night 2 tablets. After food. For 5 days."]);
     expect(needsAsking(line({}))).toBe(false);
   });
   test("an eye drop names the eye", () => expect(patientText(line({ form: f("eye"), side: f("right" as const), amount: f<Amount>({ value: 1, unit: "drop" }), timing: f<Timing>({ kind: "times", perDay: 4 }) }), "hi")).toBe("दिन में 4 बार, 1 बूंद। दाईं आंख में।"));

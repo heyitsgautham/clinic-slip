@@ -676,7 +676,7 @@ function strayNumbers(b: Order, beyond: Evidence | undefined, c: { lines: Order[
       if (t.n === undefined || t.start < e.start || t.end > e.end || shown.has(t.n)) return [];
       const at = { segmentId: e.segmentId, start: t.start, end: t.end };
       if (c.used.some((u) => !c.restated.includes(u) && u.segmentId === at.segmentId && inside(at, u))) return [];
-      if (twins.some((x) => [...x.line.strength.evidence, ...x.line.name.evidence, ...(x.line.asSaid?.evidence ?? []), ...x.line.condition.evidence].some((u) => u.segmentId === at.segmentId && inside(at, u)))) return [];
+      if (twins.some((x) => [...x.line.strength.evidence, ...x.line.name.evidence, ...(x.line.asSaid?.evidence ?? []), ...x.line.condition.evidence, ...[x.line.amount, x.line.timing, x.line.duration, x.line.food].flatMap((f) => (f.state === "doctor" ? f.evidence : []))].some((u) => u.segmentId === at.segmentId && inside(at, u)))) return [];
       const [prev, next] = [all[i - 1]?.c ?? "", all[i + 1]?.c ?? ""];
       // "5/7" is five days, "2." numbers a list, and "kar do" is not two.
       if ((prev === "/" && [7, 12, 52].includes(t.n)) || (/^[.)]$/.test(next) && !text.slice(0, t.start).split("\n").at(-1)!.trim()) || (t.n === 2 && /^(?:do|दो)$/i.test(text.slice(t.start, t.end)) && !find(` ${next} `, `${UNIT_WORDS}|days?|din|times?|baar|weeks?|hafte|months?|mahine|subah|raat|shaam|dopahar|le|lena|lo`))) return [];

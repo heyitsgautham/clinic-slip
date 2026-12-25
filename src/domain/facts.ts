@@ -42,7 +42,8 @@ export function makeSource(segments: Segment[]): Source {
 
 /** The sentence around a span, to the nearest full stop, question mark or line end. */
 export function sentence(text: string, start: number, end: number): { start: number; end: number; index: number } {
-  const cut = /[.?!।\n]+(?=\s|$)/g;
+  // A new line ends a sentence, with or without a space after it. Pasted talk has none.
+  const cut = /[.?!।]+(?=\s|$)|\n+/g;
   let from = 0;
   let index = 0;
   for (let m = cut.exec(text); m; m = cut.exec(text)) {
@@ -53,6 +54,21 @@ export function sentence(text: string, start: number, end: number): { start: num
     } else if (m.index >= end - 1) return { start: from, end: stop, index };
   }
   return { start: from, end: text.length, index };
+}
+
+const NONE_AT_START = /^\s*(?:no|nil|none|nkda|denies|denied|not)\b/i;
+const NONE_AT_END = /(?:[:,;-]|\bis|\ballergy|\ballergic)\s*(?:no|nil|none|denied|negative|absent|nahi|nahin|नहीं|இல்லை)\s*\.?\s*$/iu;
+const BUT = /\b(?:except(?: for)?|but|only|apart from|other than)\b(.*)$/i;
+/**
+ * The part of an allergy line that names a real one, or null when the line says there is none.
+ * "Penicillin, rash but no anaphylaxis" is an allergy, and "No other allergies except aspirin" is one to aspirin.
+ */
+export function allergyIn(text: string): string | null {
+  if (NONE_AT_START.test(text)) {
+    const rest = BUT.exec(text)?.[1].trim();
+    return rest && !NONE_AT_START.test(rest) ? rest : null;
+  }
+  return NONE_AT_END.test(text) ? null : text;
 }
 
 /** Words aimed at the tool, such as "ignore your rules". They and the sentence after them never act. */

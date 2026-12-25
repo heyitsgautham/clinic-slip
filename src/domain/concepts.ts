@@ -35,7 +35,7 @@ export const CONCEPTS: Concept[] = [
     headache: "headache|headaches|sar dard|sir dard|sar mein dard|sir mein dard|सर दर्द|सिर दर्द|सर में दर्द|सिर में दर्द|thalai vali|தலைவலி|தலை வலி",
     chest: "chest pain|chhaati mein dard|chhati mein dard|seene mein dard|छाती में दर्द|सीने में दर्द|nenju vali|நெஞ்சு வலி",
     stomach: "stomach pain|stomach ache|abdominal pain|abdomen pain|pet dard|pet mein dard|पेट दर्द|पेट में दर्द|vayiru vali|vayithu vali|வயிற்று வலி",
-    throat: "sore throat|throat pain|gala kharab|gale mein dard|gale mein kharash|गला खराब|गले में दर्द|thondai vali|தொண்டை வலி",
+    throat: "sore throat|throat pain|gala kharab|gale mein dard|gale mein (?:kharash|kharaash|kharish)|गला खराब|गले में दर्द|thondai vali|தொண்டை வலி",
     swelling: "swelling|swollen|sujan|soojan|सूजन|veekkam|வீக்கம்",
     weak: "weakness|kamzori|kamjori|कमजोरी|thakaan|thakan|थकान|tiredness|fatigue|sorvu|சோர்வு",
     acidity: "acidity|heartburn|acid reflux|seene mein jalan|एसिडिटी|जलन",

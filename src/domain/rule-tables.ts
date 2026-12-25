@@ -34,7 +34,7 @@ const source = (kind: string, name: string) => {
 
 /** Weekly by ingredient, form and strength, because some of these also come as a daily tablet. */
 export const WEEKLY: { ingredient: string; applies: (mg: number | null, form: string) => boolean; source: string }[] = [
-  { ingredient: "METHOTREXATE", applies: (_, form) => form !== "injection" && form !== "gel", source: source("weekly", "METHOTREXATE") },
+  { ingredient: "METHOTREXATE", applies: (mg, form) => form !== "gel" && !(form === "injection" && mg !== null && mg > 30), source: source("weekly", "METHOTREXATE") },
   { ingredient: "ALENDRONIC ACID", applies: (mg) => mg !== null && mg >= 35, source: source("weekly", "ALENDRONIC ACID") },
   { ingredient: "RISEDRONIC ACID", applies: (mg) => mg !== null && mg >= 35, source: source("weekly", "RISEDRONIC ACID") },
   { ingredient: "SEMAGLUTIDE", applies: (_, form) => form === "injection", source: source("weekly", "SEMAGLUTIDE") },
@@ -71,7 +71,7 @@ export const PREGNANCY: { members: string[]; source: string }[] = [
   { members: ["ISOTRETINOIN", "ACITRETIN"], source: preg("ISOTRETINOIN") },
   { members: ["METHOTREXATE"], source: preg("METHOTREXATE") },
   { members: ["VALPROATE"], source: preg("VALPROATE") },
-  { members: ["WARFARIN"], source: preg("WARFARIN") },
+  { members: ["WARFARIN", "ACENOCOUMAROL"], source: preg("WARFARIN") },
   { members: ["ATORVASTATIN", "ROSUVASTATIN", "SIMVASTATIN"], source: preg("ATORVASTATIN") },
 ];
 

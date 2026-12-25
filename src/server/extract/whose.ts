@@ -66,6 +66,8 @@ const LISTENER: [RegExp, boolean][] = [
   // "Mummy aap khud ke liye", "for yourself".
   [new RegExp(`(?:${W}(${LATIN})[\\s,]+(?=aap|khud|apn))?${W}(?:(?:aap|tum|you)\\s+)?(?:khud|apne|apni)\\s+(?:ke\\s+)?liye(?:\\s+bhi)?${E}|${W}(?:आप\\s+)?(?:खुद|अपने)\\s+(?:के\\s+)?लिए${E}|${W}for\\s+(?:you\\s+)?yourself${E}`, "giu"), false],
   [new RegExp(`(?:^|[,;:.]\\s*|${W}(?:and|also|then)\\s+(?:one\\s+)?)for you${E}(?=\\s*(?:[,:]|too|also|as well|\\d|\\p{Lu}))(?!\\s*,?\\s*to\\b)`, "giu"), false],
+  // "Aapke liye Azithral", said to the husband who asked for one himself.
+  [new RegExp(`${W}(?:aapke\\s+liye|आपके\\s+लिए)${E}`, "giu"), false],
   [new RegExp(`${W}(?:ungalukkum|unakkum|ungalukkaga|உங்களுக்கும்|உங்களுக்காக)${E}`, "giu"), false],
   [new RegExp(`${W}(?:ungalukku|unakku|உங்களுக்கு)${E}(?!.{0,40}(?:ezhudh|solr|solli|theri|puri|tharen|varum|எழுத|சொல்|தெரி|புரி))`, "giu"), false],
   // These need a verb of taking, because "aap bhi de dena" is about giving.

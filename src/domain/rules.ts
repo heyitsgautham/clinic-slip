@@ -1,10 +1,11 @@
 // The five stops and the amber marks. Each mark names its source, says what was heard and never what to give.
 
 import type { Amount, Evidence, FactLine, Mark, MedicineLine, Timing } from "./types";
-import type { Match, Strength } from "./medicines";
-import { dropChoices, INGREDIENT_ALIASES, liquidChoices, strengthChoices } from "./medicines";
+import type { Match, MedicineList, Strength } from "./medicines";
+import { commonList, dropChoices, INGREDIENT_ALIASES, liquidChoices, matchMedicine, strengthChoices, strengthText } from "./medicines";
+import { allergyIn } from "./facts";
 import { mentionsIn } from "./orphans";
-import { find, plain } from "./text";
+import { find, plain, tokens } from "./text";
 import { onOtherDays } from "./line";
 import { perDay, timingText, timingWords } from "./parse";
 import { ALLERGY_CLASSES, CHILD, CHILD_AGE, CHILD_WEIGHT, LIMITS, LIST_SOURCE, LOADING, NAME_CLASH_SOURCE, PAIRS, PENICILLIN_CEPHALOSPORIN, PREGNANCY, VITAMIN_D_HIGH_IU, VITAMIN_D_UPPER, WEEKLY } from "./rule-tables";
@@ -89,12 +90,32 @@ export function taken(w: Working, later = false): Taken[] | null {
   return parts.map((p) => ({ ingredient: p.ingredient, day: p.mg * top.day, dose: p.mg * top.dose }));
 }
 
-/** What an allergy covers: named classes, and the ingredients of any medicine it names. */
-export function allergens(words: string): { ingredients: Set<string>; classes: typeof ALLERGY_CLASSES } {
+/** Words that say what an allergy did, or that name something nobody prescribes. */
+const NOT_A_MEDICINE = "allergy|allergic|allergies|rash|rashes|itching|itch|swelling|hives|reaction|anaphylaxis|breathing|breathless|vomiting|nausea|severe|mild|skin|face|lips|since|childhood|years?|ago|last|time|food|dust|pollen|smoke|mite|mites|cat|dog|peanuts?|nuts?|eggs?|milk|fish|prawns?|shrimp|seafood|shellfish|wheat|gluten|soy|soya|latex|perfume|soap|brinjal|mushroom|dhool|doodh|anda|machli|moongfali|धूल|दूध|अंडा|मछली|मूंगफली|தூசி|பால்|முட்டை|மீன்|to|and|or|the|a|an|of|with|from|gives|gave|causes?|caused|after|taking|tablets?|tab|injection|inj|medicines?|known|drugs?|se|ko|hai|thi|tha|aur|nahi";
+/** The medicines an allergy line names, however short or ordinary the name is. "Mox" and "Pan" are everyday words elsewhere, and never here. */
+function namedIn(line: string, list: MedicineList): string[] {
+  const t = tokens(line).filter((x) => /[\p{L}]/u.test(x.c));
+  return t.flatMap((_, i) =>
+    [3, 2, 1].flatMap((n) => {
+      const run = t.slice(i, i + n);
+      if (run.length < n || run.some((x) => find(` ${x.c} `, NOT_A_MEDICINE))) return [];
+      const words = line.slice(run[0].start, run[n - 1].end);
+      const exact = commonList.exact(words).length ? commonList.exact(words) : list.exact(words);
+      if (exact.length) return exact.flatMap((p) => p.ingredients);
+      if (n > 1 || words.length < 5) return [];
+      // "Amoxcillin", spelled in a hurry. On an order the nearest name is asked about, and here it is taken, because a stop too many is the safe mistake.
+      const near = matchMedicine(words, { list });
+      return near.ingredients.length ? near.ingredients : near.why === "near" ? (near.choices ?? []).flatMap((x) => list.exact(x.label).flatMap((p) => p.ingredients)) : [];
+    }),
+  );
+}
+
+/** What an allergy covers: named classes, and the ingredients of any medicine it names. `line` is the allergy as it was written down. */
+export function allergens(words: string, line = "", list: MedicineList = commonList): { ingredients: Set<string>; classes: typeof ALLERGY_CLASSES } {
   const s = plain(words);
-  const ingredients = new Set<string>();
+  const ingredients = new Set<string>(namedIn(line, list));
   const classes = ALLERGY_CLASSES.filter((c) => find(s, c.heard));
-  for (const m of mentionsIn(words)) for (const i of m.ingredients) ingredients.add(i);
+  for (const m of mentionsIn(words, list)) for (const i of m.ingredients) ingredients.add(i);
   for (const word of s.trim().split(" ")) {
     const alias = INGREDIENT_ALIASES[word];
     if (alias && word !== "penicillin") for (const i of alias.split("+")) ingredients.add(i);
@@ -102,9 +123,14 @@ export function allergens(words: string): { ingredients: Set<string>; classes: t
   return { ingredients, classes };
 }
 
-export function applyRules(work: Working[], allergies: AllergyFact[], person: Person): Mark[] {
+export function applyRules(work: Working[], allergies: AllergyFact[], person: Person, list: MedicineList = commonList): Mark[] {
   const visit: Mark[] = [];
   const orders = work.filter((w) => isOrder(w.line));
+  const known = allergies.filter((a) => !a.denied).map((a) => ({ fact: a.fact, ...allergens(a.words, allergyIn(a.fact.text) ?? a.fact.text, list) }));
+  // An allergy we can't place was checked against nothing, and silence would look like a clean check.
+  for (const a of known)
+    if (orders.length && !a.ingredients.size && !a.classes.length && tokens(a.fact.text).some((t) => /[\p{L}]/u.test(t.c) && !find(` ${t.c} `, NOT_A_MEDICINE)))
+      visit.push({ code: "not-checked", level: "amber", message: `Allergy "${a.fact.text}" fits no medicine we know, so nothing was checked against it.`, lineIds: [], evidence: a.fact.evidence });
   const put = (w: Working, m: Omit<Mark, "lineIds" | "evidence"> & { evidence?: Evidence[] }) => w.line.marks.push({ ...m, lineIds: [w.line.id], evidence: m.evidence ?? w.line.evidence });
   const child = isChild(person);
   const generic = (w: Working) => (w.line.generic ? w.line.generic.split(" + ") : []);
@@ -124,9 +150,8 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     else if (match.why === "unconfirmed" && line.name.state !== "doctor") put(w, { code: "not-checked", level: "note", message: "We could not confirm what is in this.", source: LIST_SOURCE, evidence: line.name.evidence });
 
     // Stop 1: allergy.
-    for (const a of allergies) {
-      if (a.denied) continue;
-      const hit = allergens(a.words);
+    for (const a of known) {
+      const hit = a;
       const evidence = [...a.fact.evidence, ...line.name.evidence];
       const same = generic(w).find((i) => hit.ingredients.has(i));
       const related = same ? undefined : ALLERGY_CLASSES.flatMap((c) => generic(w).filter((i) => c.members.includes(i)).map((i) => ({ c, i }))).find(({ c }) => hit.classes.includes(c) || c.members.some((m) => hit.ingredients.has(m)));
@@ -178,6 +203,8 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
         if (options.length && !line.strength.question && line.strength.state !== "doctor") line.strength = { ...line.strength, question: "Which strength?", choices: options };
         put(w, { code: "child-dose", level: "stop", message: `Child's ${form === "drops" ? "drops" : "syrup"} strength not chosen.`, source: "Dose by weight needs mg in each ml", evidence: line.evidence });
       }
+      // One listed strength is used for the sums, and nobody said it, so the page says so.
+      if (liquid && w.strength && !line.strength.text && form !== "drops") put(w, { code: "not-checked", level: "note", message: `Strength not said. Checked as ${strengthText(w.strength)}, the only one we list.`, source: LIST_SOURCE });
       if (person.weightKg !== null) childDose(w, person.weightKg, put);
     }
 
@@ -206,6 +233,16 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
       sums.set(x.ingredient, s);
     }
   const stopped = new Set<string>();
+  // Two brands of one medicine can each be right for a child and too much together.
+  if (child && person.weightKg !== null)
+    for (const [ingredient, s] of sums) {
+      const c = CHILD.find((r) => r.ingredient === ingredient);
+      const day = s.total / person.weightKg;
+      if (!c || s.lines.length < 2 || day <= c.day * 1.001) continue;
+      const over = day > c.stopDay * 1.001 ? "stop" : "amber";
+      if (over === "stop") stopped.add(ingredient);
+      visit.push({ code: over === "stop" ? "dose-too-high" : "unusual", level: over, message: `${nice(ingredient)} totals ${count(Math.round(day))} mg/kg a day. Usual maximum ${c.day}.`, lineIds: s.lines.map((w) => w.line.id), evidence: s.lines.flatMap((w) => w.line.evidence), source: c.source });
+    }
   for (const [ingredient, s] of sums) {
     const limit = LIMITS.get(ingredient);
     if (!limit) continue;

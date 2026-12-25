@@ -1523,9 +1523,9 @@ describe("the doctor's edits win", () => {
     const words = "Dolo 650 ek goli subah raat ko";
     const p = { medicines: [med(words, { name: "Dolo", strength: "650", amount: "ek goli", timing: "subah raat ko" })] };
     const after = (field: "amount" | "timing", text: string) => patientText(line(build({ words, p, edits: [{ kind: "field", lineId: "m-dolo", field, text }] }), "Dolo"), "en");
-    expect(patientText(line(build({ words, p }), "Dolo"), "en")).toContain("Morning 1 tablet, Night 1 tablet");
-    expect(after("amount", "2 tablets")).toContain("Morning 2 tablets, Night 2 tablets");
-    expect(after("timing", "1-1-1")).toContain("Morning 1 tablet, Afternoon 1 tablet, Night 1 tablet");
+    expect(patientText(line(build({ words, p }), "Dolo"), "en")).toContain("Morning 1 tablet, night 1 tablet");
+    expect(after("amount", "2 tablets")).toContain("Morning 2 tablets, night 2 tablets");
+    expect(after("timing", "1-1-1")).toContain("Morning 1 tablet, afternoon 1 tablet, night 1 tablet");
   });
   test("rules still run on what the doctor typed", () => {
     expect(stops(build({ words, p, edits: [{ kind: "add-medicine", id: "d1", text: "folitrax 10 od" }] }))).toEqual(["weekly-as-daily"]);

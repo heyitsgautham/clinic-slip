@@ -756,7 +756,7 @@ describe("the lead's list of 25 December", () => {
       expect([l.strength.text, l.timing.text, l.amount.text, questions(build(["Basalog 14 at night"], { medicines: [med("Basalog 14 at night", { name: "Basalog", timing: "at night", ...m })] }))]).toEqual(["", "0-0-14", "units", []]);
     }
     const three = (name: string) => build([`${name} 8-8-6 before meals`], { medicines: [med(`${name} 8-8-6 before meals`, { name, timing: "8-8-6", food: "before meals" })] }).medicines[0];
-    expect(patientText(three("Actrapid"), "en")).toContain("Morning 8 units, Afternoon 8 units, Night 6 units.");
+    expect(patientText(three("Actrapid"), "en")).toContain("Morning 8 units, afternoon 8 units, night 6 units.");
     // For a medicine nobody knows, the numbers never print without a unit.
     expect(three("Zorvexin").amount.question).toBe("8-8-6 of what? Units or ml?");
     expect(rows(build(["Mixtard 30 10 units subah"], { medicines: [med("Mixtard 30 10 units subah", { name: "Mixtard", strength: "30", amount: "10 units", timing: "subah" })] }))[0]).toContain("10-0-0");

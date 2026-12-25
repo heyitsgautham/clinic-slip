@@ -54,6 +54,7 @@ A wrong word here could harm someone.
 | tablespoon | tablespoon | बड़ा चम्मच | டேபிள்ஸ்பூன் |  |
 | tablespoons | tablespoons | बड़े चम्मच | டேபிள்ஸ்பூன் |  |
 | half | half (½) | आधी (½) | அரை (½) |  |
+| halfCapsule | half (½) | आधा (½) | அரை (½) |  |
 | perDay | {n} times a day | दिन में {n} बार | ஒரு நாளைக்கு {n} முறை |  |
 | onceDay | 1 time a day | दिन में 1 बार | ஒரு நாளைக்கு 1 முறை |  |
 | every | Every {n} hours | हर {n} घंटे में | {n} மணி நேரத்துக்கு 1 முறை |  |
@@ -75,12 +76,16 @@ A wrong word here could harm someone.
 | with | With food | खाने के साथ | சாப்பாட்டுடன் |  |
 | empty | On an empty stomach | खाली पेट | வெறும் வயிற்றில் |  |
 | days | For {n} days | {n} दिन तक | {n} நாட்கள் |  |
-| day1 | For 1 day | 1 दिन | 1 நாள் |  |
+| day1 | For 1 day | 1 दिन तक | 1 நாள் |  |
 | ongoing | Keep taking it until the doctor says stop | जब तक डॉक्टर मना न करें, लेते रहें | டாக்டர் நிறுத்தச் சொல்லும் வரை தொடரவும் |  |
 | fever | If there is fever | बुखार होने पर | காய்ச்சல் இருந்தால் |  |
 | headache | If there is a headache | सिर दर्द होने पर | தலைவலி இருந்தால் |  |
 | pain | If there is pain | दर्द होने पर | வலி இருந்தால் |  |
 | vomiting | If there is vomiting | उल्टी होने पर | வாந்தி இருந்தால் |  |
+| nausea | If there is nausea | जी मिचलाने पर | குமட்டல் இருந்தால் |  |
+| nauseaOrVomiting | If there is nausea or vomiting | जी मिचलाने या उल्टी होने पर | குமட்டல் அல்லது வாந்தி இருந்தால் |  |
+| wheezing | If there is wheezing | सांस में सीटी जैसी आवाज़ आने पर | மூச்சில் விசில் சத்தம் வந்தால் |  |
+| gas | If there is gas | गैस होने पर | வாயு தொல்லை இருந்தால் |  |
 | loose | If there are loose motions | दस्त होने पर | வயிற்றுப்போக்கு இருந்தால் |  |
 | acidity | If there is acidity | पेट या सीने में जलन होने पर | நெஞ்செரிச்சல் இருந்தால் |  |
 | cough | If there is a cough | खांसी होने पर | இருமல் இருந்தால் |  |
@@ -101,6 +106,7 @@ A wrong word here could harm someone.
 | eye | Put in the eye | आंख में डालें | கண்ணில் விடவும் |  |
 | ear | Put in the ear | कान में डालें | காதில் விடவும் |  |
 | nose | For the nose | नाक के लिए | மூக்குக்கு |  |
+| rinse | Rinse or gargle, then spit it out. Do not swallow | कुल्ला या गरारा करके थूक दें। निगलें नहीं | வாய் கொப்பளித்துத் துப்பவும். விழுங்க வேண்டாம் |  |
 | skin | Put on the skin. Do not swallow | त्वचा पर लगाएं। खाएं नहीं | தோலில் தடவவும். சாப்பிட வேண்டாம் |  |
 | inhale | Breathe it in | सांस के साथ अंदर खींचें | மூச்சில் உள்ளே இழுக்கவும் |  |
 | injection | By injection | इंजेक्शन से | ஊசி மூலம் |  |
@@ -113,7 +119,7 @@ A wrong word here could harm someone.
 | sips | Small sips through the day | दिन भर थोड़ा-थोड़ा करके पिएं | நாள் முழுவதும் கொஞ்சம் கொஞ்சமாக குடிக்கவும் |  |
 | asBefore | Keep taking it as before | पहले की तरह लेते रहें | முன்பு எடுத்தது போலவே தொடரவும் |  |
 | checkFirst | Check this medicine with the doctor before taking it | यह दवा लेने से पहले डॉक्टर से पूछ लें | இந்த மருந்தை எடுக்கும் முன் டாக்டரிடம் கேட்கவும் |  |
-| unsure | Ask the doctor: {a}? | डॉक्टर से पूछ लें: {a}? | மருத்துவரிடம் கேட்கவும்: {a}? |  |
+| unsure | Ask the doctor: {a}? | डॉक्टर से पूछ लें: {a}? | டாக்டரிடம் கேட்கவும்: {a}? |  |
 | askAmount | Ask the doctor how much to take | कितनी लेनी है, डॉक्टर से पूछें | எவ்வளவு எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும் |  |
 | sunday | On Sunday | रविवार को | ஞாயிறு அன்று |  |
 | monday | On Monday | सोमवार को | திங்கள் அன்று |  |
@@ -146,7 +152,7 @@ A wrong word here could harm someone.
 | titleReview | Next visit | अगली बार कब आना है | அடுத்த முறை எப்போது வர வேண்டும் |  |
 | review | Come back on {n} | {n} को दोबारा दिखाएं | {n} அன்று மீண்டும் வரவும் |  |
 | titleAllergy | Allergy | एलर्जी | ஒவ்வாமை |  |
-| readToYou | Ask the doctor or chemist to read this line to you | जो लाइन अंग्रेज़ी में है, वह डॉक्टर या दवा की दुकान वाले से पढ़वा लें | ஆங்கிலத்தில் உள்ள வரியை டாக்டரிடமோ மருந்துக் கடையிலோ படித்துக் காட்டச் சொல்லவும் |  |
+| readToYou | Ask the doctor or chemist to read this line to you | जो लाइन अंग्रेज़ी अक्षरों में है, वह डॉक्टर या दवा की दुकान वाले से पढ़वा लें | ஆங்கில எழுத்தில் உள்ள வரியை டாக்டரிடமோ மருந்துக் கடையிலோ படித்துக் காட்டச் சொல்லவும் |  |
 | month | January | जनवरी | ஜனவரி |  |
 | month | February | फरवरी | பிப்ரவரி |  |
 | month | March | मार्च | மார்ச் |  |

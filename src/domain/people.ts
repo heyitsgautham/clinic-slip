@@ -124,7 +124,8 @@ export function addressedBy(name: Evidence, src: Source, people: Named[], list: 
     const one = new RegExp(`${before}((?:(?:${TITLE})\\.? )?${spelt(who.name)}|(?:(?:${TITLE})\\.? )?${spelt(first)})(?![\\p{L}\\p{M}])`, "gu");
     return [...part.matchAll(one)].filter((m) => { const title = new RegExp(`^(${TITLE})\\b`).exec(m[1])?.[1]; return !(title && who.sex && sexOf(title) && sexOf(title) !== who.sex); }).map((m) => ({ who, at: { segmentId: name.segmentId, start: base + m.index + m[0].indexOf(m[1]), end: base + m.index + m[0].length } }));
   });
-  const near = hits(lead, from, "(?<![\\p{L}])").at(-1) ?? hits(text.slice(name.end, to), name.end, "(?:for|to|give|ko) ")[0];
+  // The hits come person by person, so the nearest name is found by where it stands.
+  const near = hits(lead, from, "(?<![\\p{L}])").sort((a, b) => a.at.start - b.at.start).at(-1) ?? hits(text.slice(name.end, to), name.end, "(?:for|to|give|ko) ")[0];
   if (near) return near;
   const kin = kinTold(plain(lead), true) ?? kinTold(plain(text.slice(name.end, to)), false);
   const size = SIZES.find(([, w]) => find(plain(`${lead} ${text.slice(name.end, to)}`), w))?.[0];
@@ -175,6 +176,7 @@ const TWO_THINGS = "(?:dono|दोनों) (?:ko|को) (?:khan[ae]|khaane|�
 const RELATIVE = new RegExp(`^\\s*(?:husband|wife|mother|father|brother|sister|son|daughter|mother[- ]in[- ]law|father[- ]in[- ]law|pati|patni|maa|papa|bhai|behen|पति|पत्नी|माँ|मां|पिता|भाई|बहन|கணவர்|மனைவி|அம்மா|அப்பா|அண்ணன்|தம்பி|அக்கா|தங்கை)\\s*:(.*)$`, "iu");
 const FOR_ME = "enakku|enakkum|எனக்கு|எனக்கும்|mujhe|mujhko|mereko|मुझे|मुझको|i have|i also have|i am having|i've got|i too have";
 
+const ASKS_FOR_IT = "(?:de|likh) (?:do|dijiye|dijiyega|dena|dein)|(?:dawa|dawai|goli|medicine|tablet) (?:do|chahiye|dijiye)|(?:दे|लिख) (?:दो|दीजिए|देना)|चाहिए|(?:give|write) me|kudunga|குடுங்க|கொடுங்க|வேணும்";
 /**
  * Where the words say two people are being seen: "both of you have scabies", or the wife says what she has herself.
  * Nothing here says whose an order is, so the page asks. Two blind tests found one person's medicine on the other's slip.
@@ -188,7 +190,7 @@ export function twoPeople(segments: Segment[]): Evidence | null {
       from = start + x.length;
       const words = plain(x);
       const spoke = RELATIVE.exec(x)?.[1];
-      const herself = spoke && !/[?？]\s*$/.test(spoke) && find(plain(spoke), FOR_ME) && conceptsIn(spoke).some((c) => c.concept.kind === "symptom" || c.concept.kind === "condition");
+      const herself = spoke && !/[?？]\s*$/.test(spoke) && find(plain(spoke), FOR_ME) && (conceptsIn(spoke).some((c) => c.concept.kind === "symptom" || c.concept.kind === "condition") || !!find(plain(spoke), ASKS_FOR_IT));
       if (herself || (find(words, YOU_TWO) && !find(words, TWO_THINGS))) return { segmentId: seg.id, start: start + x.length - x.trimStart().length, end: start + x.trimEnd().length };
     }
   }
