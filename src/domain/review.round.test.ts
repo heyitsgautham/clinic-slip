@@ -348,3 +348,100 @@ test("a whole and a part are one number for spoons, months and years too", () =>
   expect(patientText(typed("Telma 40 OD for 1 and 1/2 months"), "en")).toContain("For 45 days");
   expect(stops(pad([add("Syp Calpol 250/5 1 and 1/2 tsp four times a day")], { ageYears: 4, weightKg: 16 }))).toHaveLength(1);
 });
+
+describe("insulin keeps its units when only the time changes", () => {
+  const change = (order: string, text: string) => pad([add(order), { kind: "field", lineId: "x1", field: "timing", text }]).medicines[0];
+  test.each([
+    ["Lantus 12 units", "0-0-1", "Night 12 units"],
+    ["Lantus 12 units at night", "1-0-0", "Morning 12 units"],
+    ["Lantus 12 units at night", "once daily", "1 time a day, 12 units"],
+    ["Mixtard 30/70 20-0-10", "18-0-8", "Morning 18 units, night 8 units"],
+  ])("%s, then %s", (order, text, said) => expect(patientText(change(order, text), "en")).toContain(said));
+  test.each([["Mixtard 30/70 20-0-10", "1-0-1"], ["Mixtard 30/70 20-0-10", "twice daily"], ["Lantus", "0-0-1"]])("%s, then %s, asks how many", (order, text) => {
+    expect(change(order, text).amount.question).toBe("How many units?");
+    expect(patientText(change(order, text), "en")).not.toMatch(/\d units?/);
+  });
+});
+
+describe("the next visit", () => {
+  const typedReview = (text: string) => pad([{ kind: "review", text }]).review;
+  const heard = (words: string) => buildPad({ proposal: { ...empty, review: { text: words, quotes: [{ segmentId: "s1", quote: words }] } }, segments: [{ id: "s1", source: "text", startMs: 0, endMs: 0, text: words, heard: [] }], patient: { id: "p", name: "", ageYears: 40, sex: null, weightKg: null, vitals: {}, lang: "en" }, previous: null, edits: [], habits: { medicines: [], corrections: {} }, today: "2026-12-25" }).review;
+  test.each([["day after tomorrow", 2], ["tomorrow", 1], ["1 week and 2 days", 9], ["on 28 Dec 2027", 368], ["in 48 hours", 2], ["after 5 days", 5], ["kal", 1], ["parso", 2]])("%s", (text, days) => {
+    expect(typedReview(text).value?.days).toBe(days);
+    expect(heard(`Come back ${text}`).value?.days).toBe(days);
+  });
+  test("a reason to come sooner never waits for the date", () => {
+    for (const words of ["Review in three days, or come back immediately if breathing gets worse", "Review in 3 days, sooner if breathing gets worse", "Review after 3 days and come at once if the fever increases", "If fever or cough gets worse come immediately, otherwise review in 3 days"]) expect(heard(words).value, words).toEqual({ days: 3, date: "2026-12-28" });
+    expect(heard("Review after 3 days if fever continues").value?.reason).toBe("stays:fever");
+    expect(heard("Come back in 3 days if fever or cough persists").value?.reason).toMatch(/fever or cough persists/);
+  });
+  test.each([["Paanch din baad dikhana, bukhar na utre to pehle aa jana", 5], ["Review after 5 days or SOS", 5], ["Review after 5 days / SOS", 5], ["Review after 5 days, or earlier if needed", 5], ["5 din baad aana, ya zaroorat pade to pehle aa jana", 5], ["Come back in 5 days, or before that if vomiting does not stop", 5], ["Review after one week or if symptoms worsen", 7], ["See me in a week, or sooner if the rash spreads or your lips swell", 7], ["நாளை மறுநாள் வாங்க", 2]])("%s: the date stands alone", (words, days) => {
+    expect(heard(words).value).toMatchObject({ days });
+    expect(heard(words).value?.reason).toBeUndefined();
+  });
+  test.each([["Review after 3 days if not better", "better"], ["Come back in 3 days if the fever continues", "stays:fever"], ["Teen din baad aana agar bukhar na utre", "stays:fever"]])("%s hangs on the if", (words, reason) => expect(heard(words).value).toMatchObject({ days: 3, reason }));
+  test("what a date can't say stands as it was typed", () => {
+    for (const text of ["3 days, sooner if breathing gets worse", "in 48 hours with the CBC report"]) expect(typedReview(text)).toMatchObject({ value: null, text, state: "doctor" });
+    expect(typedReview("if fever continues, 3 days").value).toMatchObject({ days: 3, reason: "stays:fever" });
+  });
+});
+
+describe("where it goes, when that is not the mouth", () => {
+  test.each(["Tab Candid V6 one tablet per vaginally at bedtime for 6 days", "Clotrimazole vaginal tablet 100 mg one at night for 6 days", "Candid V6 1 tablet PV HS for 6 days", "Candid V6 1 tablet at night for 6 days", "Dulcolax suppository 10 mg one at night rectally for 3 days"])("%s never reads like one to swallow", (t) => {
+    for (const lang of ["en", "hi", "ta"] as const) expect(patientText(typed(t), lang)).toContain({ en: "Do not swallow", hi: "मुंह से न लें", ta: "வாயில் போட வேண்டாம்" }[lang]);
+  });
+  test("rotacaps are breathed in", () => {
+    const line = typed("Asthalin rotacaps 200 mcg 1 TDS");
+    expect([patientText(line, "en"), line.marks.filter((m) => m.level === "stop")]).toEqual([expect.stringMatching(/Breathe it in/), []]);
+    expect(typed("Asthalin inhaler 2 puffs SOS").strength.question).toBeUndefined();
+  });
+  test("a drink sold in a vial is not an injection", () => {
+    expect(patientText(typed("Enterogermina 1 vial twice a day for 3 days"), "en")).toBe("2 times a day. 1 vial. For 3 days.");
+    expect(patientText(typed("Inj Monocef 1 g IV BD for 5 days"), "en")).toMatch(/injection/i);
+  });
+});
+
+describe("a meal typed as the food", () => {
+  const change = (order: string, text: string) => pad([add(order), { kind: "field", lineId: "x1", field: "food", text }]).medicines[0];
+  test("asks when it is not the time on the line", () => expect(change("Glycomet 500 once daily with breakfast", "with dinner").timing).toMatchObject({ state: "check", question: "0-0-1 or 1-0-0?" }));
+  test("says when for a medicine taken once a day", () => expect(patientText(change("Pan 40 OD 5 days", "before breakfast"), "en")).toMatch(/^Morning 1 tablet\. Before food\./));
+  test("is on both halves beside any other schedule", () => {
+    const m = spoken("Folvite 5 mg one tablet every Monday and Thursday after dinner", { name: "Folvite", strength: "5 mg", amount: "one tablet", timing: "every Monday and Thursday", food: "after dinner" });
+    expect(m.food.text).toBe("After dinner");
+    expect([patientText(m, "en"), patientText(m, "hi")]).toEqual([expect.stringContaining("After dinner"), expect.stringContaining("रात, खाने के बाद")]);
+  });
+});
+
+describe("a number after the strength is the order", () => {
+  test.each([
+    ["Tab Dolo 650 6 hourly 3 days", "Every 6 hours", ""],
+    ["Tab Dolo 650 8 hourly 3 days", "Every 8 hours", ""],
+    ["Tab Dolo 650 12 hourly 3 days", "Every 12 hours", ""],
+    ["Tab Acivir 800 5 times a day 7 days", "5 times a day", ""],
+    ["Tab Mox 500 8 hourly 5 days", "Every 8 hours", ""],
+    ["Calpol 250 mg/5 ml 5 ml 6 hourly 3 days", "Every 6 hours", "5 ml"],
+  ])("%s", (t, timing, amount) => {
+    const m = typed(t);
+    expect([m.timing.text, m.amount.text, m.asSaid?.text]).toEqual([timing, amount, undefined]);
+  });
+  test("and it counts in the day's total", () => {
+    expect(stops(pad([add("Tab Paracetamol 1 g 5 times a day 3 days")]))).toHaveLength(1);
+    expect(stops(pad([add("Tab Dolo 650 10 tablets stat")]))).toHaveLength(1);
+    expect(stops(pad([add("Tab Dolo 650 8 tablets SOS")]))).toHaveLength(1);
+    expect(stops(pad([add("Tab Dolo 650 1 tablet SOS")]))).toEqual([]);
+  });
+  test("IU is a strength", () => {
+    expect(typed("Cap Uprise D3 60000 IU once a week 8 weeks").strength.text).toMatch(/60,?000 IU/);
+    expect(stops(pad([add("Cap Uprise D3 60000 IU daily 1 month")]))).toHaveLength(1);
+    expect(patientText(typed("Lantus 12 IU at bedtime"), "en")).toContain("Night 12 units");
+  });
+  test("a child's Augmentin is read with its decimal", () => {
+    expect(typed("Syp Augmentin 228.5/5 5 ml BD 5 days").strength.text).toBe("228.5 mg/5 ml");
+    expect(typed("Syp Augmentin Duo 228.5/5 5 ml BD 5 days").strength.state).toBe("doctor");
+  });
+});
+
+test("no syrup of 500 mg in each ml is offered", () => {
+  const labels = (spoken("Syp Taxim O 5 ml BD for 5 days", { name: "Taxim O", form: "syrup", amount: "5 ml", timing: "BD", duration: "5 days" }).strength.choices ?? []).map((c) => c.label);
+  expect(labels.join()).not.toMatch(/5,?000/);
+});

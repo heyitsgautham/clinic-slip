@@ -265,10 +265,10 @@ function leftInEnglish(text: string): boolean {
  * "Ask the doctor or chemist to read this line to you", once on the page, when an order or a piece of advice stays in the doctor's own words.
  * Null when everything on the half is in the patient's language.
  */
-export function readToYou(pad: Pick<Pad, "medicines" | "advice">, lang: PatientLang, segments: Segment[]): string | null {
+export function readToYou(pad: Pick<Pad, "medicines" | "advice"> & Partial<Pick<Pad, "review">>, lang: PatientLang, segments: Segment[]): string | null {
   if (lang === "en") return null;
   const typed = (l: MedicineLine) => [l.amount, l.timing, l.food, l.duration].filter((f) => !f.value && f.text !== "units").map((f) => f.text);
   const own = (l: MedicineLine) => [l.asSaid?.text, ...typed(l), l.condition.text && !conditionPhrase(l.condition.text) ? l.condition.text : "", ...(l.steps ?? []).map((s) => s.said ?? "")];
-  const words = [...pad.medicines.filter((l) => l.status !== "cancelled" && l.status !== "taking").flatMap(own), ...pad.advice.map((f) => namedPhrase(f.text, lang) ? "" : patientFact(f, lang, segments))];
+  const words = [...pad.medicines.filter((l) => l.status !== "cancelled" && l.status !== "taking").flatMap(own), ...pad.advice.map((f) => namedPhrase(f.text, lang) ? "" : patientFact(f, lang, segments)), pad.review && !pad.review.value && pad.review.state === "doctor" ? pad.review.text : ""];
   return words.some((w) => !!w && leftInEnglish(w)) ? PHRASES[lang].readToYou : null;
 }

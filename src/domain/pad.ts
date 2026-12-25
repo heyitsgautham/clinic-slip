@@ -13,12 +13,12 @@ import { latestDose } from "./latest";
 import { pageOf, twoPeople, type Page } from "./people";
 import { exceptionsIn, spanOf, strengthsByTime, wordsAfter, type Word } from "./parts";
 import { addSaid, DAY_NAMES, EVENT, GRAMMAR, hasStrings, isAll, keepsStrings, nowhere, readWhole, VISIT } from "./whole";
-import { reasonText, reviewReason } from "./review";
+import { plannedPart, reasonText, reviewReason } from "./review";
 import { daysOf, findOrphans, mentionsIn, saysSameAgain } from "./orphans";
 import { breastfeedingIn, conceptsIn, headersIn, kinIn, measuresIn, pregnancyIn, saysPregnant, whenWeighed } from "./concepts";
 import { ask, blank, byMeal, DROP, onOtherDays, FIELDS, NO, NOT_THEIRS, pin, places, sameRate, withoutStrength, YES, yesNo } from "./line";
 import { heardOnce, mentions, noCount, saysStop, otherListeners, saysKeepGoing, theirWords } from "./compare";
-import { ALLERGY_WORDS, AS_NEEDED, GIVEN, ILL, LIMIT, NOT_A_DOSE, SINGLE, SLOTS, UNIT_WORDS,
+import { ALLERGY_WORDS, AS_NEEDED, GIVEN, ILL, LIMIT, mealsIn, NOT_A_DOSE, SINGLE, SLOTS, WEEKDAYS, UNIT_WORDS,
   amountText, durationText, foodText, FORM_WORDS, formText, NEGATION, numbersIn, addDays, parseDuration, parseFood, parseForm, parseQuantity, parseReview, parseRoute, parseSide, parseStrength, parseTiming, strengthUnit, timingText, timingWords, unitForForm, unknownTimingWords, type Food, type SaidNumber, type SaidStrength,
 } from "./parse";
 import { alike, find, isIndic, key, locate, plain, sound, tokens } from "./text";
@@ -687,6 +687,9 @@ function buildMedicine(p: ProposedMedicine, evidence: Evidence[], src: Source, o
   const numberSaid = numberAt ? parseStrength(joinDigits(src.slice(numberAt))) : null;
   const formAt = ground(p.form, rest, src);
   let form = formAt ? parseForm(src.slice(formAt)) : (parseForm(heardName) ?? parseForm(besideName(nameAt, src)));
+  // The reader often keeps only "tablet" of "vaginal tablet".
+  const pill = ["tablet", "capsule"].includes(form ?? "") ? form : form === "local" ? (/\b(tab|cap)/i.exec(restText)?.[1].toLowerCase().replace("tab", "tablet").replace("cap", "capsule") ?? null) : null;
+  if (pill && parseForm(restText) === "local") form = "local";
   const match = nameAt ? matchMedicine(spelledName(heardName, list), { ...opts, strength: numberSaid, form }) : ({ status: "unknown", name: "", ingredients: [], products: [] } as Match);
 
   // "Basalog 14 at night": a bare number beside an insulin is units. Only a mix has one in its name, as "Novomix 30" does.
@@ -850,8 +853,13 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
       form = "syrup";
       line.form = { value: "syrup", text: "gel", state: "ok", evidence: formAt ? [formAt] : nameEvidence };
     }
+    // "Tab Candid V6" goes in the vagina. Only the list knows that, and a patient who isn't told will swallow it.
+    if (["tablet", "capsule"].includes(form) && forms.length === 1 && forms[0] === "local") {
+      line.form = { ...line.form, value: "local" };
+      form = "local";
+    }
     // The doctor said "Cap", so it is a capsule, though our list only has the injection.
-    if (clash && order) line.marks.push({ code: "not-checked", level: "note", message: `Our list has ${match.name} only as ${forms.map(formText).join(" or ")}.`, lineIds: [], evidence: line.form.evidence });
+    if (clash && form !== "local" && order) line.marks.push({ code: "not-checked", level: "note", message: `Our list has ${match.name} only as ${forms.map(formText).join(" or ")}.`, lineIds: [], evidence: line.form.evidence });
   } else if (forms.length === 1 && forms[0]) {
     form = forms[0];
     line.form = { value: form, text: formText(form), state: "ok", evidence: nameEvidence };
@@ -870,7 +878,7 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
   const amountSaid = near && counted(src.slice(near)) > counted(p.amount ?? "") ? null : near;
   const amountAt = amountSaid && !rest.some((e) => { const w = tokens(src.slice(e)).filter((t) => /[\p{L}\p{N}]/u.test(t.c)); return e.segmentId === amountSaid.segmentId && places(w, LIMIT).some(([x, y]) => amountSaid.start >= e.start + w[x].start && amountSaid.end <= e.start + w[y].end); }) ? amountSaid : justUnits ? numberAt : null;
   const amountWords = amountAt ? src.slice(amountAt) : "";
-  const quantity: ReturnType<typeof parseQuantity> = amountAt ? parseQuantity(amountWords, form) : parseQuantity("");
+  const quantity: ReturnType<typeof parseQuantity> = amountAt ? parseQuantity(amountWords, pill ?? form) : parseQuantity("");
   if (isInsulin && amountAt && !quantity.value && /^\s*\d+(?:\.\d+)?\s*$/.test(plain(amountWords))) Object.assign(quantity, { value: { value: Number(plain(amountWords)), unit: "unit" }, question: undefined, choices: undefined });
   // Nose drops are counted in drops, and a nose spray in puffs.
   if (form === "nasal" && quantity.value?.unit === "puff" && !find(plain(amountWords), "puff|puffs|spray|sprays") && find(plain(whole), "drop|drops|boond|बूंद|ड्रॉप्स|சொட்டு")) quantity.value = { ...quantity.value, unit: "drop" };
@@ -972,7 +980,7 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
   if (tv?.kind === "daily" && timingAt) {
     const counts = [tv.morning, tv.noon, tv.evening, tv.night].filter((n) => n > 0);
     const countsSaid = /(?<= )\d/.test(plain(timingSlice)) || /½/.test(timingSlice);
-    const unit = isInsulin ? "unit" : (quantity.value?.unit ?? unitForForm(form ?? ""));
+    const unit = isInsulin ? "unit" : (quantity.value?.unit ?? unitForForm(pill ?? form ?? ""));
     if (isInsulin && countsSaid) line.amount = { value: counts.every((n) => n === counts[0]) ? { value: counts[0], unit: "unit" } : null, text: "units", state: "ok", evidence: [timingAt] };
     else if (!line.amount.value && !line.amount.question && countsSaid && unit && unit !== "ml" && counts.every((n) => n === counts[0])) line.amount = { value: { value: counts[0], unit }, text: amountText({ value: counts[0], unit }), state: "ok", evidence: [timingAt] };
   }
@@ -980,7 +988,7 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
   if (order && !isInsulin && !line.amount.value && !line.amount.question && tv?.kind === "daily" && [tv.morning, tv.noon, tv.evening, tv.night].some((n) => n > 4)) line.amount = { ...line.amount, state: "check", question: `${timingText(tv)} of what? Units or ml?` };
   if (isInsulin && line.amount.value && ["tablet", "capsule", "ml"].includes(line.amount.value.unit)) line.amount = ask<Amount>({ ...line.amount, value: null, text: "" }, "How many units?");
   const amt = line.amount.value;
-  const wantUnit = unitForForm(form ?? "");
+  const wantUnit = unitForForm(pill ?? form ?? "");
   if (amt && wantUnit && line.amount.state === "ok" && amt.unit !== wantUnit && !(amt.unit === "unit" && (isInsulin || form === "injection")) && !(["tablet", "capsule"].includes(amt.unit) && ["tablet", "capsule"].includes(wantUnit)) && !(amt.unit === "capsule" && ["inhaler", "respule"].includes(form ?? "")) && !(amt.unit === "drop" && (wantUnit === "ml" || form === "nasal")) && !(amt.unit === "ml" && (form === "drops" )))
     line.amount = ask(line.amount, `${amountText(amt)} of ${/drops$/.test(formText(form!)) ? "" : "a "}${formText(form!)}?`);
   if (order && !line.amount.value && !line.amount.question && form === "syrup") line.amount = { ...line.amount, question: "How many ml?" };
@@ -2220,6 +2228,12 @@ function readPerson(proposal: Proposal, src: Source, patient: PadInput["patient"
 
 // ---------- Edits ----------
 
+const DATE_WORDS =
+  "after|in|on|by|the|a|an|and|aur|of|or|come|back|again|review|rv|r|w|v|f|u|follow|up|visit|see|me|next|this|coming|day|days|din|week|weeks|hafte|hafta|month|months|mahine|mahina|year|years|saal|hours?|hrs?|ghante|baad|ke|ko|later|tomorrow|kal|parso|aana|aaiye|dikhana|to|for|d|wk|wks|mth|mths|x|" +
+  "दिन|हफ्ते|हफ्ता|महीने|महीना|बाद|के|को|कल|परसों|आना|आइए|दिखाना|नाळ|நாள்|வாரம்|மாதம்|மாசம்|கழித்து|கழிச்சு|வாங்க|naal|vaaram|maasam|kazhichu|vaanga";
+/** True when something typed for the next visit is no part of its date. */
+const saysMoreThanADate = (text: string) => tokens(text).some((t) => t.n === undefined && /\p{L}/u.test(t.c) && !find(` ${t.c} `, `${DATE_WORDS}|${WEEKDAYS}|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|st|nd|rd|th`));
+
 const GAP_TO_MEAL = /(?:\d+|half|an?|one|two|aadh[ae]|ek|do)\s*(?:an\s+)?(?:hours?|hrs?|min(?:ute)?s?|ghant[ae]|घंट[ाे]|मिनट)\s+(?:before|after|pehle|baad|पहले|बाद)\s+(?:the\s+|each\s+|every\s+)?\S+/giu;
 
 type EditContext = { built: Built[]; facts: Record<FactSection, FactLine[]>; meta: Map<string, FactMeta>; tray: TrayItem[]; removed: Set<string>; opts: MatchOptions; list: MedicineList; today: string; review: Pad["review"] };
@@ -2233,6 +2247,8 @@ function applyEdit(e: Edit, c: EditContext): Pad["review"] {
       const r = e.text.trim() ? parseReview(e.text, c.today).value : null;
       // "If fever continues, 3 days": the "if" is part of when to come.
       const reason = r ? reviewReason(e.text) : null;
+      // "3 days, sooner if breathing gets worse" says more than a date and a phrase can, so all of it stands on both halves as it was typed.
+      if (r && (plannedPart(e.text) !== e.text || (!reason && saysMoreThanADate(e.text)))) return { value: null, text: e.text.trim(), state: "doctor", evidence: [] };
       if (r && reason) return { value: { ...r, reason }, text: `${reviewText(r.date)}, ${lower(reasonText(reason, "en"))}`, state: "doctor", evidence: [] };
       return { value: r, text: r ? reviewText(r.date) : e.text.trim(), state: e.text.trim() ? "doctor" : "blank", evidence: [] };
     }
@@ -2390,13 +2406,19 @@ function editField(b: Built, field: keyof MedicineLine, text: string, c: EditCon
       const t = parseTiming(text, { eye, insulin, amount: line.amount.value && COUNTED.has(line.amount.value.unit) ? line.amount.value.value : null });
       line.timing = done(t.value, t.value ? timingText(t.value) : text);
       // "18 at night" is the new dose, and "at night" alone keeps the one dose there was. Two old doses can't be shared out again, so they are asked for.
-      if (insulin && t.value?.kind === "daily" && !/\d/.test(plain(text))) {
-        const old = before?.kind === "daily" ? [...new Set([before.morning, before.noon, before.evening, before.night].filter((n) => n > 1))] : [];
+      // "0-0-1" and "once daily" say when, and nobody means one unit.
+      const onlyWhen = t.value && (t.value.kind !== "daily" || Math.max(t.value.morning, t.value.noon, t.value.evening, t.value.night) <= 1);
+      if (insulin && t.value && onlyWhen) {
+        const units = [...(before?.kind === "daily" ? [before.morning, before.noon, before.evening, before.night] : []), line.amount.value?.unit === "unit" ? line.amount.value.value : 0].filter((n) => n > 1);
+        const old = [...new Set(units)];
         const next = t.value;
         const on = (n: number) => n && old[0];
-        if (old.length === 1) line.timing = done<Timing>({ kind: "daily", morning: on(next.morning), noon: on(next.noon), evening: on(next.evening), night: on(next.night) }, "");
-        if (line.timing.value) line.timing.text = timingText(line.timing.value);
-        if (old.length !== 1) line.amount = blank();
+        if (old.length !== 1) line.amount = ask<Amount>(blank(), "How many units?");
+        else if (next.kind === "daily") {
+          const value: Timing = { kind: "daily", morning: on(next.morning), noon: on(next.noon), evening: on(next.evening), night: on(next.night) };
+          line.timing = { ...line.timing, value, text: timingText(value) };
+          line.amount = { value: null, text: "units", state: "doctor", evidence: [] };
+        } else line.amount = { value: { value: old[0], unit: "unit" }, text: amountText({ value: old[0], unit: "unit" }), state: "doctor", evidence: [] };
       } else if (insulin && t.value?.kind === "daily") line.amount = { ...line.amount, value: null, text: "units", state: "doctor" };
       clear("said-twice-differs", "listeners-differ");
       break;
@@ -2404,6 +2426,18 @@ function editField(b: Built, field: keyof MedicineLine, text: string, c: EditCon
     case "food": {
       const f = parseFood(text);
       line.food = done(f.value, f.value ? foodText(f.value) : text);
+      const meals = f.value && f.value !== "empty" ? mealsIn(text) : [];
+      const now = line.timing.value;
+      if (meals.length) {
+        if (now?.kind === "times") line.timing = { ...line.timing, state: "ok" };
+        byMeal(line, text, []);
+        // "With dinner" beside a morning dose: one of the two is old, and only the doctor knows which.
+        if (now?.kind === "daily" && meals.some((m) => !now[m.slot] && !(m.slot === "night" && now.evening))) {
+          const each = Math.max(now.morning, now.noon, now.evening, now.night);
+          const then: Timing = { kind: "daily", morning: 0, noon: 0, evening: 0, night: 0, ...Object.fromEntries(meals.map((m) => [m.slot, each])) };
+          line.timing = ask(line.timing, `${timingText(then)} or ${timingText(now)}?`, [then, now].map((v) => ({ label: timingText(v), value: timingWords(v) })));
+        } else if (line.timing.value) line.timing.state = "doctor";
+      }
       break;
     }
     case "duration": {

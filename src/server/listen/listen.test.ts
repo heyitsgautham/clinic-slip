@@ -212,9 +212,9 @@ describe("limits", () => {
   const DAY = 86_400_000;
   it("stops one visitor without stopping others, then everyone, and starts again the next day", () => {
     const now = 1000 * DAY;
-    for (let i = 0; i < 30; i++) expect(spend("a", 60, now)).toBe("ok");
+    for (let i = 0; i < 60; i++) expect(spend("a", 60, now)).toBe("ok");
     expect(spend("a", 60, now)).toBe("visitor");
-    for (const who of ["b", "c", "d"]) for (let i = 0; i < 30; i++) expect(spend(who, 60, now)).toBe("ok");
+    for (const who of ["b", "c"]) for (let i = 0; i < 30; i++) expect(spend(who, 60, now)).toBe("ok");
     expect(spend("f", 60, now)).toBe("day");
     expect(spend("a", 60, now + DAY)).toBe("ok");
   });

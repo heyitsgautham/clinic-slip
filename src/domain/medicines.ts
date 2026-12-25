@@ -405,14 +405,12 @@ export function matchMedicine(heard: string, opts: MatchOptions = {}): Match {
   const exact = isIndic(name) ? [] : list.exact(name);
   if (exact.length) return settle(exact, name, opts, strengthOk, formOk, list);
 
-  // What this doctor taught the pad comes first. The first time it still asks.
+  // What this doctor taught the pad comes first, and is always asked. "Omes" was Omez last time, and may be Olmez today.
   const taught = opts.habits ? Object.entries(opts.habits.corrections).find(([k]) => key(k) === key(name))?.[1] : undefined;
   if (taught) {
     const products = list.exact(taught);
     if (products.length) {
-      const known = opts.habits!.medicines.some((m) => key(m) === key(taught));
       const settled = settle(products, taught, opts, strengthOk, formOk, list);
-      if (known && settled.status === "ok" && products.some((p) => strengthOk(p) && formOk(p))) return settled;
       return settled.status === "ok" ? { ...settled, status: "ask", why: "near", question: `${products[0].name}?`, choices: [nameChoice(products[0]), { label: `Keep "${heard.trim()}"`, value: heard.trim() }] } : settled;
     }
   }

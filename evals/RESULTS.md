@@ -77,7 +77,7 @@ The same cases with the reader as first released and as it is now, both on today
 | Cases | Right before | Right now | Silent before | Silent now |
 |---|---|---|---|---|
 | New, held back | 60 of 89 (67%) | 85 of 89 (96%) | 11 | 0 |
-| New, tuned on | 51 of 85 (60%) | 81 of 85 (95%) | 11 | 0 |
+| New, tuned on | 50 of 85 (59%) | 81 of 85 (95%) | 12 | 0 |
 | The testers' own sentences | 56 of 80 (70%) | 79 of 80 (99%) | 9 | 1 |
 
 Cases that got no answer from the first release, because of a shared rate limit, are left out of both sides.
@@ -97,7 +97,7 @@ Under load a visitor can get any model in the app, so all four ran the final set
 | deepseekv4.1-flash-1017-interactive | 585 of 614 (95%) | 0 | 204 of 212 (96%) | 0 | 114 of 115 (99%) | 1 | 0 | 0.51 s | 0.89 s |
 | deepseekv4.1-flash-1214 | 571 of 614 (93%) | 2 | 201 of 212 (95%) | 0 | 112 of 115 (97%) | 2 | 0 | 0.64 s | 1.43 s |
 | deepseekv4.1-flash-1017 | 570 of 614 (93%) | 2 | 201 of 212 (95%) | 0 | 113 of 115 (98%) | 1 | 0 | 0.66 s | 1.49 s |
-| gemma4, not used | 399 of 440 (91%) | 9 | 99 of 104 (95%) | 2 | 78 of 80 (98%) | 0 | 0 | 0.62 s | 1.33 s |
+| gemma4, not used | 400 of 440 (91%) | 9 | 99 of 104 (95%) | 2 | 78 of 80 (98%) | 0 | 0 | 0.62 s | 1.33 s |
 
 The page's own checks cause some of these failures. Before the page, the reader's answer alone was right in 571 of 614 (93%) on deepseekv4.1-flash-1017-interactive, 562 of 614 (92%) on deepseekv4.1-flash-1214, 561 of 614 (91%) on deepseekv4.1-flash-1017, 399 of 440 (91%) on gemma4.
 Each model got one try per case, with no help from the next one. The instructions were tuned on the first model only.

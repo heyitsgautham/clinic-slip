@@ -17,11 +17,35 @@ const NOT_BETTER =
 const WORSE = "worse|worsens|worsening|increases|increase|gets high|goes up|badhe|badh jaye|badh jaaye|badh gaya|zyada ho|zyada hua|बढ़े|बढ़ जाए|ज्यादा हो|adhigam aana\\S*|adhigamaana\\S*|அதிகமா\\S*|அதிகம் ஆனா\\S*";
 const NEEDED = "if needed|if required|only if needed|sos|prn|zaroorat ho|zaroorat pade|zarurat ho|zarurat pade|ज़रूरत हो|जरूरत हो|जरूरत पड़े|thevai\\S*|தேவைப்பட்டா\\S*";
 
+const SOONER = "immediately|at once|right away|straight ?away|sooner|earlier|before (?:that|then)|same day|any ?time|emergency|turant|foran|jaldi|pehle|pahle|seedha|तुरंत|फौरन|जल्दी|पहले|udane|odane|munnadi|munnaadi|உடனே|உடனடியாக|முன்னாடி|முன்பே";
+/** "Five days or SOS": an "or" in front of an "if" is a second way to come back, unless the visit itself hangs on an "if". */
+const OR_IF = /^ ?(?:or|ya|या) (?:if|when|sos|prn|agar|jab|zaroorat|zarurat|अगर|जब|जरूरत|ज़रूरत)(?= |$)|^ ?(?:sos|prn) ?$/;
+/**
+ * "Review in three days, or come back immediately if breathing gets worse" is a visit on a date, and advice for before it.
+ * Joined, they once told a patient who was getting worse to wait three days. The advice stands on its own line.
+ */
+export function plannedPart(clause: string): string {
+  const next = "(?:come|return|report|call|visit|sooner|earlier|before|immediately|at once|straight|right away|if|when|sos|prn|agar|jab|zaroorat|zarurat|turant|jaldi|pehle|pahle|अगर|जब|जरूरत|ज़रूरत|तुरंत|जल्दी|पहले|udane|உடனே)";
+  // "If fever or cough persists" is one clause, so an "or" parts two of them only before a new "come" or "if".
+  const parts = clause.split(new RegExp(`[,;.।\\n/]\\s*|\\s+(?=(?:else|otherwise|warna|वरना|illana|இல்லனா)\\s)|\\s+(?=(?:or|but|and|ya|aur|lekin|या|और|लेकिन)\\s+${next}(?:\\s|$))|\\s+(?=(?:sooner|earlier)\\s)`, "iu"));
+  const planned = parts.filter((x, i) => !find(plain(x), SOONER) && !(i > 0 && OR_IF.test(plain(x)) && !find(plain(parts.slice(0, i).join(" ")), IF)));
+  return planned.length === parts.length ? clause : planned.join(", ");
+}
+
+/** How many troubles are named. "Headache" and "sir dard" are one, though they hold a pain. */
+const troubles = (words: string) => {
+  let left = words;
+  return CONDITIONS.filter(([, pattern]) => { const hit = find(left, pattern); if (hit) left = left.replace(hit[0].trim(), " "); return !!hit; }).length;
+};
 const symptom = (words: string) => CONDITIONS.find(([key, pattern]) => key in PHRASES.en && `the_${key}` in PHRASES.en && find(words, pattern))?.[0];
 
 /** "stays:fever", "worse", "better", "needed", or "words:..." for a reason the phrases don't cover. Null when the visit has no "if". */
-export function reviewReason(clause: string): string | null {
+export function reviewReason(said: string): string | null {
+  const clause = plannedPart(said);
   const words = plain(clause);
+  // "If fever or cough persists" has no phrase that says both, so it stays in the doctor's words. "Headache" is one symptom, though it holds a pain.
+  const own = /(?:^|[\s,])((?:if|unless|in case)\s[^,.;\n]{3,160})/i.exec(clause)?.[1].replace(/\s+(?:come|visit|review|see me)\b.*$/i, "").trim();
+  if (own && troubles(plain(own)) > 1) return `words:${own}`;
   const about = symptom(words);
   if (find(words, WORSE) && (about || find(words, IF))) return about ? `worse:${about}` : "worse";
   // "Levipil to continue, EEG review after three months" has no "if" in it, and says nothing of getting better.
@@ -30,8 +54,7 @@ export function reviewReason(clause: string): string | null {
   if (find(words, `${NOT_BETTER}|symptoms? (?:continue|persist)|problem (?:continues|persists)`) || (stays && !find(words, ILL))) return "better";
   if (find(words, NEEDED)) return "needed";
   // An "if" we don't know is shown in the doctor's own words, cut at the comma.
-  const at = /(?:^|[\s,])((?:if|unless|in case)\s[^,.;\n]{3,60})/i.exec(clause);
-  return at ? `words:${at[1].replace(/\s+(?:come|visit|review|see me)\b.*$/i, "").trim()}` : null;
+  return own ? `words:${own}` : null;
 }
 
 /** "if the fever continues", in the page's language. */

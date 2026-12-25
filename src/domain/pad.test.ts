@@ -1533,13 +1533,13 @@ describe("the doctor's edits win", () => {
     expect(stops(build({ words, p, edits: [{ kind: "field", lineId: "m-dolo", field: "amount", text: "2 tablets" }, { kind: "field", lineId: "m-dolo", field: "timing", text: "QID" }] }))).toEqual(["dose-too-high"]);
   });
   test("an edit to a line that later vanishes is not lost", () => expect(build({ words, p: {}, edits: [{ kind: "field", lineId: "m-dolo", field: "timing", text: "BD" }] }).tray.map((t) => t.reason).join()).toContain("no longer heard"));
-  test("a taught correction asks once, then passes", () => {
+  test("a taught correction comes first and is always asked, because rule 6 allows no silent one", () => {
     const w = "tell me 40 subah";
     const m = { medicines: [med(w, { name: "tell me", strength: "40", timing: "subah" })] };
     const first = build({ words: w, p: m, habits: { medicines: [], corrections: { "tell me": "Telma" } } });
     expect([first.medicines[0].name.state, first.medicines[0].name.choices?.[0].label]).toEqual(["check", "Telma"]);
     const later = build({ words: w, p: m, habits: { medicines: ["Telma"], corrections: { "tell me": "Telma" } } });
-    expect([later.medicines[0].name.text, later.medicines[0].name.state]).toEqual(["Telma", "ok"]);
+    expect([later.medicines[0].name.state, later.medicines[0].name.choices?.[0].label]).toEqual(["check", "Telma"]);
   });
 });
 

@@ -1,6 +1,7 @@
 // The doctor's own pad: letterhead, paper, usual words, and what it learned from their corrections.
 
 import { z } from "zod";
+import { commonList } from "@/domain/medicines";
 import { alike, sound } from "@/domain/text";
 import type { Pad } from "@/domain/types";
 import type { Visit } from "./visit";
@@ -104,7 +105,8 @@ export function learn(settings: Settings, visit: Visit, pad: Pad): Settings {
       // A long stretch of speech is not a misheard name. Neither is a name that sounds like another medicine altogether:
       // "Mox" changed to Azithral is a new choice, and learning it would put Azithral on every later "Mox".
       const misheard = heard.split(/\s+/).length <= 4 && alike(letters(heard), letters(meant)) >= MISHEARD;
-      if (heard && meant && misheard && heard.toLowerCase() !== meant.toLowerCase()) {
+      // "Telma" changed to Telma H was heard right, so there is nothing to learn.
+      if (heard && meant && misheard && !commonList.exact(heard).length && heard.toLowerCase() !== meant.toLowerCase()) {
         corrections[heard.toLowerCase()] = meant;
       }
     }

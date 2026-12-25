@@ -68,3 +68,22 @@ describe("words that changed place or fell off", () => {
   });
   test("half an hour is no half tablet", () => expect(line(show("P08"), /Thyronorm/).timing.text).toBe("1-0-0"));
 });
+
+test("the child a parent brought is the patient, though the parent is named first and gets a tablet", () => {
+  const words = "I am Sunita, 34, brought my son Aarav, 6 years, 20 kg. Aarav has fever and cough since 2 days. Give Aarav Syp Calpol 250/5 5 ml TDS 3 days. And Sunita, for your acidity take Pan 40 once daily before breakfast for 2 weeks.";
+  const order = (more: object) => ({ act: "start", by: "doctor", ...more });
+  const reply = {
+    meds: [
+      order({ q: ["1|Give Aarav Syp Calpol 250/5 5 ml TDS 3 days"], name: "Calpol", strength: "250/5", form: "Syp", amount: "5 ml", timing: "TDS", duration: "3 days" }),
+      { ...order({ q: ["1|And Sunita, for your acidity take Pan 40 once daily before breakfast for 2 weeks"], name: "Pan", strength: "40", timing: "once daily", food: "before breakfast", duration: "2 weeks" }), act: "other" },
+    ],
+    repeat: null, lastLine: 1, patient: { q: ["1|my son Aarav, 6 years, 20 kg"], name: "Aarav", sex: "M", age: "6 years", weight: "20 kg", pregnant: null },
+    complaints: [{ q: ["1|Aarav has fever and cough since 2 days"], t: "Fever and cough, 2 days", absent: false, who: "patient", by: "relative" }],
+    history: [], allergies: [], findings: [], diagnosis: [], tests: [], advice: [], review: null,
+  } as unknown as Parameters<typeof toProposal>[0];
+  const segments: Segment[] = [{ id: "s1", source: "text", startMs: 0, endMs: 0, text: words, heard: [] }];
+  const pad = buildPad({ proposal: toProposal(reply, toLines(segments)).proposal, segments, patient: { id: "p1", name: "", ageYears: null, sex: null, weightKg: null, vitals: {}, lang: "en" }, previous: null, edits: [], habits: { medicines: [], corrections: {} }, today: "2026-12-26" });
+  expect([pad.who?.name?.text, pad.who?.ageYears?.value, pad.who?.weightKg?.value]).toEqual(["Aarav", 6, 20]);
+  expect(pad.medicines.filter((m) => m.name.state === "ok").map((m) => m.name.text)).toEqual(["Calpol"]);
+  expect([...pad.tray.filter((t) => t.important).map((t) => t.text), ...pad.medicines.filter((m) => m.name.state === "check").map((m) => m.name.question ?? "")].join()).toMatch(/Sunita/);
+});

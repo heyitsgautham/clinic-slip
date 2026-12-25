@@ -246,7 +246,9 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     // "Glycomet chalu rakho." "Inko bhi dekh lo." "Ramesh ji ko Ascoril.": he came in after hers was ordered.
     const joined = Math.min(too < 0 ? Infinity : too, late);
     const cameLater = !model && settled.some((s) => !s.person && homeOf(s.at) < joined) && [...named].every((p) => p.first >= joined);
-    const patient = cameLater || (mine && [...named].every((p) => p.kin && !p.self) && !all.some((p) => p.self)) ? null : (all.find((p) => (named.has(p) && p.name !== "second") || p === model || (!model && p.self && p.seen)) ?? null);
+    // "I am Sunita, brought my son Aarav": who was brought is the patient, even when the parent is named first and gets a tablet too.
+    const brought = model && model.kin && named.has(model) && said.some((x) => BROUGHT.test(x.text)) ? model : null;
+    const patient = brought ?? (cameLater || (mine && [...named].every((p) => p.kin && !p.self) && !all.some((p) => p.self)) ? null : (all.find((p) => (named.has(p) && p.name !== "second") || p === model || (!model && p.self && p.seen)) ?? null));
     // "Riya ko khaansi hai, Rahul ko bukhar. Ascoril 5 ml. Rahul ko Calpol.": two are ill, and the first order names neither.
     const open = settled.some((s) => !s.person) && (both || all.filter((p) => p.seen && !p.minder).length > 1);
     if ([...named].every((p) => p === patient)) return open || spokenOf || loose < Infinity || they < Infinity || you < Infinity ? { patient, next: null, whose: new Map([...settled.filter((s) => s.person).map((s) => [s.n, "patient"] as const), ...(spokenOf ? [...toYou].map((n) => [n, "unclear"] as const) : [])]), loose: open ? -1 : loose, they, you } : null;
@@ -1583,8 +1585,11 @@ const YOU_TAKE = /(?<![\p{L}\p{M}])(?:aap|aapko|tum|tumko|you|neenga|ungalukku|�
 
 /** "Same", "the rest", "the old ones": these point at the last prescription even when some medicines were named today. */
 const SAME_AS_LAST = /(?<!\p{L})(same|baa?ki|wahi|purani|previous|last|all|sab|cst|pichhl\p{L}*)(?!\p{L})|बाकी|वही|पुरानी|पिछल|அதே|பழைய/iu;
+const BROUGHT = /(?<!\p{L})(?:brought|bringing|la(?:a)?y[aei]+|le ?(?:kar|ke) aa?y[aei]+|leka?r aa?y[aei]+|kootti\p{L}*|koottit\p{L}*)(?!\p{L})|लाया|लाई|लाए|लायी|लेकर आ|கூட்டி|அழைச்சு/iu;
 /** "Sooner if your lips swell": a sign to come back for, that the return date alone would hide. */
-const comesBackSooner = (s: string) => /(?<!\p{L})(if|agar|toh?|unless)(?!\p{L})|अगर|तो/iu.test(s) && /(?<!\p{L})(sooner|earlier|before that|immediately|at once|right away|straight away|emergency|hospital|108|turant|pehle hi|seedha|wapas le aana)(?!\p{L})|तुरंत|अस्पताल/iu.test(s);
+const comesBackSooner = (s: string) => /(?<!\p{L})(if|agar|toh?|unless)(?!\p{L})|अगर|तो/iu.test(s) && /(?<!\p{L})(sooner|earlier|before that|immediately|at once|right away|straight away|emergency|hospital|108|turant|pehle hi|(?:pehle|pahle|jaldi) (?:hi )?(?:aa|aana|aaiye|aaiyega|aao|dikhana|dikhaiye|le aana)|seedha|wapas le aana)(?!\p{L})|तुरंत|अस्पताल|(?:पहले|जल्दी) (?:ही )?(?:आ|दिखा)/iu.test(s)
+  // "Review after 5 days or SOS": the date is the visit, and this is what else brings them back.
+  || (/(?<!\p{L})(?:review|come|see me|follow ?up|aana|aaiye|dikhana)(?!\p{L})/iu.test(s) && /(?<!\p{L})(?:or|ya)\s+(?:sos|prn|if|when|agar|jab|zaroorat)(?!\p{L})|[/,]\s*sos(?!\p{L})/iu.test(s));
 const quotesOnly = (sentence: string, words: string) => words.includes(sentence);
 const RELATIONS = "mummy|mamma|maa|mataji|papa|pitaji|dadi|dada|dadaji|nani|nana|beta|bete|beti|bachche|bachchi|baby|मम्मी|माँ|मां|पापा|पिताजी|बेटे|बेटी|amma|appa|paatti|thatha|அம்மா|அப்பா|mother|father|mom|dad|grandmother|grandfather";
 const FIRST_PERSON = "mujhe|mujhko|main|mera|meri|mere|i|i've|my|मुझे|मेरा|मेरी|enakku|ennakku|naan|எனக்கு";

@@ -297,7 +297,7 @@ describe("6. a single dose is once only", () => {
     ["A10", ["Autrin | 0-1-0 | After lunch | 90 days","Vitamin C | 500 mg | Once a day | \"with it\"","Albendazole | 400 mg | Once only, at night"]],
     ["X20", ["Albendazole | 400 mg | 1 tablet | Once only, at night"]],
     ["X20_b", ["Albendazole | 400 mg | 1 tablet | Once only, at night"]],
-    ["X18", ["Fluconazole | 150 mg | Once only, at night","Clotrimazole | 100 mg | 1 tablet | 0-0-1 | 6 days"]],
+    ["X18", ["Fluconazole | 150 mg | Once only, at night","Clotrimazole | 100 mg | 1 tablet | 0-0-1 | 6 days | \"vaginal\""]],
   ]);
   test("the patient reads that it is not every day", () => expect(patientText(show("X20").medicines[0], "en")).toBe("Night 1 tablet. Only 1 time. Not every day."));
   test("near misses: a length makes it nightly, and 'single dose daily' is every day", () => {

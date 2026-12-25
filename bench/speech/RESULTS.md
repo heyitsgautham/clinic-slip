@@ -481,7 +481,7 @@ The full-clip tables above were run with it on, apart from a few retried clips. 
 
 At list prices, about 370 Sarvam credits, $6 to $11 at Deepgram and about $7 at Gemini for both rounds.
 The Deepgram key can't read its own bill, so the range covers whether opting out of training costs extra.
-The site lets one visitor send 30 minutes of sound a day and everyone together 120, which is about 60 Sarvam credits a day at most for each running copy of the server.
+The site lets one visitor send 60 minutes of sound a day and everyone together 120, which is about 60 Sarvam credits a day at most for each running copy of the server.
 
 ## Run it again
 

@@ -33,6 +33,8 @@ const PLACE = "on|over|to|in|between|around|under|behind|near|the|both|left|righ
 /** Whole stretches that say something complete, and change nothing about how much or how often. They print as said. */
 const COMPLETE = [
   `(?:(?:${PLACE}) )*(?:${BODY})(?: (?:${PLACE}|${BODY}|wound|side|area))*`,
+  // Where it goes, when that is not the mouth. A vaginal tablet that reads like one to swallow gets swallowed.
+  "(?:(?:per|by|in|into|inside|through) (?:the )?)?(?:vaginal|vaginally|vagina|vaginum|vaginam|rectal|rectally|rectum|anus|anal|pv|p v|pr|p r|yoni|guda)(?: (?:route|mein|me|में))?(?: (?:rakh|daal|insert)[^ ]*)?(?: (?:hai|hain))?|insert(?:ed)?(?: (?:it|1|one|deep|high|gently))*(?: (?:in|into|inside) (?:the )?(?:vagina|rectum|anus))?",
   "(?:after|post) (?:a )?(?:skin )?(?:test dose|test|ast)|test dose (?:ke baad|first)",
   "(?:in|with|mixed in|dissolved? in|mix in|dilute in) (?:\\d+(?:\\.\\d+)? )?(?:a |one |half |full |some |little |lukewarm |warm |cold |plain )*(?:glass|cup|litre|liter|bottle|ml)?(?: (?:of|full))?(?: (?:warm|lukewarm|cold|plain|a))*(?: (?:water|milk|juice|ns|saline|normal saline|curd|honey|paani|doodh))(?: .{0,24})?",
   "(?:1 |ek |aadha |aadhe |0.5 |half )?(?:glass |gilaas |cup |katori )?(?:garam |gungune |thande |saade )?(?:paani|pani|water|doodh|milk|juice|shahad|पानी|दूध|शहद|thanni|thanneer|paal|தண்ணீர்|பால்) (?:ke|mein|me|se|के|में|से|la|oda|kooda|ல|உடன்)(?: (?:saath|sath|ghol|gholkar|ghol ke|milakar|mila ke|milake|साथ|घोलकर|मिलाकर|kalandhu|கலந்து))?(?: (?:kar|ke|lena|peena|piyo|लेना|पीना))?",

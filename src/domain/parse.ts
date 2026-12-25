@@ -17,7 +17,7 @@ const none = <T>(): Parsed<T> => ({ value: null });
 // ---------- Vocabulary ----------
 
 const DAY = "day|daily|din|dinam|naal|naalaikku|naaliku|nalaikku|दिन|रोज|நாள்|நாளைக்கு|நாளுக்கு|தினம்";
-const TIMES = "times|time|baar|bar|baari|dafa|dafe|martaba|बार|दफा|velai|vela|vaelai|வேளை|thadava|thadavai|தடவை|murai|முறை";
+export const TIMES = "times|time|baar|bar|baari|dafa|dafe|martaba|बार|दफा|velai|vela|vaelai|வேளை|thadava|thadavai|தடவை|murai|முறை";
 const WEEK = "week|weekly|hafte|hafta|haftey|hafton|हफ्ते|हफ्ता|हफ्तें|सप्ताह|vaaram|vaarathukku|varathukku|vaarathula|வாரம்|வாரத்துக்கு|வாரத்திற்கு|வாரத்தில்";
 const HOUR = "hours|hour|hrs|hr|h|hourly|hrly|ghante|ghanta|ghanton|घंटे|घंटा|घण्टे|mani|மணி|மணிநேரத்துக்கு|மணிநேரம்";
 const EVERY = "every|each|har|हर|q|per";
@@ -634,7 +634,7 @@ export function parseStrength(text: string): SaidStrength | null {
   if (!text.trim()) return null;
   const s = plain(text);
   // "250 mg per 5 ml", "120/5", "250 in 5 ml"
-  const liquid = new RegExp(`(?<= )(${N}) ?(${MASS})? ?(?:/|by|बाय|per|in|in each|mein|me|में) (?:each )?(${N}) ?(?:ml|mls|एमएल|millilitre|milliliter)(?= )`, "u").exec(s) ?? /(?<= )(\d{2,4}) ?(mg)? ?(?:\/|by|per) (5)(?= )(?! (?:days?|weeks?|months?|kg|kilos?|hours?|minutes?) )/.exec(s);
+  const liquid = new RegExp(`(?<= )(${N}) ?(${MASS})? ?(?:/|by|बाय|per|in|in each|mein|me|में) (?:each )?(${N}) ?(?:ml|mls|एमएल|millilitre|milliliter)(?= )`, "u").exec(s) ?? /(?<= )(\d{2,4}(?:\.\d+)?) ?(mg)? ?(?:\/|by|per) (5)(?= )(?! (?:days?|weeks?|months?|kg|kilos?|hours?|minutes?) )/.exec(s);
   if (liquid) {
     const u = strengthUnit(liquid[2] ?? "mg");
     return { amounts: [Number(liquid[1]) * (u?.times ?? 1)], unit: u?.unit ?? "mg", per: Number(liquid[3]) };
@@ -655,12 +655,13 @@ export function parseStrength(text: string): SaidStrength | null {
 // ---------- Form, route, side ----------
 
 const FORMS: [string, string][] = [
+  ["local", "suppository|suppositories|pessary|pessaries|enema|vaginal (?:tab|tabs|tablets?|cap|caps|capsules?)"],
   ["eye", "e / d|ed drops|eye ?drops?|eyedrops?|aankh (?:ki|me|mein) (?:dawa|boond|drops?)|आंख की दवा|kan sottu|கண் சொட்டு|ophthalmic|eye ointment"],
   ["ear", "ear ?drops?|kaan (?:ki|me|mein) (?:dawa|boond|drops?)|कान की दवा|kaadhu sottu|காது சொட்டு|otic"],
   ["nasal", "nasal|nasal spray|nose drops?|nasal drops?|naak (?:ki|me|mein) (?:dawa|spray|drops?|boond)|नाक (?:की|में) (?:दवा|स्प्रे|ड्रॉप्स|बूंद)|மூக்கு சொட்டு"],
   ["respule", "respules?|nebuli[sz]ations?|nebuli[sz]er|nebule|neb"],
   ["inhaler", "inhaler|inhalers|rotacaps?|rotahaler|mdi|puffer|इनहेलर|இன்ஹேலர்"],
-  ["injection", "inj|injection|injections|vial|ampoule|इंजेक्शन|suyi|sui|ஊசி|oosi"],
+  ["injection", "inj|injection|injections|इंजेक्शन|suyi|sui|ஊசி|oosi"],
   ["cream", "cream|creams|क्रीम|கிரீம்"],
   ["ointment", "ointment|oint|malham|मलहम|களிம்பு"],
   ["gel", "gel|जेल"],
@@ -730,21 +731,26 @@ export function parseReview(text: string, today: string): Parsed<{ days: number;
     const hit = find(s, `(\\d{1,2}) (?:on |of )?(?:${MONTHS[m]})`) ?? find(s, `(?:${MONTHS[m]}) (\\d{1,2})`);
     if (!hit) continue;
     const day = Number(hit[1]);
-    const year = Number(today.slice(0, 4));
+    const stated = find(s, "20\\d\\d")?.[0];
+    const year = Number(stated ?? today.slice(0, 4));
     const at = (y: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     let date = at(year);
     if (Number.isNaN(Date.parse(date)) || new Date(`${date}T00:00:00Z`).getUTCDate() !== day) return { value: null, question: "Which date?" };
-    if (date < today.slice(0, 10)) date = at(year + 1);
+    if (date < today.slice(0, 10) && !stated) date = at(year + 1);
     return out(Math.round((Date.parse(date) - Date.parse(today.slice(0, 10))) / DAY_MS)).value.days >= 0 ? { value: { days: Math.round((Date.parse(date) - Date.parse(today.slice(0, 10))) / DAY_MS), date } } : none();
   }
-  let last: { at: number; days: number } | null = null;
-  for (const [days, words] of SPAN) {
+  const spans: { at: number; end: number; days: number }[] = [];
+  for (const [days, words] of [...SPAN, [1 / 24, "hours?|hrs?|ghante|ghanta|घंटे|घंटा|mani neram"] as [number, string]]) {
     const re = new RegExp(`(?<= )(${N}) (?:${words})(?= )`, "gu");
-    for (let m = re.exec(s); m; m = re.exec(s)) if (!last || m.index > last.at) last = { at: m.index, days: Math.round(Number(m[1]) * days) };
+    for (let m = re.exec(s); m; m = re.exec(s)) if (days >= 1 || Number(m[1]) % 24 === 0) spans.push({ at: m.index, end: m.index + m[0].length, days: Math.round(Number(m[1]) * days) });
   }
+  spans.sort((a, b) => a.at - b.at);
+  let last = spans.at(-1);
+  // "1 week and 2 days" is nine days, and once lost the week.
+  for (let i = spans.length - 2; last && i >= 0 && spans[i].days > last.days && /^ (?:(?:and|aur|और) )?$/.test(s.slice(spans[i].end, last.at)); i--) last = { ...spans[i], end: last.end, days: spans[i].days + last.days };
   if (last && last.days <= 730) return out(last.days);
+  if (find(s, "parso|parson|परसों|day after tomorrow|naalai marunaal|நாளை மறுநாள்")) return out(2);
   if (find(s, "tomorrow|kal|कल|naalaikku|nalaikku|நாளை|நாளைக்கு")) return out(1);
-  if (find(s, "parso|parson|परसों|day after tomorrow")) return out(2);
   // "Hafte baad" with no number is one week.
   if (find(s, "(?:hafte|hafta|week|saptah|हफ्ते|हफ्ता|सप्ताह|vaaram|வாரம்) (?:ke |के )?(?:baad|bad|later|बाद|kazhichu|kalichu|kazhithu|கழிச்சு|கழித்து)")) return out(7);
   if (find(s, "(?:mahine|mahina|month|महीने|महीना|maasam|masam|மாசம்|மாதம்) (?:ke |के )?(?:baad|bad|later|बाद|kazhichu|kalichu|kazhithu|கழிச்சு|கழித்து)")) return out(30);
@@ -804,6 +810,8 @@ export function numbersIn(text: string): SaidNumber[] {
     else if (SPAN.some(([, words]) => has(words)) && x.n <= 365 && !(t[i + 2] && find(` ${t[i + 2].c} `, "me|mein|mai|में|la|il"))) kind = "days";
     // "Dolo 650 tablet" is a strength and a form. Nobody orders 650 tablets at a time.
     else if (x.n > 10 && has(COUNTED_WORDS)) kind = "bare";
+    // "Uprise D3 60000 IU" is how strong the capsule is, and nobody injects 200 units of insulin at a time.
+    else if (u?.unit === "iu" && x.n >= 200) kind = "strength";
     else if (nextWord === "ml" || has(UNIT_WORDS)) kind = "amount";
     else if (u && nextWord !== "h") kind = "strength";
     const withUnit = kind !== "bare";

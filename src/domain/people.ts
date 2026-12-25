@@ -226,7 +226,9 @@ export function pageOf(c: { medicines: ProposedMedicine[]; nameOf: (m: ProposedM
   // "Her brother Dev" is never the patient, even when his order comes first.
   const first = named1.find((p) => !known(p)?.kin) ?? named1.find((p) => known(p)?.of !== "patient") ?? null;
   // The reader took the second person's name for the page, and called that person's own medicine somebody else's.
-  const instead = !!reader && !!first && !same(first, reader) && (mine.some((o) => o.for && same(o.for.who, reader))
+  // "I am Sunita, brought my son Aarav": the reader named the child, and the child is the patient.
+  const brought = !!reader && !!known(reader)?.kin && c.src.segments.some((x) => x.source !== "photo" && find(plain(x.text), "brought|bringing|laya|laaya|layi|laayi|laye|laaye|lekar aay[a-z]*|leke aay[a-z]*|le aay[a-z]*|लाया|लाई|लाए|लायी|लेकर|kootti[a-z]*|கூட்டி[^ ]*|அழைச்சு[^ ]*"));
+  const instead = !brought && !!reader && !!first && !same(first, reader) && (mine.some((o) => o.for && same(o.for.who, reader))
     // "I am Naveen, and my wife is Asha": the first order is his, and so is the page.
     ? !known(first)?.kin && !!known(reader)?.kin
     : orders.some((o) => !kept(o) && o.for && same(o.for.who, reader)));

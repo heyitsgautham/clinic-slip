@@ -228,7 +228,8 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
   // Stop 3: the same ingredient summed across lines and combinations.
   const sums = new Map<string, { total: number; lines: Working[] }>();
   for (const w of orders.filter((w) => systemic(w) && !w.elsewhere))
-    for (const x of taken(w) ?? []) {
+    // "8 tablets SOS" has no daily count, and one dose of it is already past the day's most.
+    for (const x of taken(w) ?? (w.line.timing.value?.kind === "asNeeded" ? oneDose(w) : [])) {
       const s = sums.get(x.ingredient) ?? { total: 0, lines: [] };
       s.total += x.day;
       s.lines.push(w);

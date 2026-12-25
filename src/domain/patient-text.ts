@@ -3,7 +3,7 @@
 
 import type { Amount, MedicineLine, PatientLang, Timing } from "./types";
 import { reasonText } from "./review";
-import { half, GIVEN, STOPPING, unitForForm } from "./parse";
+import { GIVEN, half, mealsIn, STOPPING, unitForForm } from "./parse";
 import { find, plain } from "./text";
 
 type Phrases = Record<string, string>;
@@ -195,7 +195,7 @@ export function patientText(line: MedicineLine, lang: PatientLang): string {
   const form = (line.form.value ?? "").replace("~", "");
   const where = isRinse(line, form) ? "rinse" : (LOCAL[form] ?? (line.route.value === "Under the tongue" ? "tongue" : undefined));
   // The doctor's own words say how, and what must not be swallowed is still said.
-  if (inOwnWords(line)) return [said, ...(where === "rinse" || where === "skin" ? [t[where]] : [])].map(end).join(" ");
+  if (inOwnWords(line)) return [said, ...(where === "rinse" || where === "skin" || where === "local" ? [t[where]] : [])].map(end).join(" ");
   const amount = line.amount.value;
   const unit = amountUnit(line);
   const out: string[] = [];
@@ -218,7 +218,9 @@ export function patientText(line: MedicineLine, lang: PatientLang): string {
   else if (!amount && !said && (form === "syrup" || form === "drops")) out.push(t.askAmount);
   // A food or a side still in question is printed as a question. The other half of the paper says "to confirm" there.
   const sure = (x: string, f: { state: string }) => (f.state === "check" ? fill(t.unsure, { a: x }) : x);
-  if (line.food.value) out.push(sure(t[line.food.value], line.food));
+  // "After dinner" says when, unless the schedule beside it already names a time of day.
+  const meals = timing?.kind !== "daily" ? mealsIn(line.food.text) : [];
+  if (line.food.value) out.push(sure(!meals.length ? t[line.food.value] : lang === "en" ? line.food.text : [...meals.map((m) => t[m.slot]), t[line.food.value]].join(", "), line.food));
   else if (line.food.text) out.push(line.food.text);
   const side = line.side.value;
   if (side) {

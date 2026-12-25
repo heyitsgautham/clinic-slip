@@ -34,7 +34,7 @@ export function spend(address: string, seconds: number, now = Date.now()): "ok" 
   // Addresses are never kept, only a scrambled form that dies with this process.
   const who = createHash("sha256").update(salt).update(address).digest("base64url");
   const mine = visitors.get(who) ?? { day, seconds: 0 };
-  if (mine.seconds + cost > minutes("LISTEN_MINUTES_PER_VISITOR", 30) * 60) return "visitor";
+  if (mine.seconds + cost > minutes("LISTEN_MINUTES_PER_VISITOR", 60) * 60) return "visitor";
   mine.seconds += cost;
   total.seconds += cost;
   visitors.set(who, mine);

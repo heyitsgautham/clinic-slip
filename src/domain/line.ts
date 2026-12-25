@@ -1,7 +1,7 @@
 // Small helpers for one medicine line, shared by the pad and the look at leftover words.
 
 import type { Choice, Evidence, Field, MedicineLine, Timing } from "./types";
-import { foodText, FORM_WORDS, mealsIn, perDay, strengthUnit, timingText, type SaidStrength } from "./parse";
+import { foodText, FORM_WORDS, mealsIn, perDay, strengthUnit, TIMES, timingText, type SaidStrength } from "./parse";
 import { find, tokens, type Token } from "./text";
 
 export const FIELDS = ["strength", "form", "amount", "timing", "food", "duration", "condition", "route", "side"] as const;
@@ -55,6 +55,7 @@ export function onOtherDays(a: Timing | null, b: Timing | null): boolean {
   return x.length > 0 && y.length > 0 && !x.some((d) => y.includes(d));
 }
 
+const COUNT_WORDS = "hourly|hrly|hours?|hrs?|ghante|ghanta|घंटे|tablets?|tabs?|caps?|capsules?|goli|goliyan|गोली|ml|drops?|boond|puffs?|sachets?|spoons?|teaspoons?|tsp|chammach|चम्मच";
 /** Takes the strength off the front, so "40 दिन में तीन बार" is read as three times a day. */
 export function withoutStrength(text: string, said: SaidStrength | null): string {
   const t = tokens(text);
@@ -63,6 +64,11 @@ export function withoutStrength(text: string, said: SaidStrength | null): string
     const x = t[i];
     // "20 units subah" is a dose of insulin.
     if (x.n !== undefined && find(` ${t[i + 1]?.c ?? ""} `, "units?|यूनिट|யூனிட்") && !said?.amounts.includes(x.n)) break;
+    // "650 6 hourly", "800 5 times a day", "650 10 tablets": once the strength is off, a number that counts hours, times, days or tablets is the order.
+    const nextWord = ` ${t[i + 1]?.c ?? ""} `;
+    const part = /^(?:\/|per|by|\+|in)$/.test(t[i - 1]?.c ?? "");
+    if (x.n !== undefined && !part && find(nextWord, `${COUNT_WORDS}|${TIMES}`) && !(cut === 0 && said?.amounts.includes(x.n))) break;
+    if (x.n !== undefined && !part && cut > 0 && find(nextWord, "days?|din|weeks?|hafte|hafta|months?|mahine|mahina|दिन|हफ्ते|महीने|நாள்|வாரம்|மாசம்")) break;
     // "0.5 half tablet": the strength is a number, and the half after it is how much to take.
     if (cut > 0 && x.n !== undefined && x.n < 1 && /\p{L}/u.test(text.slice(x.start, x.end))) break;
     const strengthLike = x.n !== undefined && (x.n >= 5 || said?.amounts.includes(x.n) || !!strengthUnit(t[i + 1]?.c ?? "") || (t[i + 1]?.n ?? 0) >= 10);
