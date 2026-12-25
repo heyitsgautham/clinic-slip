@@ -2,11 +2,12 @@
 // The rules bring the allergies across themselves. A pregnancy is brought here, and everything old gets its own date,
 // so an allergy from two years ago never reads as if it was said last week.
 
+import { allergyIn } from "@/domain/facts";
 import type { FactLine, Pad, PreviousVisit, Segment } from "@/domain/types";
 import type { Visit } from "./visit";
 
 /** "No penicillin allergy" is good news, so it must not look like a warning. */
-export const isDenied = (text: string) => /^(no|nil|none|denies|not)\b/i.test(text.trim());
+export const isDenied = (text: string) => allergyIn(text) === null;
 
 export const knownAllergies = (pad: Pad) => pad.allergies.filter((a) => !isDenied(a.text)).map((a) => a.text);
 

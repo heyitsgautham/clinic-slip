@@ -94,6 +94,8 @@ export function PadScreen() {
   const phone = usePhone();
   const online = useOnline();
   const [view, setView] = useState<View | null>(null);
+  /** Words typed and not written yet. Opening another panel, such as the patient's, must not lose them. */
+  const [draft, setDraft] = useState<(Typed & { visit: string }) | null>(null);
   const hard = caseOf(visit);
   /** What the doctor asked for on a page that is already printed. It goes ahead once they say whose page it is for. */
   const [held, setHeld] = useState<{ go: () => void } | null>(null);
@@ -243,6 +245,7 @@ export function PadScreen() {
     });
 
   const onWrite = ({ text, doctorOnly }: Typed) => {
+    setDraft(null);
     start();
     // Running a case again starts it clean. Anything else adds to the open visit.
     const target = hard ? openBlank({ ...visit.patient, id: visit.patient.id }, visit.previous, hard.id) : ownVisit();
@@ -315,6 +318,8 @@ export function PadScreen() {
     if (listening.recording) await stopListening();
     await settled();
     const { visit: ready, settings: own } = getState();
+    // Another patient was opened while the words were being read, and nobody asked to print that one.
+    if (ready.id !== visit.id) return;
     if (toCheck(ready, buildFor(ready, own))) return goTo("[data-stop]");
     showPrint();
   };
@@ -446,6 +451,8 @@ export function PadScreen() {
               patient={visit.patient}
               offline={!online}
               used={hard ? 0 : ownLetters(visit)}
+              draft={draft?.visit === visit.id && (hard || view.text === undefined) ? draft : null}
+              onDraft={(typed) => setDraft({ ...typed, visit: visit.id })}
               onWrite={onWrite}
               onPatient={() => open({ kind: "patient" })}
             />

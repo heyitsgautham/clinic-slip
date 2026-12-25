@@ -54,7 +54,7 @@ export function Handover({
     const after = () => !blocked && onPrinted();
     window.addEventListener("afterprint", after);
     return () => window.removeEventListener("afterprint", after);
-  });
+  }, [blocked, onPrinted]);
 
   const pages = blocked ? (
     <p className="print-blocked">
@@ -153,10 +153,10 @@ export function Handover({
                       ? "Printed? Finish the visit to delete its sound."
                       : "This is the paper as it will come out."}
               </p>
-              <button type="button" className={`btn ${printed ? "" : "btn-main"}`} onClick={print} autoFocus>
+              <button type="button" className={`btn ${printed ? "" : "btn-main"}`} onClick={print} disabled={blocked > 0} autoFocus>
                 <Printer /> Print
               </button>
-              <button type="button" className={`btn ${printed ? "btn-main" : ""}`} onClick={onFinish}>
+              <button type="button" className={`btn ${printed ? "btn-main" : ""}`} onClick={onFinish} disabled={blocked > 0}>
                 <Tick />
                 <span>
                   Finish<span className="wide-only">, next patient</span>

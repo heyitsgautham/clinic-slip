@@ -438,17 +438,3 @@ export const keepOf = (edits: Edit[], mark: Mark) =>
       (mark.lineIds.includes(e.lineId) || !mark.lineIds.length) &&
       (!e.message || e.message === mark.message),
   );
-
-/**
- * The rules find a kept mark by its code and line, so keeping "no weight" would also keep "no syrup strength" on the same medicine.
- * Only what the doctor answered stays closed.
- */
-export function onlyKept(pad: Pad, edits: Edit[]): Pad {
-  const fix = (m: Mark): Mark => {
-    const answer = m.kept && keepOf(edits, m);
-    return m.kept ? { ...m, kept: answer ? { reason: answer.reason } : undefined } : m;
-  };
-  const medicines = pad.medicines.map((m) => ({ ...m, marks: m.marks.map(fix) }));
-  const next = { ...pad, medicines, marks: pad.marks.map(fix) };
-  return { ...next, canPrint: openStops(next).length === 0 };
-}

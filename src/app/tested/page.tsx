@@ -33,7 +33,7 @@ const BLIND_TESTS = [
     any: "15 of 50, 8 of them minor",
     harm: "7 of 50, the serious ones included",
     serious: "2 of 50",
-    verdict: "Two people in one visit is the weakest part",
+    verdict: "Weakest with two people in one visit, where 5 of 16 could cause harm",
   },
 ];
 
@@ -226,7 +226,7 @@ function Cases({ list }: { list: Result[] }) {
                         <b>
                           {p.silent ? "Silent" : "Seen"}, {p.type.replace("-", " ")}.
                         </b>{" "}
-                        {p.what}
+                        {p.what.replace(/\.\*/g, " … ")}
                       </li>
                     ))}
                   </ul>

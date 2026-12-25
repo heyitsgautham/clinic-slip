@@ -228,7 +228,7 @@ describe("the paper", () => {
 
   it("tells not asked from none, and leaves a line for a sex nobody gave", () => {
     const { visit, pad } = clean();
-    expect(halves(visit, pad).chemist).toContain("Allergy: not asked");
+    expect(halves(visit, pad).chemist).toContain("Allergy not asked");
     const none: Pad = { ...pad, allergies: [{ id: "a", text: "No known drug allergy", state: "ok", evidence: [] }] };
     expect(halves(visit, none).chemist).toContain("Allergy No known drug allergy");
     expect(halves(visit, none).chemist).not.toContain("not asked");

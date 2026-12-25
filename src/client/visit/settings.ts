@@ -11,10 +11,10 @@ export const settingsSchema = z.object({
   letterhead: z.object({
     doctor: z.string().max(80),
     degrees: z.string().max(120),
-    regNo: z.string().max(60),
+    regNo: z.string().max(80),
     clinic: z.string().max(80),
     address: z.string().max(160),
-    phone: z.string().max(60),
+    phone: z.string().max(80),
     hours: z.string().max(120),
   }),
   paper: z.enum(["A5", "A4"]),

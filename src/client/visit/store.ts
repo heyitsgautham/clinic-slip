@@ -26,7 +26,6 @@ import {
   isCurrentReply,
   hearWords,
   newVisit,
-  onlyKept,
   openStops,
   placeOf,
   splitVisit,
@@ -136,7 +135,7 @@ export function buildFor(visit: Visit, settings: Settings, list: MedicineList | 
     },
     (!visit.sampleId && list) || undefined,
   );
-  return heardInDoubt(datedPad(onlyKept(pad, visit.edits), visit, pregnancy), visit);
+  return heardInDoubt(datedPad(pad, visit, pregnancy), visit);
 }
 
 /**
@@ -577,10 +576,12 @@ export function noteSound(unheard: State["unheard"], recording: string | null) {
 /** What a page would print, without the ids, to tell whether late words changed it. */
 const contentOf = (pad: Pad) =>
   JSON.stringify([
+    [pad.who?.name, pad.who?.ageYears, pad.who?.sex, pad.who?.weightKg].map((f) => f?.text),
     pad.medicines.map((m) => [
       m.status,
       m.asSaid?.text,
       ...[m.name, m.strength, m.form, m.amount, m.timing, m.food, m.duration, m.condition, m.route, m.side].map((f) => [f.text, f.state]),
+      m.steps?.map((s) => s.text),
       m.marks.map((k) => [k.message, Boolean(k.kept)]),
     ]),
     [pad.complaints, pad.history, pad.allergies, pad.findings, pad.diagnosis, pad.tests, pad.advice].map((l) =>

@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 // Runs against a real build, because the offline part only exists there:
 //   pnpm build && pnpm exec playwright test -c src/ui/e2e
-const PORT = 3108;
+const PORT = Number(process.env.E2E_PORT ?? 3108);
 
 export default defineConfig({
   testDir: ".",

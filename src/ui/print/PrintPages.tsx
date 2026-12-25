@@ -289,7 +289,7 @@ function chemistBlocks(visit: Visit, pad: Pad): Block[] {
   if (allergies.length) blocks.push({ key: "allergy", node: <p className="p-allergy">ALLERGY: {texts(allergies)}</p> });
   row("no-allergy", "Allergy", texts(pad.allergies.filter((a) => isDenied(a.text))));
   // Silence here would read as "none". Nobody asked is a different thing, and the chemist can still ask.
-  if (!pad.allergies.length) row("no-allergy", "Allergy:", ["not asked"]);
+  if (!pad.allergies.length) row("no-allergy", "Allergy", ["not asked"]);
   row("complaints", "Complaint", texts(pad.complaints));
   row("history", "History", texts(pad.history));
   const readings = vitalsLine(visit.patient.vitals).join(". ");

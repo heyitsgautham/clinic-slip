@@ -70,6 +70,8 @@ export function TypePanel({
   patient,
   offline,
   used,
+  draft,
+  onDraft,
   onWrite,
   onPatient,
 }: {
@@ -79,12 +81,19 @@ export function TypePanel({
   offline: boolean;
   /** Letters already on this visit. */
   used: number;
+  /** What was being typed for this patient when the panel last closed. */
+  draft: Typed | null;
+  onDraft: (typed: Typed) => void;
   onWrite: (typed: Typed) => void;
   onPatient: () => void;
 }) {
   const id = useId();
-  const [text, setText] = useState(start);
-  const [doctorOnly, setDoctorOnly] = useState(false);
+  const [{ text, doctorOnly }, setTyped] = useState<Typed>(draft ?? { text: start, doctorOnly: false });
+  const change = (more: Partial<Typed>) => {
+    const typed = { text, doctorOnly, ...more };
+    setTyped(typed);
+    onDraft(typed);
+  };
   const over = text.trim().length + used - MOST_LETTERS;
   const wrong = useId();
   const who = [ageSex(patient), patient.weightKg === null ? "no weight" : `${patient.weightKg} kg`].filter(Boolean).join(", ");
@@ -108,7 +117,7 @@ export function TypePanel({
         className="field"
         rows={about ? 7 : 8}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => change({ text: e.target.value })}
         placeholder={"Dolo 650 TDS after food 3 days, review 5 days\n\nor a whole conversation, in English, Hindi or Tamil"}
         data-first
         aria-invalid={over > 0}
@@ -124,7 +133,7 @@ export function TypePanel({
         </p>
       )}
       <label className="check">
-        <input type="checkbox" checked={doctorOnly} onChange={(e) => setDoctorOnly(e.target.checked)} />
+        <input type="checkbox" checked={doctorOnly} onChange={(e) => change({ doctorOnly: e.target.checked })} />
         <span>All of this is the doctor speaking</span>
       </label>
       {about && (

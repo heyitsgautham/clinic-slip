@@ -644,7 +644,47 @@ test.describe("the paper", () => {
     await expect(strip(page)).toContainText(/47 y \/ .*sex/);
     await expect(printButton(page)).toHaveText("Print");
     await printButton(page).click();
-    await expect(chemist(page)).toContainText("Allergy: not asked");
+    await expect(chemist(page)).toContainText("Allergy not asked");
     await expect(sheet(page).first().locator(".sheet-patient")).toContainText("47 y / Sex ____");
   });
+});
+
+test("print waits for one patient's words, and never opens another patient's paper", async ({ page }) => {
+  await newPatient(page);
+  await type(page, "Ramu Naik 60 M. Tab Pan 40 OD 5 days.");
+  await expect(orders(page).getByText(/Pan/).first()).toBeVisible();
+  await newPatient(page);
+  await type(page, "Asha Bhonsale 47 F. Tab Telma 40 OD 30 days.");
+  await expect(orders(page).getByText(/Telma/).first()).toBeVisible();
+  let answer = () => {};
+  const held = new Promise<void>((go) => (answer = go));
+  await page.route("**/api/extract", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await type(page, "Tab Shelcal 500 OD 30 days.");
+  await printButton(page).click();
+  await chips(page)
+    .getByRole("button", { name: /Ramu Naik/ })
+    .click();
+  await expect(strip(page)).toContainText("Ramu Naik");
+  answer();
+  await expect(chips(page).getByRole("button", { name: /Asha Bhonsale/ })).toBeVisible();
+  await expect(page.locator("dialog.handover")).toBeHidden();
+});
+
+test("changing the patient keeps the words being typed for them", async ({ page }) => {
+  await page
+    .getByRole("button", { name: /Allergic to Dolo/ })
+    .first()
+    .click();
+  await page.getByLabel("What was said").fill("Doctor: Dolo allergy. No Crocin.");
+  await page.getByLabel("All of this is the doctor speaking").check();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await moveHand(page);
+  await page.locator("dialog.panel").getByRole("button", { name: "Save" }).click();
+  await moveHand(page);
+  await page.getByRole("button", { name: "Type or paste" }).click();
+  await expect(page.getByLabel("What was said")).toHaveValue("Doctor: Dolo allergy. No Crocin.");
+  await expect(page.getByLabel("All of this is the doctor speaking")).toBeChecked();
 });
