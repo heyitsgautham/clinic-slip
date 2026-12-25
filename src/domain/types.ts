@@ -221,6 +221,8 @@ export type MedicineLine = {
    * State "check" when code couldn't tell what they change, and then the timing must not print as a settled pattern.
    */
   asSaid?: Field<string>;
+  /** The words in `asSaid` are the whole order, and nothing read from them stands beside it. Unset, they only add to it, as "30 minutes before breakfast" does. */
+  ownWords?: boolean;
   /** "Hold it till the vomiting stops." Its status is "continue", because it is not stopped for good, but it is not to be taken as before. */
   hold?: boolean;
   marks: Mark[];

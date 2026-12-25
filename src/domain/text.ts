@@ -183,6 +183,9 @@ const PLUS_HALF = new Set(list("saadhe sadhe saade sade साढे").map(fold)
 const MINUS_QUARTER = new Set(list("paune पौने").map(fold));
 const PLUS_QUARTER = new Set(list("sawa sava सवा").map(fold));
 
+const AND = new Set(list("and aur और").map(fold));
+const SLOT_WORD = new Set(list("morning noon afternoon evening night bedtime subah dopahar shaam raat सुबह दोपहर शाम रात kaalai madhiyam maalai iravu காலை மதியம் மாலை இரவு").map(fold));
+
 /** "kar do", "likh do": here "do" is give, not two. "do not" is English. */
 const GIVE_BEFORE = new Set(list("kar karr likh de rehne rahne hata chhod chod bata dikha laga band de rakh rok badha ghata mat chalne jaane rukne कर लिख दे रहने हटा छोड बता दिखा लगा रख रोक बढा घटा बंद मत चलने जाने to can will should could").map(fold));
 const DO_AFTER = new Set(list("not it this that you we i the nt n't your").map(fold));
@@ -274,6 +277,19 @@ function readNumber(t: Raw[], i: number): { value: number; next: number } | null
   return point(t, n.next, n.value);
 }
 
+/** A half, a quarter or three quarters at i. In words only after "and", so "ek aadhi" stays two numbers. */
+function partAt(t: Raw[], i: number, words: boolean): { value: number; next: number } | null {
+  const r = t[i];
+  if (!r) return null;
+  const glyph = ({ "½": 0.5, "¼": 0.25, "¾": 0.75 } as Record<string, number>)[r.w];
+  if (glyph) return { value: glyph, next: i + 1 };
+  if ((r.w === "1" || r.w === "3") && t[i + 1]?.w === "/" && (t[i + 2]?.w === "2" || t[i + 2]?.w === "4") && Number(r.w) < Number(t[i + 2].w)) return { value: Number(r.w) / Number(t[i + 2].w), next: i + 3 };
+  if (!words) return null;
+  const v = small(r);
+  if ((v === 1 || v === 3) && t[i + 1] && FOURTHS.has(t[i + 1].f)) return { value: v / 4, next: i + 2 };
+  return v === 0.5 || v === 0.25 || v === 0.75 ? { value: v, next: i + 1 } : null;
+}
+
 function readWhole(t: Raw[], i: number): { value: number; next: number } | null {
   const r = t[i];
   if (!r) return null;
@@ -316,9 +332,15 @@ function readWhole(t: Raw[], i: number): { value: number; next: number } | null 
   // 1/2 and 2 1/2
   if (!spoken && t[next]?.w === "/" && ["2", "4"].includes(t[next + 1]?.w ?? "") && [1, 3].includes(first) && first < Number(t[next + 1].w) && t[next].start === r.end)
     return { value: first / Number(t[next + 1].w), next: next + 2 };
-  if (!spoken && Number.isInteger(first) && first < 10 && t[next]?.w === "1" && t[next + 1]?.w === "/" && t[next + 2]?.w === "2") return { value: first + 0.5, next: next + 3 };
-  if (t[next]?.w === "½") return { value: first + 0.5, next: next + 1 };
-  if (t[next]?.f === "and" && ((t[next + 1]?.f === "a" && t[next + 2]?.f === "half") || t[next + 1]?.f === "half")) return { value: first + 0.5, next: next + (t[next + 1].f === "a" ? 3 : 2) };
+  // "1 1/2", "1 1/4", "1 ½", "1 and 1/2", "1 & ¾", "one and a quarter": a whole and a part are one amount.
+  if (Number.isInteger(first) && first >= 1 && first < 10) {
+    const joined = AND.has(t[next]?.f ?? "") || t[next]?.w === "&" || t[next]?.w === "+";
+    const at = joined ? next + (t[next + 1]?.f === "a" ? 2 : 1) : next;
+    const part = joined || !spoken ? partAt(t, at, joined) : null;
+    // "Morning 1 and 1/2 at night" is one in the morning and a half at night.
+    const split = joined && part && SLOT_WORD.has(t[i - 1]?.f ?? "") && SLOT_WORD.has(t[part.next]?.f === "at" || t[part.next]?.f === "in" ? "night" : (t[part.next]?.f ?? ""));
+    if (part && !split) return { value: first + part.value, next: part.next };
+  }
 
   if (t[next] && HUNDRED.has(t[next].f)) {
     value *= 100;

@@ -66,7 +66,7 @@ const FIRST: Proposal = {
   complaints: [
     fact(q("a02", "Do din se peshab mein jalan ho rahi hai"), "Burning urination, 2 days", "patient"),
     fact(q("a02", "baar baar jaana padta hai"), "Passing urine often", "patient"),
-    fact(q("a02", "Gas bhi bahut banti hai"), "Acidity", "patient"),
+    fact(q("a02", "Gas bhi bahut banti hai"), "Gas", "patient"),
     fact(q("a02", "Bukhar nahi hai"), "Fever", "patient", false),
   ],
   history: [

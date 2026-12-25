@@ -681,7 +681,7 @@ function Stop({
         </form>
       ) : (
         <div className="stop-acts">
-          {mark.code === "child-dose" && !line && whoIs(visit, pad).weightKg === null && (
+          {mark.code === "child-dose" && !line && (
             <button type="button" className="btn btn-pen btn-small" onClick={() => open({ kind: "patient" })}>
               Add the weight
             </button>

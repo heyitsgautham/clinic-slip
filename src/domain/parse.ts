@@ -30,7 +30,7 @@ export const SLOTS = {
   morning: "subah|subha|subeh|savere|sawere|morning|mornings|breakfast|nashta|nashte|naashta|naashte|nasta|सुबह|सवेरे|नाश्ते|kaalai|kalai|kaalaiyil|kaalaila|kalaila|kaalaiyilum|kaalaiyum|காலை|காலையும்|காலையிலும்|காலையில்|காலையில|காலையிலே|காலைல|காலேல|qam",
   noon: "dopahar|dopeher|dupahar|dophar|afternoon|noon|lunch|दोपहर|दुपहर|madhiyam|mathiyam|madhyanam|mathyanam|மதியம்|மதியமும்|மதியத்திலும்|மத்தியானம்|மதியானம்|மதியத்துக்கு",
   evening: "shaam|sham|shyam|evening|evenings|शाम|saayangalam|sayangalam|saayandhiram|sayanthiram|maalai|மாலை|மாலையும்|மாலையிலும்|மாலையில்|மாலையில|சாயங்காலம்|சாயந்திரம்|சாயந்தரம்",
-  night: "raat|raath|night|nights|bedtime|bed|dinner|hs|sone|sote|sleep|sleeping|रात|सोने|सोते|iravu|raathiri|rathiri|raatri|nightu|iravilum|raathiriyum|இரவு|இரவும்|இரவிலும்|ராத்திரியும்|இரவில்|ராத்திரி|ராத்திரில|ராத்திரியில|இரவுல|இரவுக்கு|நைட்டு|தூங்கும்|thoonga|thoongum|thoongurathukku|thoongarathukku|thoongarthukku|padukkum|padukka|தூங்க|தூங்கறதுக்கு|தூங்குவதற்கு|படுக்கும்|படுக்க|படுக்கறதுக்கு|qhs",
+  night: "raat|raath|night|nights|nightly|bedtime|bed|dinner|hs|sone|sote|sleep|sleeping|रात|सोने|सोते|iravu|raathiri|rathiri|raatri|nightu|iravilum|raathiriyum|இரவு|இரவும்|இரவிலும்|ராத்திரியும்|இரவில்|ராத்திரி|ராத்திரில|ராத்திரியில|இரவுல|இரவுக்கு|நைட்டு|தூங்கும்|thoonga|thoongum|thoongurathukku|thoongarathukku|thoongarthukku|padukkum|padukka|தூங்க|தூங்கறதுக்கு|தூங்குவதற்கு|படுக்கும்|படுக்க|படுக்கறதுக்கு|qhs",
 } as const;
 type Slot = keyof typeof SLOTS;
 const SLOT_ORDER: Slot[] = ["morning", "noon", "evening", "night"];
@@ -94,9 +94,9 @@ export function perDay(t: Timing | null): number | null {
 function pattern(whole: string): Timing | null {
   const text = blankStamps(whole);
   // 1-0-1, 1+0+1, ½-0-½, 20-0-10, 1-1-1-1. An "x" starts a length, as in "1-0-1 x 5 days".
-  const m = /(?<![\d./-])((?:\d+(?:\.\d+)?|½|1\/2)(?:\s*[-–—+]\s*(?:1\/2|\d+(?:\.\d+)?|½)){2,3})(?![\d/-]|\s*mg)/u.exec(text);
+  const m = /(?<![\d./-])((?:\d+(?:\.\d+)?|[½¼¾]|1\/2)(?:\s*[-–—+]\s*(?:1\/2|\d+(?:\.\d+)?|[½¼¾])){2,3})(?![\d/-]|\s*mg)/u.exec(text);
   if (m) {
-    const v = m[1].split(/\s*[-–—+]\s*/).map((p) => (p === "½" || p === "1/2" ? 0.5 : Number(p)));
+    const v = m[1].split(/\s*[-–—+]\s*/).map((p) => ({ "½": 0.5, "1/2": 0.5, "¼": 0.25, "¾": 0.75 })[p] ?? Number(p));
     // "1-0-1-5 days": the last number is the length, not a fourth dose.
     if (find(` ${plain(text.slice(m.index + m[0].length)).trim().split(" ")[0]} `, SPAN_WORDS)) v.pop();
     if (v.length >= 3 && v.some((x) => x > 0) && v.every((x) => x <= 200)) return v.length === 4 ? daily(v[0], v[1], v[2], v[3]) : daily(v[0], v[1], 0, v[2]);

@@ -34,6 +34,8 @@ type Built = Working & {
   /** Where the timing words were, without the name, for comparing listeners. */
   body: Evidence[];
   from?: "previous";
+  /** Fields the doctor typed something longer into than the value holds. Their own words print in its place. */
+  verbatim?: Partial<Record<"timing" | "food" | "duration", string>>;
   /** A stop or a change heard by ear, until the doctor says yes. */
   confirmed?: boolean;
   /** Fields the proposal names, though we could not read them. An old value must never fill these in black. */
@@ -243,6 +245,12 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
   for (const { line, match } of built) {
     const t = line.timing.value;
     if (t?.kind !== "daily" || line.amount.state === "check" || (line.amount.state === "doctor" && !line.amount.value && line.amount.text)) continue;
+    // "2 tablets 1-1-1-1" and "half tablet 1-0-0": the ones only say when, and the amount says how many. It once printed as one tablet each time, and went past the daily limit.
+    const each = line.amount.value;
+    if (each && COUNTED.has(each.unit) && each.value !== 1 && [t.morning, t.noon, t.evening, t.night].every((n) => n === 0 || n === 1)) {
+      Object.assign(t, { morning: t.morning * each.value, noon: t.noon * each.value, evening: t.evening * each.value, night: t.night * each.value });
+      line.timing = { ...line.timing, value: t, text: timingText(t) };
+    }
     const counts = [...new Set([t.morning, t.noon, t.evening, t.night].filter(Boolean))];
     // Insulin's units stand in the pattern, so "14 units" beside "0-0-14" would say the dose twice.
     const insulin = match.ingredients.some((i) => i.includes("INSULIN"));
@@ -303,6 +311,15 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
     const hit = allergens(`${f.text} . ${evidence.map(src.slice).join(" ")}`, f.text, list);
     const lines = built.filter((b) => isOrder(b.line) && b.match.ingredients.some((i) => hit.ingredients.has(i) || hit.classes.some((c) => c.members.includes(i)) || ALLERGY_CLASSES.some((c) => c.members.includes(i) && c.members.some((m) => hit.ingredients.has(m)))));
     if (evidence.length && lines.length && !blocked(evidence)) visit.push({ code: "allergy", level: "amber", message: `Someone's allergy fits ${lines[0].line.name.text}. Is it the patient's?`, lineIds: lines.map((b) => b.line.id), evidence });
+  }
+  // Checked, and now out of sight: a guess read from the doctor's own words must not stand beside them.
+  for (const b of built) {
+    const { line } = b;
+    if (line.ownWords && line.asSaid?.state === "doctor") {
+      for (const f of ["amount", "timing", "food", "duration", "condition"] as const) if (line[f].state !== "doctor") (line[f] as Field<unknown>) = blank();
+      line.steps = undefined;
+    }
+    for (const [f, text] of Object.entries(b.verbatim ?? {})) (line[f as "timing"] as Field<unknown>) = { value: null, text, state: "doctor", evidence: line[f as "timing"].evidence };
   }
   // Part of a photo nobody could read is no part of a name. "[unreadable]LMISARTAN" is asked about, without the bracket.
   for (const { line } of built)
@@ -1073,7 +1090,7 @@ line.form = { value: form, text: formText(form), state: "ok", evidence: formAt ?
   // "Twice daily for 5 days then once daily", filed whole as the time: only its first part is in the field.
   if (order && timingAt && !line.steps?.length && find(plain(src.slice(timingAt)), "then|phir|फिर|followed by|appuram|அப்புறம்")) addSaid({ line }, src.slice(timingAt), [timingAt], true);
   // "Betadine se garare kijiye" is sold as an ointment too, and only the gargle is spat out.
-  if (order && !line.route.text && match.products.some((x) => x.form.startsWith("mouth")) && find(plain(evidence.map(src.slice).join(" . ")), "gargles?|garare|garara|kulla|kullah|mouth ?wash|गरारे|गरारा|कुल्ला|koppali[a-z]*|கொப்பளி[^ ]*")) line.route = { value: "Gargle", text: "Gargle", state: "ok", evidence: [] };
+  if (order && !line.route.text && match.products.some((x) => x.form.startsWith("mouth")) && find(plain(sentences(evidence, src)), "gargles?|garare|garara|kulla|kullah|mouth ?wash|गरारे|गरारा|कुल्ला|koppali[a-z]*|கொப்பளி[^ ]*")) line.route = { value: "Gargle", text: "Gargle", state: "ok", evidence: [] };
   if (nebulised && order) addSaid({ line }, src.slice(nebulised), [nebulised]);
   // "TT 0.5 ml given in the left arm": it is done, and the paper says so in those words.
   const given = order && (form === "injection" || match.products.some((x) => x.form === "injection") || find(plain(heardName), "tt|vaccine|toxoid|booster")) ? rest.map((e) => ({ e, m: new RegExp(`(?:just )?(?:${GIVEN})(?![\\p{L}])[^.,;।\\n]*`, "iu").exec(src.slice(e)) })).find((x) => x.m) : undefined;
@@ -2099,10 +2116,11 @@ function notAnAllergy(facts: Record<FactSection, FactLine[]>, src: Source, tray:
 function lastAllergies(previous: NonNullable<PadInput["previous"]>, now: FactLine[]): FactLine[] {
   const denied = now.some((f) => allergyIn(f.text) === null);
   return (previous.pad.allergies ?? [])
-    .filter((f) => f.text.trim() && allergyIn(f.text) !== null && !now.some((x) => key(x.text) === key(f.text) || (allergyIn(x.text) !== null && sameAllergy(x.text, f.text))))
+    .filter((f) => f.text.trim() && allergyIn(f.text) !== null && !now.some((x) => allergyIn(x.text) !== null && saysAllOf(x.text, f.text)))
     .map((f) => ({ id: `a-last-${key(f.text)}`, text: f.text, state: denied ? "check" : "ok", note: denied ? "On the last slip. Is it still true?" : `From ${reviewText(previous.date)}`, evidence: [] }));
 }
-const sameAllergy = (a: string, b: string) => { const [x, y] = [allergens(a, a), allergens(b, b)]; return [...x.ingredients].some((i) => y.ingredients.has(i)) || x.classes.some((c) => y.classes.includes(c)); };
+/** Every word of the old line is in today's. "Penicillin" said again must not wipe out the aspirin of "Penicillin and aspirin". */
+const saysAllOf = (today: string, old: string) => { const words = (x: string) => plain(x).split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w) && !find(` ${w} `, "and|aur|allergy|allergic|to|se|hai|the|a")); const now = new Set(words(today)); return words(old).every((w) => now.has(w)); };
 
 /** Name, sex, age and weight as they were said. The doctor's own entry always wins over these. */
 function whoIs(proposal: Proposal, segments: Segment[], src: Source, list: MedicineList, split: Evidence | undefined, whose?: Page): Pad["who"] {
@@ -2202,6 +2220,8 @@ function readPerson(proposal: Proposal, src: Source, patient: PadInput["patient"
 
 // ---------- Edits ----------
 
+const GAP_TO_MEAL = /(?:\d+|half|an?|one|two|aadh[ae]|ek|do)\s*(?:an\s+)?(?:hours?|hrs?|min(?:ute)?s?|ghant[ae]|घंट[ाे]|मिनट)\s+(?:before|after|pehle|baad|पहले|बाद)\s+(?:the\s+|each\s+|every\s+)?\S+/giu;
+
 type EditContext = { built: Built[]; facts: Record<FactSection, FactLine[]>; meta: Map<string, FactMeta>; tray: TrayItem[]; removed: Set<string>; opts: MatchOptions; list: MedicineList; today: string; review: Pad["review"] };
 
 function applyEdit(e: Edit, c: EditContext): Pad["review"] {
@@ -2211,6 +2231,9 @@ function applyEdit(e: Edit, c: EditContext): Pad["review"] {
       break;
     case "review": {
       const r = e.text.trim() ? parseReview(e.text, c.today).value : null;
+      // "If fever continues, 3 days": the "if" is part of when to come.
+      const reason = r ? reviewReason(e.text) : null;
+      if (r && reason) return { value: { ...r, reason }, text: `${reviewText(r.date)}, ${lower(reasonText(reason, "en"))}`, state: "doctor", evidence: [] };
       return { value: r, text: r ? reviewText(r.date) : e.text.trim(), state: e.text.trim() ? "doctor" : "blank", evidence: [] };
     }
     case "fact": {
@@ -2229,6 +2252,12 @@ function applyEdit(e: Edit, c: EditContext): Pad["review"] {
       const b = c.built.find((x) => x.line.id === e.lineId);
       if (b) {
         editField(b, e.field, e.text.trim(), c);
+        // "Every morning" was typed over "every alternate night", which still stands in the doctor's own words. Only the doctor knows whether it should.
+        if (b.line.ownWords && b.line.asSaid?.text && ["timing", "amount", "duration"].includes(e.field) && e.text.trim()) {
+          b.line.ownWords = false;
+          const old = b.line.asSaid.text;
+          b.line.asSaid = ask(b.line.asSaid, `You changed this. Print "${old}" as well?`, [{ label: "Leave them out", value: "" }, { label: "Print them as said", value: old }]);
+        }
         keepRest(b, e.field, e.text.trim());
       }
       else c.tray.push({ id: `t-edit-${e.lineId}-${String(e.field)}`, text: `${String(e.field)}: ${e.text}`, reason: "You edited this line, but it is no longer heard", important: true, evidence: [] });
@@ -2285,14 +2314,18 @@ function editField(b: Built, field: keyof MedicineLine, text: string, c: EditCon
       line.name = { ...done(name, name), ...(m.why === "clash" && !kept ? { state: "check" as const, question: m.question, choices: m.choices } : {}), evidence: line.name.evidence };
       line.generic = b.match.ingredients.join(" + ");
       clear("listeners-differ", "not-checked", "not-in-list", "two-medicines", "unclear");
-      if (b.said && b.match.products.length && line.strength.state !== "doctor") {
-        b.strength = b.match.products.flatMap((p) => p.strengths).find((s) => fits(s, b.said!) === "yes") ?? null;
+      // Copied from the last slip or typed by hand, the strength has no words behind it, and it still belonged to the old name.
+      const had = b.said ?? parseStrength(line.strength.text);
+      if (had && b.match.products.length) {
+        // Azithral has a 200 mg syrup, and that is no answer for a 200 mg tablet.
+        const alike = b.match.products.filter((p) => (line.form.value ? sameForm(p.form, line.form.value) : ["tablet", "capsule"].includes(p.form.replace("~", "")) === (b.strength?.per === null || !b.strength)));
+        b.strength = (alike.length ? alike : b.match.products).flatMap((p) => p.strengths).find((s) => fits(s, had) === "yes") ?? null;
         if (b.strength) {
           line.strength = { value: strengthText(b.strength), text: strengthText(b.strength), state: line.strength.state === "check" && !line.strength.text ? "ok" : line.strength.state, evidence: line.strength.evidence };
           clear("impossible-strength");
         } else {
           // Telma 40 renamed to Amlong: Amlong has no 40, and printing it would be four times the most anyone takes.
-          const was = line.strength.text || strengthText(asSaid(b.said));
+          const was = line.strength.text || strengthText(asSaid(had));
           const options = strengthChoices(b.match.products, b.form);
           line.strength = ask<string>({ value: null, text: "", state: "check", evidence: line.strength.evidence }, `${name} has no ${was}. Which strength?`, options);
           clear("impossible-strength", "dose-too-high");
@@ -2305,10 +2338,14 @@ function editField(b: Built, field: keyof MedicineLine, text: string, c: EditCon
       }
       break;
     }
-    case "asSaid":
+    case "asSaid": {
+      // Words with a schedule of their own are the whole order. "30 minutes before breakfast" only adds to one, and so do words beside a time the doctor changed by hand.
+      const mine = [line.timing, line.amount].some((f) => f.state === "doctor") && !line.ownWords;
+      line.ownWords = !!text && !mine && !!parseTiming(text.replace(GAP_TO_MEAL, " ")).value;
       // The words behind it stay used, so they don't come back as something nobody read.
       line.asSaid = { value: text || null, text, state: "doctor", evidence: b.body };
       break;
+    }
     case "strength": {
       b.strength = readTyped(text, b.match);
       const shown = b.strength ? strengthText(b.strength) : text;
@@ -2400,8 +2437,11 @@ function keepRest(b: Built, field: keyof MedicineLine, text: string): void {
   if (!["amount", "timing", "food", "duration", "side"].includes(field) || !(line[field] as Field<unknown> | undefined)?.value) return;
   // "18 morning, 8 night" for an insulin is all dose and time.
   if (field === "timing" && line.amount.text === "units" && !unknownTimingWords(text).length && !find(plain(text), "then|phir|फिर|only|if|max|not")) return;
+  delete b.verbatim?.[field as "timing"];
   const more = !!find(plain(text), "then|phir|फिर|followed by") || nowhere({ ...b, line: { ...line, asSaid: undefined } }, [{ text, at: null }], "").length > 0;
   if (!more || line.asSaid?.text.includes(text)) return;
+  // The value read from it still goes through the rules, and then the words take its place on both halves.
+  if (field === "timing" || field === "duration" || field === "food") return void ((b.verbatim ??= {})[field] = text);
   const words = [line.asSaid?.text, text].filter(Boolean).join(". ");
   line.asSaid = { value: words, text: words, state: "doctor", evidence: [] };
 }
@@ -2434,29 +2474,36 @@ function typedMedicine(id: string, text: string, c: EditContext): Built {
   // The strength is settled first, so "250 5 ml TDS" is 250 mg and 5 ml.
   const after = insulin ? text.slice(from) : withoutStrength(text.slice(from), build(said({})).said);
   const cut = (at: { start: number; end: number } | null) => (at ? after.slice(at.start, at.end) : null);
+  // "1 respule with 2 ml normal saline": the 2 ml is what it is mixed with, and no field can hold that.
+  const mixed = /(?<!\p{L})(?:with|in|mixed|mix|dilut\p{L}*|\+|&)\s[^,.;]*?\d+(?:\.\d+)?\s*ml|\d+(?:\.\d+)?\s*ml\s+(?:of\s+)?(?:normal\s+saline|n\.?s\b|saline|water|distilled|milk|paani|doodh)/iu.test(after);
   const p = stop ? said({}) : said({
     form: t.find((x) => find(` ${x.c} `, FORM_WORDS))?.c ?? null,
     // "5 ml" beside a syrup is how much to take, though it looks like a strength.
-    amount: /(?<![/\d.])\s\d+(?:\.\d+)?\s*ml(?!\p{L})/iu.exec(text.slice(from))?.[0].trim() ?? cut(pin(after, (x) => parseQuantity(x, drops).value, (a, b) => a.value === b.value && a.unit === b.unit)),
+    amount: mixed ? null : /(?<=\s)(?<!(?:\/|per)\s*)\d+(?:\.\d+)?\s*ml(?!\p{L})/iu.exec(text.slice(from))?.[0].trim() ?? cut(pin(after, (x) => parseQuantity(x, drops).value, (a, b) => a.value === b.value && a.unit === b.unit)),
     timing: cut(pin(after, (x) => parseTiming(x, { eye, insulin }).value, (a, b) => sameRate(a, b, true))),
     food: cut(pin(after, (x) => parseFood(x).value, (a, b) => foodText(a) === foodText(b))),
     duration: cut(pin(after, (x) => parseDuration(x).value, (a, b) => durationText(a) === durationText(b))),
-    side: cut(pin(after, (x) => parseSide(x, eye), (a, b) => a === b)),
+    // "Both nausea and vomiting" is no side.
+    side: cut(pin(after.replace(/(?<!\p{L})(?:if|when)(?!\p{L}).*$/iu, (x) => " ".repeat(x.length)), (x) => parseSide(x, eye), (a, b) => a === b)),
     // "Hold if SBP below 100" is when to leave it out, and never when to take it.
     condition: saysStop(after) ? null : /(?<!\p{L})(?:(?:only )?(?:if|when)|for (?=fever|pain|cough|vomiting|itching|acidity|headache)|agar|jab)(?!\p{L})[^,.;]*?(?=\s*(?:,|\.|;|$|max|not more|upto|up to))/iu.exec(after)?.[0] ?? null,
   });
   const b = build(p);
-  readWhole({ lines: [b], segments: [segment], list: c.list, restated: [], used: [] });
+  const beside = readWhole({ lines: [b], segments: [segment], list: c.list, restated: [], used: [] });
+  const another = others.some((m) => m.key !== known?.key);
+  b.line.ownWords = !stop && (mixed || another || b.line.asSaid?.state === "check") && !b.line.hold;
   // It is the doctor's own hand, so nothing on it is in doubt, and the words the page could not place stand as they were typed.
   const mine = <T>(f: Field<T>): Field<T> => ({ ...f, evidence: [], ...(f.text && (f.state === "ok" || !f.question) ? { state: "doctor" as const } : {}) });
-  for (const f of ["name", "strength", "form", "condition", "route", "side", "amount", "timing", "food", "duration"] as const) (b.line[f] as Field<unknown>) = mine(b.line[f] as Field<unknown>);
+  for (const f of ["condition", "amount", "timing", "food", "duration"] as const) (b.line[f] as Field<unknown>) = { ...(b.line[f] as Field<unknown>), evidence: [] };
+  const kept = ["name", "strength", "form", "route", "side", ...(b.line.ownWords ? [] : (["condition", "amount", "timing", "food", "duration"] as const))] as const;
+  for (const f of kept) (b.line[f] as Field<unknown>) = mine(b.line[f] as Field<unknown>);
   const words = text.slice(from).replace(/^[\s,.:;-]+/, "");
-  // A length inside "then half for 5 days" or "stop 5 days before surgery" is not how long to take it.
-  if (b.line.asSaid?.state === "check" && !b.line.steps?.length && (saysStop(after) || find(plain(after), "then|phir|फिर|followed by"))) b.line.duration = blank();
-  const another = others.some((m) => m.key !== known?.key);
-  if (another && !stop) b.line.asSaid = { value: words, text: words, state: "doctor", evidence: [] };
+  const typedWords = after.replace(/^[\s,.:;-]+/, "").trim() || words;
+  if (b.line.ownWords) b.line.asSaid = { value: typedWords, text: typedWords, state: "doctor", evidence: [] };
   else if (b.line.asSaid) b.line.asSaid = { value: b.line.asSaid.text, text: b.line.asSaid.text, state: "doctor", evidence: [] };
-  else if (stop && /[\p{L}\p{N}]/u.test(words)) b.line.asSaid = { value: text, text, state: "doctor", evidence: [] };
+  else if (stop && /[\p{L}\p{N}]/u.test(after)) b.line.asSaid = { value: text, text, state: "doctor", evidence: [] };
+  // Nothing typed by hand is a leftover, so what a spoken order would put in "Heard, not used" stays on the line.
+  else if (!stop && beside.length) { const left = beside.map((x) => x.text).join(", "); b.line.asSaid = { value: left, text: left, state: "doctor", evidence: [] }; }
   Object.assign(b.line, { id, evidence: [] });
   for (const m of b.line.marks) m.evidence = [];
   b.order = Number.MAX_SAFE_INTEGER;

@@ -320,6 +320,7 @@ export type Counts = {
  */
 export function saysItAll(line: MedicineLine): boolean {
   const { asSaid, timing, amount, duration, condition, steps } = line;
+  if (line.ownWords && asSaid?.text) return true;
   if (!asSaid?.text || timing.text || amount.text || duration.text || condition.text || steps?.length) return false;
   return Boolean(find(plain(asSaid.text), `${STOPPING}|${GIVEN}`));
 }

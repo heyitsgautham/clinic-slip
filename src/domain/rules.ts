@@ -308,8 +308,10 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
 function oneDose(w: Working): Taken[] {
   const amount = w.line.amount.value;
   const liquid = w.strength?.per !== null && w.strength?.per !== undefined;
-  if (!amount || (liquid ? amount.unit !== "ml" : !COUNTED.has(amount.unit))) return [];
-  return perUnit(w).map((p) => ({ ingredient: p.ingredient, day: p.mg * amount.value, dose: p.mg * amount.value }));
+  if (liquid ? amount?.unit !== "ml" : amount && !COUNTED.has(amount.unit)) return [];
+  // "Tab Dolo 650 SOS" is one tablet, as it is anywhere else on the page.
+  const each = amount?.value ?? 1;
+  return perUnit(w).map((p) => ({ ingredient: p.ingredient, day: p.mg * each, dose: p.mg * each }));
 }
 
 function childDose(w: Working, kg: number, put: (w: Working, m: Omit<Mark, "lineIds" | "evidence">) => void) {

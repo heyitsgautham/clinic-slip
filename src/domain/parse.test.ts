@@ -9,7 +9,7 @@ const x = (perDay: number) => ({ kind: "times", perDay });
 describe("numbers", () => {
   test.each([
     ["six fifty", 650], ["chhe sau pachas", 650], ["छह सौ पचास", 650], ["six hundred and fifty", 650], ["six five zero", 650], ["six twenty five", 625], ["paanch sau", 500],
-    ["dhai sau", 250], ["dedh sau", 150], ["saadhe saat", 7.5], ["sawa do", 2.25], ["paune teen", 2.75], ["dedh", 1.5], ["ढाई", 2.5], ["आधी", 0.5], ["½", 0.5], ["1/2", 0.5], ["one and a half", 1.5],
+    ["dhai sau", 250], ["dedh sau", 150], ["saadhe saat", 7.5], ["sawa do", 2.25], ["paune teen", 2.75], ["dedh", 1.5], ["ढाई", 2.5], ["आधी", 0.5], ["½", 0.5], ["1/2", 0.5], ["one and a half", 1.5], ["1 and 1/2", 1.5], ["1 & ½", 1.5], ["1 1/4", 1.25], ["one and a quarter", 1.25], ["one and three fourth", 1.75], ["2 and 1/2", 2.5], ["ek aur aadhi", 1.5],
     ["point five", 0.5], ["zero point two five", 0.25], ["twelve point five", 12.5], ["0.5", 0.5], ["1,000", 1000], ["60 thousand", 60000], ["sixty thousand", 60000], ["60k", 60000],
     ["ainooru", 500], ["arunoothi ambadhu", 650], ["arai", 0.5], ["onnarai", 1.5], ["மூன்று", 3], ["௫", 5], ["५", 5], ["twenty five", 25], ["pachees", 25], ["two hundred twenty eight point five", 228.5], ["do sau atthais point paanch", 228.5], ["दो सौ अट्ठाईस पॉइंट पांच", 228.5], ["दो सौ अट्ठाईस दशमलव पांच", 228.5], ["one hundred fifty six point two five", 156.25], ["six twenty five point five", 625.5], ["twenty eight point five", 28.5], ["saadhe saat sau", 750], ["teen sau pachhattar", 375], ["फाइव हंड्रेड", 500], ["सिक्स फिफ्टी", 650], ["पांच सौ", 500], ["तीन सौ पचहत्तर", 375], ["छप्पन", 56], ["one twenty five", 125],
   ])("%s is %d", (said, n) => expect(tokens(said).map((t) => t.n)).toEqual([n]));

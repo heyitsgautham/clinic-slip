@@ -83,6 +83,7 @@ A wrong word here could harm someone.
 | pain | If there is pain | दर्द होने पर | வலி இருந்தால் |  |
 | vomiting | If there is vomiting | उल्टी होने पर | வாந்தி இருந்தால் |  |
 | nausea | If there is nausea | जी मिचलाने पर | குமட்டல் இருந்தால் |  |
+| nauseaAndVomiting | If there is nausea and vomiting | जी मिचलाने और उल्टी होने पर | குமட்டலும் வாந்தியும் இருந்தால் |  |
 | nauseaOrVomiting | If there is nausea or vomiting | जी मिचलाने या उल्टी होने पर | குமட்டல் அல்லது வாந்தி இருந்தால் |  |
 | wheezing | If there is wheezing | सांस में सीटी जैसी आवाज़ आने पर | மூச்சில் விசில் சத்தம் வந்தால் |  |
 | gas | If there is gas | गैस होने पर | வாயு தொல்லை இருந்தால் |  |

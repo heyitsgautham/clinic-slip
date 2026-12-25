@@ -440,7 +440,7 @@ describe("rule 8, with orders nobody has seen before", () => {
     const asked = build([words], p).medicines[0];
     expect([asked.asSaid?.question, asked.asSaid?.choices?.map((c) => c.label)]).toEqual(['Heard "10 units HS, increase to 14 units after 1 week". Print these words?', ["Print them as said", "Leave them out"]]);
     const [keep, leave] = asked.asSaid!.choices!.map((c) => build([words], p, { edits: [{ kind: "field", lineId: asked.id, field: "asSaid", text: c.value }] }));
-    expect([keep.medicines[0].asSaid?.state, keep.medicines[0].timing.state, patientText(keep.medicines[0], "hi"), keep.tray]).toEqual(["doctor", "ok", `${words.replace("Inj Lantus ", "")}।`, []]);
+    expect([keep.medicines[0].asSaid?.state, keep.medicines[0].timing.text, patientText(keep.medicines[0], "hi"), keep.tray]).toEqual(["doctor", "", `${words.replace("Inj Lantus ", "")}।`, []]);
     expect([row(leave.medicines[0]), questions(leave)]).toEqual(["Lantus | units | 0-0-10", []]);
   });
   test("words taken back are not kept, even when the reader sets them aside", () => {

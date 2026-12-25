@@ -67,13 +67,12 @@ export type Who = Patient & {
 export function whoIs(visit: Visit, pad: Pick<Pad, "who">): Who {
   const typed = visit.patient;
   const heard = pad.who ?? {};
-  const said = visit.proposal.patient;
-  const weightToday = typed.weightKg ?? heard.weightKg?.value ?? said.weightKg;
+  const weightToday = typed.weightKg ?? heard.weightKg?.value ?? null;
   const old = weightToday === null ? visit.weightFrom : undefined;
   return {
     ...typed,
     name: typed.name || heard.name?.text || "",
-    ageYears: typed.ageYears ?? heard.ageYears?.value ?? said.ageYears,
+    ageYears: typed.ageYears ?? heard.ageYears?.value ?? null,
     sex: typed.sex ?? heard.sex?.value ?? null,
     weightKg: weightToday ?? old?.kg ?? null,
     weightSince: old?.since,
