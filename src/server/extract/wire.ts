@@ -5,11 +5,12 @@ import type { MedicineAction, Proposal, ProposedFact, ProposedMedicine, Quote, S
 import { ALLERGY_WORDS, NEGATION, numbersIn, parseDuration, parseForm, parseReview, parseStrength, parseTiming, perDay } from "@/domain/parse";
 import { conceptsIn } from "@/domain/concepts";
 import { find, locate as placesOf, plain } from "@/domain/text";
-import { calledAway, doubtOf, greets, hasCondition, isIllness, isSideEffect, lengthOf, lengthSaid, listLabels, namesTest, nextVisit, onlyPosing, saysBye, sayTime, sentences, states, unsaid } from "./backed";
+import { calledAway, doubtOf, gradeIn, greets, hasCondition, isIllness, isSideEffect, lengthOf, lengthSaid, listLabels, namesTest, nextVisit, onlyPosing, resultIn, saysBye, sayTime, sentences, states, triedIt, unsaid } from "./backed";
 import { locate, locateMost, pattern, type Line, type Span } from "./locate";
 import { ageIn, isTodays, nameSaid, nextHeader, pairIn, personIn, sexIn, sexSaid, weightIn, type Pair } from "./person";
+import { bothIll, namedFor, peopleIn, samePerson, type Person } from "./people";
 import { about, goesWithLeft, handsOn, recipients, whose, type For, type Patient } from "./whose";
-import { PART_OF_DAY, SOS, asksWhatTaken, daysOf, exceptionIn, howLongBefore, isLength, isOn, namesDose, saysTaken, twoStrengths } from "./dose";
+import { PART_OF_DAY, SOS, asksDose, asksWhatTaken, dayDoses, daysOf, exceptionIn, howLongBefore, isLength, isOn, namesDose, onceOnly, pointsBack, saysTaken, setsDose, twoStrengths } from "./dose";
 import { beforeVerb, deniesAllergy, forbidden, isReason, isRemark, limits, lostNo, nameLeft, opensWithIf, refers, tells, unused, vaccineDate } from "./whole";
 
 /** "4|Dolo 650 teen baar": the line number, then the exact words. */
@@ -135,7 +136,10 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
   const said = lines.filter((l) => l.segment.source !== "photo").flatMap((l) => sentences(l.text, labelsIn(l)).map((x) => ({ line: l, text: x.text, span: { segmentId: l.segment.id, start: l.start + x.start, end: l.start + x.start + x.text.length } })));
   const away = calledAway(said.map((x) => ({ text: x.text, segment: x.span.segmentId })));
   /** Every name in the visit, known before the first line is built. */
-  const allNames = reply.meds.flatMap((m) => m.q.map(cited).filter((s) => s !== null).map((s) => locateIn(m.name, s, texts)).filter((s) => s !== null).slice(0, 1));
+  const nameAt = reply.meds.map((m) => m.q.map(cited).filter((s) => s !== null).map((s) => locateIn(m.name, s, texts)).find((s) => s !== null) ?? null);
+  const allNames = nameAt.filter((s) => s !== null);
+  const people = byPerson();
+  if (people?.patient && reply.patient?.name && !samePerson(reply.patient.name, people.patient.name)) reply = { ...reply, patient: null };
   const pair: Pair | null = pairIn(said.map((x) => x.text), (i, at) => allNames.some((n) => n.segmentId === said[i].span.segmentId && Math.abs(n.start - said[i].span.start - at) <= 12 && /^\W*(?:(?:tab|cap|syp|inj|syrup|tablet|capsule|injection)\b\W*)?$/i.test(texts.get(n.segmentId)!.text.slice(said[i].span.start + at, n.start))));
   const next = nextPatientAt();
   if (next) proposal.newPatientAt = slice(onlyPlace(next));
@@ -156,6 +160,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     // "Patient 2:", "Next:" or a second age and sex at the start of a line.
     const headed = nextHeader(said.map((s) => ({ text: s.text, opensLine: /(?:^|\n)\s*$/.test(s.line.segment.text.slice(0, s.span.start)) })));
     if (headed !== null) return said[headed].span;
+    if (people?.next) return people.next;
     if (pair) return said[pair.second].span;
     const ordered = reply.meds.filter((m) => (DECISIONS as string[]).includes(m.act)).flatMap((m) => m.q.map((q) => cite(q)));
     const byCode = nextVisit(said.map((s) => s.text), (i) => !!returnVisit([{ ...said[i].line, start: said[i].span.start, text: said[i].text }]), (i) => ordered.some((s) => s && inOrder(s, said[i].span) < 0));
@@ -168,6 +173,49 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     const after = closed && opens ? lines.find((l) => l.no === reply.lastLine + 1) : undefined;
     return after ? whole(after) : null;
   }
+  /**
+   * "Hema, you take cetirizine. Prabhu, you take amoxicillin." Once two people are named, an order is for the one it names,
+   * and one that names nobody goes with the order before it. When the second person's orders all come after the first's,
+   * that is where the next visit starts. When they are mixed, or it isn't sure who is who, each one says whose it is.
+   */
+  function byPerson(): { patient: Person | null; next: Span | null; whose: Map<number, "patient" | "other" | "unclear">; unsettled: boolean } | null {
+    const texted = said.map((x) => x.text);
+    const inMeds = (w: string) => reply.meds.some((m) => letters(m.name) === letters(w) || letters(m.name).startsWith(letters(w)));
+    const all = peopleIn(texted, inMeds, reply.patient?.name ?? null);
+    const homeOf = (s: Span) => said.findIndex((x) => x.span.segmentId === s.segmentId && x.span.start <= s.start && s.start < x.span.end);
+    const orders = reply.meds
+      .map((m, n) => ({ m, n, at: nameAt[n] }))
+      .filter((o): o is typeof o & { at: Span } => !!o.at && homeOf(o.at) >= 0 && ((DECISIONS as string[]).includes(o.m.act) || o.m.act === "other") && o.m.by !== "patient" && o.m.by !== "relative")
+      .sort((a, b) => inOrder(a.at, b.at));
+    const settled: { n: number; at: Span; person: Person | null; from: Span | null }[] = [];
+    for (const o of orders) {
+      const home = said[homeOf(o.at)];
+      const [start, end] = [o.at.start - home.span.start, o.at.end - home.span.start];
+      const hit = namedFor(home.text, { start, end }, all);
+      // "And your husband, ..." is Prabhu once he has a name.
+      const kin = hit ? null : recipients(home.text).filter((f) => f.kind === "kin" && f.end <= start).at(-1);
+      const byKin = kin && all.find((p) => p.kin === kin.kin);
+      const from = hit?.start ?? (byKin ? kin.start : undefined);
+      // "For him" and "for yourself" say something this can't settle.
+      const open = !hit && !byKin && recipients(home.text).some((f) => f.end <= start || f.after);
+      settled.push({ n: o.n, at: o.at, person: hit?.person ?? byKin ?? (open ? null : settled.at(-1)?.person) ?? null, from: from === undefined ? null : { segmentId: home.span.segmentId, start: home.span.start + from, end: home.span.end } });
+    }
+    const named = new Set(settled.map((s) => s.person).filter((p) => p !== null));
+    if (!named.size) return bothIll(texted) ? { patient: null, next: null, whose: new Map(), unsettled: true } : null;
+    const model = reply.patient?.name ? all.find((p) => samePerson(p.name, reply.patient!.name!) && !(p.sex && reply.patient!.sex && p.sex !== reply.patient!.sex)) : undefined;
+    const patient = all.find((p) => named.has(p) || p === model)!;
+    if ([...named].every((p) => p === patient)) return null;
+    const isOther = (p: Person | null) => p !== null && p !== patient;
+    const whose = new Map(settled.filter((s) => s.person).map((s) => [s.n, isOther(s.person) ? (s.person!.known ? "other" : "unclear") : "patient"] as const));
+    const first = settled.findIndex((s) => isOther(s.person));
+    const apart = settled.slice(first).every((s) => isOther(s.person) && s.person!.known);
+    const at = settled[first];
+    const home = said[homeOf(at.at)].span;
+    // Two orders in one sentence are cut where the second person is named.
+    const shared = settled.slice(0, first).some((s) => homeOf(s.at) === homeOf(at.at));
+    return { patient, next: apart && at.from ? (shared ? at.from : home) : null, whose, unsettled: false };
+  }
+
   /** Makes a quote long enough to be found in one place only, because two visits can open with the same "good morning". */
   function onlyPlace(s: Span): Span {
     const text = texts.get(s.segmentId)!.text;
@@ -184,6 +232,8 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
   const namedAt: Span[] = [];
   /** "For the knee pain". It stays on the line only when no complaint shows it. */
   const reasons = new Map<ProposedMedicine, Span[]>();
+  /** Orders that name the patient, so nothing else can make them somebody else's. */
+  const theirs = new Set<ProposedMedicine>();
   /** Exceptions and second strengths. They stay on the line whatever the advice says, because the line is wrong without them. */
   const vital = new Map<ProposedMedicine, Span[]>();
   const medicines = reply.meds.map(toMedicine).filter((m) => m !== null);
@@ -260,7 +310,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       if (isLater(x.span) || !isLength(x.text)) continue;
       const inside = (j: number) => medicines.filter((m) => ["start", "continue", "change"].includes(m.action) && !m.about && taken.get(m)![0].segmentId === said[j].span.segmentId && taken.get(m)![0].start >= said[j].span.start && taken.get(m)![0].start < said[j].span.end);
       const list: ProposedMedicine[] = [];
-      for (let j = i - 1; j >= 0 && inside(j).length; j--) list.unshift(...inside(j));
+      for (let j = i - 1; j >= 0 && (inside(j).length || BETWEEN.test(said[j].text) || TOGETHER.test(said[j].text)); j--) list.unshift(...inside(j));
       const days = daysOf(x.text);
       const words = slice(x.span).quote.replace(/[\s.।]+$/u, "");
       for (const m of days !== null && days >= LONG ? list : list.slice(-1)) {
@@ -343,7 +393,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       const lead = nearest(inside(i - 1, said[i - 1].span.start, said[i - 1].span.end).filter(usable).reverse());
       return lead && said[i - 1].text.split(/\s+/).length <= 7 && said[i - 1].span.end - lead.span.end <= 2 ? lead : null;
     };
-    const orders = medicines.map((m, n) => ({ m, n })).filter(({ m }) => DECISIONS.includes(m.action) && !m.about && !isNext(m));
+    const orders = medicines.map((m, n) => ({ m, n })).filter(({ m }) => DECISIONS.includes(m.action) && !m.about && !isNext(m) && !theirs.has(m));
     const named = orders.map(({ m, n }) => find1(m, n));
     const answers = whose(named.map((f) => (f?.handedOn ? null : f)), patient);
     const isOther = (f: For) => whose([f, null], patient)[0] !== "patient";
@@ -367,6 +417,8 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
         if (prior >= 0 && orders[prior].m.about) m.about = "unclear";
       }
     }
+    // Two people are ill and nobody has said whose this is.
+    if (people?.unsettled) for (const [k, { m }] of orders.entries()) if (!named[k] && !handedOn.some((h) => h.m === m)) m.about = "unclear";
     // "Husband ko bhi de dena", in a sentence of its own, belongs to the order before it.
     for (const [i, x] of said.entries()) {
       if (isLater(x.span) || inOne(i).length || /[?？]\s*$/.test(x.text) || medicines.some((m) => m.about && !again(m) && m.quotes.some((q) => within(q, x.span)))) continue;
@@ -406,10 +458,11 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     }
   }
 
-  function toMedicine(given: WireMedicine): ProposedMedicine | null {
+  function toMedicine(given: WireMedicine, index: number): ProposedMedicine | null {
     const spans = findSome(given.q);
     if (!spans.length) return null;
-    const m = retimed(given, [...spans].sort(inOrder).map((s) => slice(s).quote));
+    const answer = newDose(given, spans);
+    const m = answer ? { ...given, act: "change" as const, was: answer.was ?? given.was, ...answer.now } : retimed(given, [...spans].sort(inOrder).map((s) => slice(s).quote));
 
     /**
      * A field must be in the order's own words, or at least on the same line, which then joins the evidence.
@@ -429,6 +482,8 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       const own = lines.filter((l) => spans.some((s) => near(l, s)));
       const alone = what === "form" ? lines.find((l) => spans.some((s) => (lineOf(s)?.no ?? -9) - l.no === 1) && letters(l.text) === letters(value)) : undefined;
       const outside = own.map((l) => lineSpan(value, l)).find((s) => s !== null) ?? (alone ? whole(alone) : null) ?? (what === "name" ? locate(value, lines, own[0]?.no) : null);
+      // The next patient's "syrup" is not borrowed from this one's.
+      if (outside && isLater(outside) !== isLater(spans[0])) return null;
       if (outside) spans.push(outside);
       else dropped.push({ what, words: value });
       return outside;
@@ -525,7 +580,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     }
     for (const n of m.note ?? []) {
       const at = place(n, "note") ?? locate(n, lines.filter((l) => spans.some((s) => Math.abs((lineOf(s)?.no ?? -9) - l.no) <= 2)));
-      if (!at || !(tells(slice(at).quote) || readTiming(slice(at).quote)) || used.some((u) => u.segmentId === at.segmentId && u.start <= at.start && at.end <= u.end)) continue;
+      if (!at || !(tells(slice(at).quote) || readTiming(slice(at).quote) || pointsBack(slice(at).quote)) || used.some((u) => u.segmentId === at.segmentId && u.start <= at.start && at.end <= u.end)) continue;
       // "Once." and then "At bedtime." is one time a day, at bedtime.
       if (timing && ONCE.test(plain(timing)) && readTiming(slice(at).quote)) {
         timing = fields.timing = slice(at).quote;
@@ -534,6 +589,19 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       if (!spans.some((s) => s.segmentId === at.segmentId && s.start <= at.start && at.end <= s.end)) spans.push(at);
     }
     const must: Span[] = [];
+    // "5 days before that" points at the operation in the sentence before, and means nothing without it.
+    for (const at of [...notes, ...spans]) {
+      const i = said.findIndex((x) => x.span.segmentId === at.segmentId && x.span.start <= at.start && at.start < x.span.end);
+      const before = said[i - 1];
+      if (i < 1 || !pointsBack(slice(at).quote) || pointsBack(before.text) || /[?？]\s*$/.test(before.text) || isLater(before.span) || !/(?<!\p{L})(?:that|it|this|same|then|usse|us ?se|uske|us din|adhukku|athukku|the day)(?!\p{L})|उस|அத/iu.test(slice(at).quote)) continue;
+      const names = allNames.some((n) => n.segmentId === before.span.segmentId && n.start >= before.span.start && n.start < before.span.end);
+      if (names || must.some((x) => x.segmentId === before.span.segmentId && x.start === before.span.start)) continue;
+      const event = { ...before.span, start: before.span.start + (/^\s*(?:doctor|dr)\s*:\s*/i.exec(before.text)?.[0].length ?? 0), end: before.span.start + before.text.replace(/[\s.।]+$/u, "").length };
+      notes.push(event);
+      must.push(event);
+      if (!spans.some((x) => x.segmentId === event.segmentId && x.start <= event.start && event.end <= x.end)) spans.push(event);
+      break;
+    }
     // The model says "taking" of half the orders in a dictated note, and those need every check below as well.
     const ordered = m.act === "taking" && isOrdered(m, named, spans);
     const over = exception();
@@ -559,6 +627,23 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
         notes.push({ segmentId: at.segmentId, start: from, end: at.end + rest!.replace(/[\s.।]+$/, "").length });
       }
     }
+    /** "Single dose at night" is once, and "at night" alone would be every night with no end. */
+    function once() {
+      const own = behindName();
+      const at = own && onceOnly(slice(own).quote);
+      const many = fields.duration ? daysOf(fields.duration) : null;
+      if (!own || !at || steps.length || (many !== null && many > 1)) return;
+      const words: Span = { segmentId: own.segmentId, start: own.start + at.start, end: own.start + at.end };
+      const old = timing ? locateIn(timing, own, texts) : null;
+      // Said side by side, the two are one timing.
+      const both = old && { segmentId: own.segmentId, start: Math.min(old.start, words.start), end: Math.max(old.end, words.end) };
+      const joins = both && both.end - both.start <= old.end - old.start + (words.end - words.start) + 4 && parseTiming(slice(both).quote).value?.kind === "once";
+      timing = fields.timing = slice(joins ? both : words).quote;
+      notes.splice(0, notes.length, ...notes.filter((n) => !inside(n, words)));
+      if (old && !joins && !inside(old, words)) notes.push(old);
+      for (const f of ["amount", "duration"] as const) if (fields[f] && onceOnly(fields[f]!)) fields[f] = null;
+      used.push(joins ? both : words);
+    }
     /** Words that hold a dose of their own go whole to the instructions, and no field may be filled from inside them. */
     function setApart(at: Span, before: Span): void {
       const within = (x: Span | null) => !!x && x.segmentId === at.segmentId && x.start < at.end && at.start < x.end;
@@ -583,6 +668,8 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     function behindName(): Span | null {
       const home = said.find((x) => x.span.segmentId === named!.segmentId && x.span.start <= named!.start && named!.start < x.span.end);
       if (!home || m.act === "stop" || (m.act === "taking" && !ordered)) return null;
+      // The patient's sentence holds the old dose, so what follows the name there is no part of the order.
+      if (answer) return answer.order;
       const next = allNames.filter((x) => x.segmentId === named!.segmentId && x.start >= named!.end && x.start < home.span.end).sort(inOrder)[0];
       const text = texts.get(named!.segmentId)!.text;
       return { segmentId: named!.segmentId, start: named!.end, end: next ? beforeVerb(text, named!.end, next.start) : home.span.end };
@@ -614,7 +701,8 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     }
     /** "Lamitor 50 morning, 100 night": the second strength is shown as said, because one line holds one strength. */
     function otherStrength(): boolean {
-      const own = behindName();
+      // "Mixtard 20 in the morning and 14 at night" is units, and the page reads both from the timing.
+      const own = INSULIN.test(m.name) || /inj|इंजे/i.test(m.form ?? "") ? null : behindName();
       const from = own && strengthAt && inside(strengthAt, { ...own, start: named!.start }) && strengthAt.start < own.start ? { ...own, start: strengthAt.start } : own;
       const two = from && twoStrengths(slice(from).quote);
       if (!two) return false;
@@ -626,6 +714,12 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       return true;
     }
     // "Subah ek, dopahar aadhi, raat ko dedh" is one timing, however the model cut it up. With a part of it in another field, a dose goes missing.
+    once();
+    // "ORS after every loose stool" is how often to take it, not only if needed.
+    if (fields.condition && !timing && /^\s*(?:after (?:every|each)|har|every|each)\s/i.test(fields.condition) && !hasCondition(fields.condition)) {
+      timing = fields.timing = fields.condition;
+      fields.condition = null;
+    }
     // With no timing at all, the model may have put the whole day in the amount.
     if (!timing && !noTiming && fields.amount && PART_OF_DAY.test(fields.amount) && readTiming(fields.amount)) {
       timing = fields.timing = fields.amount;
@@ -659,7 +753,23 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
         fields.duration = said.duration ?? fields.duration;
       }
     }
-    let action: MedicineAction = m.act === "other" && !(pair && m.by !== "patient") ? "taking" : m.act === "other" || ordered ? "start" : m.act === "continue" && onlyAnswered(spans) ? "taking" : m.act;
+    const addressed = people?.whose.get(index);
+    let action: MedicineAction = m.act === "other" && !((pair || people?.next || addressed === "patient") && m.by !== "patient") ? "taking" : m.act === "other" || ordered ? "start" : m.act === "continue" && onlyAnswered(spans) ? "taking" : m.act;
+    // The patient's old times and doses are `previously`. In the quotes they would read as part of what the doctor says now.
+    // An old strength stays, because the page looks there for "was 10 mg".
+    if (answer && (PART_OF_DAY.test(slice(answer.old).quote) || !m.strength)) {
+      const kept = spans.flatMap((s) => {
+        if (s.segmentId !== answer.old.segmentId || s.end <= answer.old.start || s.start >= answer.old.end) return [s];
+        const end = s.start + slice({ ...s, end: Math.max(s.start, answer.old.start) }).quote.replace(/[\s,;:-]+$/u, "").length;
+        // "Lantus 18 at night", now 14: the night still holds.
+        const tail = slice({ ...s, start: Math.min(s.end, answer.old.end) }).quote;
+        const start = s.end - tail.replace(/^[\s,;:-]+/u, "").length;
+        return [...(end > s.start ? [{ ...s, end }] : []), ...(/\p{L}/u.test(tail) ? [{ ...s, start }] : [])];
+      });
+      spans.splice(0, spans.length, ...kept);
+    }
+    // "Telma chaalis chalu rakhiye" goes on with it, whatever the model called it.
+    if (action === "start" && !over && KEEP_ON.test(behindName() ? slice(behindName()!).quote : "")) action = "continue";
     // Two rules the model doesn't get to break: only a doctor orders, and a photo never does.
     const photoOnly = spans.every((s) => texts.get(s.segmentId)!.source === "photo");
     const notDoctor = m.by === "patient" || m.by === "relative";
@@ -670,12 +780,14 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       quotes: merged(spans).map(slice),
       action,
       name,
-      ...(m.act === "other" && action === "taking" ? { about: "other" as const } : said.some((x, i) => away[i] && x.span.segmentId === named.segmentId && x.span.start <= named.start && named.start < x.span.end) ? { about: "unclear" as const } : {}),
+      ...(m.act === "other" && action === "taking" ? { about: "other" as const } : addressed && addressed !== "patient" && !isLater(named) ? { about: addressed } : said.some((x, i) => away[i] && x.span.segmentId === named.segmentId && x.span.start <= named.start && named.start < x.span.end) ? { about: "unclear" as const } : {}),
       ...fields,
       ...(steps.length ? { steps } : {}),
       ...(undo ? { cancelledBy: slice(undo) } : {}),
       ...(notes.length ? { instructions: joined(notes) } : {}),
     };
+    if (addressed === "patient") theirs.add(line);
+    if (line.about === "other") line.action = "taking";
     taken.set(line, [...used, ...notes, ...why, ...(undo ? [undo] : [])]);
     if (why.length) reasons.set(line, why);
     if (must.length) vital.set(line, must);
@@ -705,6 +817,47 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     }
     return true;
   }
+  /**
+   * "How much are you taking?" "Mixtard 20 in the morning and 14 at night." "Make it 20 morning and 10 night."
+   * The last sentence is the order. The one with the name in it is only what it was.
+   */
+  function newDose(m: WireMedicine, spans: Span[]): { old: Span; order: Span; was: string | null; now: Partial<WireMedicine> } | null {
+    if (m.act === "stop" || m.act === "cancelled" || m.act === "other" || m.act === "mention") return null;
+    const homeOf = (s: Span) => said.findIndex((x) => x.span.segmentId === s.segmentId && x.span.start <= s.start && s.start < x.span.end);
+    // Somebody answers what they take, and it isn't the doctor. The name may be in the question or in the answer.
+    const answers = (i: number) => i > 0 && !!said[i] && speaker(i) !== "doctor" && speaker(i - 1) !== "other" && !GOES_ON.test(said[i].text) && (asksDose(said[i - 1].text) || asksWhatTaken(said[i - 1].text) || (/^\s*(?!doctor|dr\b)\p{L}[\p{L} .'-]{1,24}:/iu.test(said[i].text) && saysTaken(said[i].text)));
+    const names = spans.map((s) => locateIn(m.name, s, texts)).filter((s) => s !== null);
+    const name = names.find((s) => answers(homeOf(s))) ?? names.find((s) => asksDose(said[homeOf(s)]?.text ?? "") && answers(homeOf(s) + 1));
+    if (!name) return null;
+    const i = answers(homeOf(name)) ? homeOf(name) : homeOf(name) + 1;
+    const home = said[i];
+    if (setsDose(home.text)) return null;
+    const later = said.slice(i + 1, i + 4).find((x) => !isLater(x.span) && speaker(said.indexOf(x)) !== "other" && setsDose(x.text) && !allNames.some((n) => n.segmentId === x.span.segmentId && n.start >= x.span.start && n.start < x.span.end) && !/^\s*(?!doctor|dr\b)\p{L}[\p{L} .'-]{1,24}:/iu.test(x.text));
+    if (!later) return null;
+    const rest: Span = homeOf(name) === i ? { segmentId: name.segmentId, start: name.end, end: home.span.end } : home.span;
+    const before = dayDoses(slice(rest).quote);
+    const fresh = dayDoses(later.text);
+    // What the model filed as the old dose, or else the doses said there, or the old strength and time.
+    const wasAt = (m.was ? locateIn(m.was, rest, texts) : null) ?? (before ? { segmentId: rest.segmentId, start: rest.start + before.start, end: rest.start + before.end } : null);
+    if (!wasAt) return null;
+    const order: Span = { segmentId: later.span.segmentId, start: later.span.start, end: later.span.end };
+    const now: Partial<WireMedicine> = {};
+    if (fresh) {
+      const words = later.text.slice(fresh.start, fresh.end);
+      // The model may have only half of it, or the old one. The whole of the new one stands in the doctor's sentence.
+      Object.assign(now, { timing: words, amount: null });
+    }
+    return { old: wasAt, order, was: slice(wasAt).quote, now };
+  }
+
+  /** Who a sentence belongs to, from the last label before it in the same text. Null when nobody is labelled. */
+  function speaker(i: number): "doctor" | "other" | null {
+    for (let j = i; j >= 0 && said[j].span.segmentId === said[i].span.segmentId; j--) {
+      const label = /^\s*(\p{L}[\p{L} .'-]{0,24}):/u.exec(said[j].text)?.[1];
+      if (label && !/^(?:rx|adv|advice|imp|dx|hx|c\/o|o\/e|bp|plan|medicines?|medications?|current \p{L}+|eye drops)$/iu.test(label)) return /^(?:doctor|dr|doc)\b/i.test(label) ? "doctor" : "other";
+    }
+    return null;
+  }
   /** "Kaunsi dawai?" "Stamlo 5 roz." "Achha." Nobody has said to go on with it. */
   function onlyAnswered(all: Span[]): boolean {
     // "Achha" and "okay" only say it was heard.
@@ -721,7 +874,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     const words = slice(all).quote;
     const parts = (w: string) => (w.match(new RegExp(PART_OF_DAY, "giu")) ?? []).length;
     const grows = parts(words) > parts(slice(timing).quote) || (parts(words) > 1 && all.end > timing.end);
-    return grows && words.length <= 80 && !THEN.test(words) && !hasCondition(words) && !apart.some((x) => inside(x, all)) && readTiming(words) ? all : null;
+    return grows && words.length <= 80 && !/[.;!?।]\s/u.test(words) && !LEAVE_OUT.test(words) && !THEN.test(words) && !hasCondition(words) && !apart.some((x) => inside(x, all)) && readTiming(words) ? all : null;
   }
   function inside(x: Span | null, all: Span): boolean {
     return !!x && x.segmentId === all.segmentId && x.start < all.end && all.start < x.end;
@@ -798,7 +951,10 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       if (!hit) continue;
       const rest = l.text.slice(hit.index + hit[0].length);
       const number = numbersIn(rest).find((n) => n.kind === "strength" || n.kind === "bare" || n.kind === "amount");
-      const words = number && number.start <= 4 ? /^[\s,-]*(\S+(?:\s*(?:mg|mcg)\b)?)/i.exec(rest)?.[1].replace(/[,.;]+$/, "") : undefined;
+      // The whole number as said, so "five hundred" is never an earlier "five". "One drop" and "0.5%" are no strength in mg at all.
+      const said = number && number.start <= 4 ? rest.slice(number.start, number.end).trim() : "";
+      const counts = number && (number.kind === "amount" || /^\s*(?:%|percent|drops?|puffs?|tablets?|tabs?|caps?\p{L}*|times|goli\p{L}*|spoons?|years?|saal|din|days?|weeks?|months?|kg|kilo\p{L}*)(?!\p{L})/iu.test(rest.slice(number.end)));
+      const words = said && !counts && !/%|percent/i.test(`${said}${m.strength}`) ? said : undefined;
       const instead = /(?:instead of|ki jagah|in place of|not)\s+(\d+(?:\.\d+)?\s*(?:mg|mcg)?)/i.exec(rest)?.[1].trim();
       for (const w of [words, instead]) if (w && differs(m, w) && (w === instead || l.segment.id !== now.segmentId || l.start + hit.index <= now.start!)) return w;
     }
@@ -967,6 +1123,8 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
   function withoutMedicines(text: string, quotes: Quote[]): string {
     // "If sugar is above 150, increase Lantus by 2 units" says nothing once its second half is gone.
     if (/\b(?:if|when|unless)\b/i.test(text)) return text;
+    // "Do not take iron and calcium together" with the calcium taken out says not to take iron.
+    if (/\b(?:not|never|no|avoid|don't|without)\b/i.test(text) && (TOGETHER.test(text) || BETWEEN.test(text) || quotes.some((q) => TOGETHER.test(wholeWords(q))))) return text;
     const parts = text.split(/\s*[,;+]\s*|\s+and\s+/i);
     const rest = parts.filter((part) => {
       if (/\b(avoid|not|no|never|don't|without|instead|unless|until|only|before|with|teacher|school|store|carry|shake|rinse|minutes?|hours?|keep(?! taking))\b/i.test(part)) return true;
@@ -1028,17 +1186,33 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     const comesBack = span && (COME_BACK.test(slice(span).quote) || (!inOrderWords && !!line && COME_BACK.test(line.text)));
     // The next vaccine is due on its own date, whatever this illness does.
     if (span && vaccineDate(wholeWords(slice(span)))) proposal.advice.push({ quotes: [slice(span)], text: wholeWords(slice(span)).replace(/[.।]+$/, ""), present: true, about: "patient", saidBy: "doctor" });
-    else if (comesBack && !hasDate(wholeWords(slice(span))) && !hasDate(slice(span).quote)) {
+    // "Repeat TSH after two months" is when to do the test. Nobody asked them to come.
+    else if (comesBack && !COMING.test(slice(span).quote) && !SEE_AGAIN.test(slice(span).quote) && namesTest(slice(span).quote)) {
+      if (!proposal.tests.some((f) => f.quotes.some((q) => overlaps(q, slice(span))))) proposal.tests.push({ quotes: [slice(span)], text: slice(span).quote.trim(), present: true, about: "patient", saidBy: "doctor" });
+    } else if (comesBack && !hasDate(wholeWords(slice(span))) && !hasDate(slice(span).quote)) {
       if (!proposal.advice.some((f) => f.quotes.some((q) => overlaps(q, slice(span))))) proposal.advice.push({ quotes: [slice(span)], text: wholeWords(slice(span)), present: true, about: "patient", saidBy: "doctor" });
     } else if (comesBack) proposal.review = withCondition(slice(span), reply.review.t.trim());
     else if (span) dropped.push({ what: "return visit", words: reply.review.q });
   }
   proposal.review ??= returnVisit(next ? lines.filter((l) => inOrder({ segmentId: l.segment.id, start: l.start, end: l.start }, next) < 0) : lines);
 
+  /** A quote with a few words on each side of it, inside its sentence. */
+  function nearWords(q: Quote, n: number): string {
+    const whole = wholeWords(q);
+    const at = whole.indexOf(q.quote);
+    if (at < 0) return whole;
+    return [...whole.slice(0, at).trim().split(/\s+/).slice(-n), q.quote, ...whole.slice(at + q.quote.length).trim().split(/\s+/).slice(0, n)].join(" ");
+  }
   /** "Come back in 5 days if the fever stays" must never turn into "come back in 5 days". */
   function withCondition(q: Quote, text: string): NonNullable<Proposal["review"]> {
     const whole = wholeWords(q);
-    if (!hasCondition(whole) || whole.split(/\s+/).length > 30) return { quotes: [q], text };
+    // "Come in a week with the X-ray" is no good without the X-ray.
+    const bring = /(?<!\p{L})with\s+(?:the\s+|your\s+|all\s+)?[^.,;?!]{2,40}$/iu.exec(whole.replace(/[\s.।]+$/u, ""))?.[0];
+    const brought = bring && !new RegExp(`\\b${bring.split(/\s+/).at(-1)!.replace(/[^\p{L}\p{N}-]/gu, "")}`, "iu").test(text) ? `${text}, ${bring}` : text;
+    // Dictated without a full stop, an "if" ten words away belongs to something else.
+    const near = nearWords(q, 6);
+    // "Do not stop it if you feel tired echo review after six months": in one breath with a test, the "if" is not about coming.
+    if (!hasCondition(near) || (namesTest(q.quote) && !hasCondition(q.quote) && !/[,;]/.test(whole) && whole.split(/\s+/).length > 14) || !hasCondition(whole) || whole.split(/\s+/).length > 30) return { quotes: [q], text: brought };
     const start = texts.get(q.segmentId)!.text.indexOf(whole, Math.max(0, q.start! - whole.length));
     const quotes = [start < 0 ? q : { segmentId: q.segmentId, quote: whole, start }];
     // The model left it out, so the doctor's own words say it.
@@ -1078,14 +1252,18 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
   // "Teesra mahina chal raha hai" filed only as history still has to reach the checks for medicines in pregnancy.
   const expecting = [...proposal.history, ...proposal.complaints].find((f) => f.present && f.about === "patient" && /^(?:she is )?(?:pregnan|\d+ (?:weeks|months) pregnan|currently pregnan)/i.test(f.text));
   if (expecting && proposal.patient.pregnant === null) Object.assign(proposal.patient, { pregnant: true, quotes: [...proposal.patient.quotes, ...expecting.quotes] });
-  if (pair) {
-    const { name, age, sex } = pair.person;
+  const first = pair?.person ?? (people?.patient ? { ...people.patient, name: people.patient.name } : null);
+  if (first) {
+    const { name, age, sex } = first;
+    const kg: number | null = "kg" in first ? (first as Person).kg : null;
     const who = proposal.patient;
-    const more = { ...(!who.name && name ? { name } : {}), ...(who.ageYears === null && age ? { ageYears: age } : {}), ...(!who.sex && sex ? { sex } : {}) };
-    if (Object.keys(more).length) proposal.patient = { ...who, ...more, quotes: who.quotes.length ? who.quotes : [slice(said[pair.first].span)] };
+    const more = { ...(!who.name && name ? { name } : {}), ...(who.ageYears === null && age ? { ageYears: age } : {}), ...(!who.sex && sex ? { sex } : {}), ...(who.weightKg === null && kg ? { weightKg: kg } : {}) };
+    const spoken = said.filter((x) => (name && x.text.includes(name)) || (pair && x === said[pair.first])).slice(0, 3).map((x) => slice(x.span));
+    if (Object.keys(more).length) proposal.patient = { ...who, ...more, quotes: [...who.quotes, ...spoken.filter((q) => !who.quotes.some((x) => overlaps(x, q)))] };
   }
   leftovers();
   unheard();
+  smallFacts();
   return { proposal, dropped };
 
   /** Puts a leftover in the field it plainly belongs to when that field is empty: "das din", or "ek" beside "roz". */
@@ -1129,7 +1307,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     const facts = () => [...proposal.complaints, ...proposal.allergies, ...proposal.findings, ...proposal.diagnosis, ...proposal.tests, ...proposal.advice];
     for (const x of said) {
       const goal = WEIGHT_GOAL.test(x.text);
-      const both = BETWEEN.test(x.text);
+      const both = BETWEEN.test(x.text) || (TOGETHER.test(x.text) && !!find(plain(x.text), NEGATION));
       if (isLater(x.span) || /[?？]\s*$/.test(x.text) || !(goal || both || TOLD.test(x.text)) || /^\s*(?!doctor|dr\b)\p{L}[\p{L} .'-]{1,24}:/iu.test(x.text) || (!goal && find(plain(x.text), FIRST_PERSON))) continue;
       const q = slice({ ...x.span, end: x.span.start + x.text.replace(/[\s.।]+$/u, "").length });
       const at = { segmentId: x.span.segmentId, start: x.span.start, end: x.span.end };
@@ -1140,6 +1318,8 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
         m.instructions = rest.length ? rest : undefined;
         letGo(m, q);
       }
+      // An English version that lost the "together" says the opposite, so the doctor's own words stand.
+      if (both) proposal.advice = proposal.advice.filter((f) => !f.quotes.some((y) => overlaps(y, q)) || BETWEEN.test(f.text) || TOGETHER.test(f.text));
       const clause = goal ? WEIGHT_GOAL.exec(x.text)! : null;
       const part = clause ? slice({ segmentId: at.segmentId, start: at.start + clause.index, end: at.start + clause.index + clause[0].length }) : q;
       const covers = (y: Quote) => overlaps(y, part);
@@ -1147,6 +1327,30 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       if (goal) for (const k of ["complaints", "history"] as const) proposal[k] = proposal[k].filter((f) => !f.quotes.some(covers));
       if (facts().some((f) => f.quotes.some(covers)) || proposal.review?.quotes.some(covers) || (!both && proposal.medicines.some((m) => m.quotes.some(covers)))) continue;
       proposal.advice.push({ quotes: [part], text: part.quote, present: true, about: "patient", saidBy: "doctor" });
+    }
+  }
+  /** What was tried, what a test showed and how bad it is: said in passing, and easy for the model to leave out. */
+  function smallFacts() {
+    const sections = ["complaints", "diagnosis", "findings", "history", "allergies", "tests", "advice"] as const;
+    const home = (x: (typeof said)[number]) => slice({ ...x.span, end: x.span.start + x.text.replace(/[\s.।]+$/u, "").length });
+    for (const x of said) {
+      if (isLater(x.span) || /[?？]\s*$/.test(x.text)) continue;
+      const at = (r: { start: number; end: number }) => slice({ segmentId: x.span.segmentId, start: x.span.start + r.start, end: x.span.start + r.end });
+      const patient = /^\s*(?!doctor|dr\b)\p{L}[\p{L} .'-]{1,24}:/iu.test(x.text) || !!find(plain(x.text), FIRST_PERSON);
+      const heard = (q: Quote) => sections.some((k) => proposal[k].some((f) => f.quotes.some((y) => overlaps(y, q))));
+      const grade = gradeIn(x.text);
+      if (grade && !heard(at(grade))) {
+        const near = sections.slice(0, 4).flatMap((k) => proposal[k]).find((f) => f.present && f.quotes.some((y) => overlaps(y, home(x))));
+        if (near) Object.assign(near, { text: `${near.text}, ${at(grade).quote.toLowerCase()}`, quotes: [...near.quotes, at(grade)] });
+        else proposal.history.push({ quotes: [at(grade)], text: at(grade).quote, present: true, about: "patient", saidBy: "doctor" });
+      }
+      const result = resultIn(x.text);
+      if (result && !heard(at(result))) proposal[patient ? "history" : "findings"].push({ quotes: [at(result)], text: at(result).quote.replace(/^\p{Ll}/u, (c) => c.toUpperCase()), present: true, about: "patient", saidBy: patient ? "patient" : "doctor" });
+      // "PEFR next visit."
+      if (!patient && !result && x.text.split(/\s+/).length <= 6 && SHORT_TEST.test(x.text) && !heard(home(x)) && !proposal.review?.quotes.some((q) => overlaps(q, home(x))) && !proposal.medicines.some((m) => m.quotes.some((q) => overlaps(q, home(x)))))
+        proposal.tests.push({ quotes: [home(x)], text: home(x).quote, present: true, about: "patient", saidBy: "doctor" });
+      const tried = reply.meds.filter((m) => m.act === "mention" && (m.by === "patient" || m.by === "relative")).flatMap((m) => m.q.map(cited)).find((s) => !!s && s.segmentId === x.span.segmentId && s.start < x.span.end && x.span.start < s.end);
+      if (tried && triedIt(x.text) && !heard(slice(tried))) proposal.history.push({ quotes: [slice(tried)], text: slice(tried).quote.replace(/^\s*\p{L}[\p{L} .'-]{1,24}:\s*/u, "").replace(/^\p{Ll}/u, (c) => c.toUpperCase()), present: true, about: "patient", saidBy: "patient" });
     }
   }
   /** "No contact lens till it is better" is advice and no part of the drops, so it stops being evidence for them. */
@@ -1189,7 +1393,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
         return !shown;
       });
       if (m.action === "stop") {
-        const pause = (m.instructions ?? []).filter(limits);
+        const pause = (m.instructions ?? []).filter((n) => limits(n) || (vital.get(m) ?? []).some((v) => n.includes(slice(v).quote)));
         m.instructions = pause.length ? pause : undefined;
       } else if (why.length) m.instructions = [...(m.instructions ?? []), ...why.map((s) => slice(s).quote)];
       const mine = taken.get(m) ?? [];
@@ -1282,6 +1486,7 @@ function saysReaction(q: Quote, lines: Line[]): boolean {
 }
 
 const COMING = /(?<!\p{L})(aa+na|aa?iye(?:ga)?|aa?yiye|aao|aa jaana|dikhana|dikhaiye(?:ga)?|dikha dena|mil(?:na|te|iye|o)|come back|review|follow.?up|r\/?[wv]|rv|see (?:you|me)|lao|vaa?nga|varanum)(?!\p{L})|आना|आइए|आइये|आओ|आ जा|दिखा|मिल|வாங்க|வரணும்/iu;
+const SEE_AGAIN = /(?<!\p{L})(?:check in|report\p{L}* (?:ke saath|leke|lekar)|with (?:the |your )?reports?|come|back|see|visit|meet|show|appointment|return|bring|call|jaana|lekar|leke|dikh\p{L}*|mil\p{L}*)(?!\p{L})|दिखा|मिल|लेकर|பார்க்க/iu;
 /** "Rev sos" says to come back and not when. */
 const hasDate = (words: string) => !!parseReview(words, "2026-01-01").value || BARE_SPAN.test(words) || /\d|date|agl|next|tomorrow/i.test(words);
 const BARE_SPAN = /(?<!\p{L})(haft\p{L}*|mahin\p{L}*|week|month|vaaram|maasam)(?!\p{L})|हफ्त|महीन|வாரம்|மாசம்/iu;
@@ -1298,6 +1503,12 @@ function returnVisit(lines: Line[]): Proposal["review"] {
       const words = s[0].trim();
       // "Hafte baad dikhana" gives no number, so the pad asks for the date.
       if (words.endsWith("?") || vaccineDate(words) || !COMING.test(words) || !AFTER.test(words) || !(parseReview(words, "2026-01-01").value || BARE_SPAN.test(words))) continue;
+      // In a line dictated without a full stop, "follow up" and "after two months" may be about different things.
+      const time = /(?<!\p{L})(?:(?:after|in|within)\s+\S+\s+(?:days?|weeks?|months?)|\S+\s+(?:din|hafte|mahine)\s+(?:baad|mein))(?!\p{L})/iu.exec(words);
+      if (time && words.split(/\s+/).length > 14) {
+        const around = [...words.slice(0, time.index).trim().split(/\s+/).slice(-6), time[0], ...words.slice(time.index + time[0].length).trim().split(/\s+/).slice(0, 6)].join(" ");
+        if (!COMING.test(around)) continue;
+      }
       const start = line.start + s.index + (s[0].length - s[0].trimStart().length);
       return { quotes: [{ segmentId: line.segment.id, quote: words, start }], text: words.replace(/[.।]+$/, "") };
     }
@@ -1314,11 +1525,16 @@ const CORRECTION = /(?<!\p{L})(no|not|sorry|instead|actually|change|make it|canc
 
 /** Words that turn a condition round: the medicine is left out when it holds. */
 const LEAVE_OUT = /(?<!\p{L})(?:skip|omit|hold|stop|do not (?:take|give|use)|don['’]?t (?:take|give|use)|not to be taken|mat (?:lena|lo|lein|dena|do|khana)|nahi(?:n)? (?:lena|leni|dena|khana)|band (?:kar|kr)\p{L}*)(?!\p{L})|मत (?:लेना|लो|देना)|नहीं (?:लेना|लेनी)|बंद कर|saapidadhinga|vendam|வேண்டாம்|நிறுத்த/iu;
+const INSULIN = /insulin|mixtard|lantus|basalog|basaglar|novomix|humalog|actrapid|novorapid|toujeo|tresiba|ryzodeg|levemir|apidra|insugen|humulin|wosulin|glaritus|basugine|insuman|fiasp|insulatard|lispro|aspart|glargine|degludec|इंसुलिन|மிக்ஸ்டார்ட்|இன்சுலின்/iu;
 const PER_DOSE = /puff|ml|drop|boond|spoon|chammach|sachet|ड्रॉप|बूंद|चम्मच|पफ/iu;
 const WEIGHT_GOAL = /(?<!\p{L})(?:(?:weight|wazan|vajan|vazan)\s+(?:thoda\s+)?(?:kam|ghata\p{L}*)\s+(?:kar|kr)\p{L}*(?:\s+hai)?|(?:reduce|lose)\s+(?:some\s+|your\s+)?weight)(?!\p{L})|(?:वज़न|वजन)\s+(?:थोड़ा\s+)?(?:कम|घटा[\p{L}\p{M}]*)\s+कर[\p{L}\p{M}]*(?:\s+है)?/iu;
+/** Names of tests that are never anything else. */
+const SHORT_TEST = /(?<!\p{L})(?:pefr|peak flow|iop|spirometry|pft|ecg|echo|cbc|x-?ray|mri|ct scan|usg|ultrasound|tsh|hba1c|lipid profile|lft|kft|rft|creatinine|crp|esr|inr|audiometry|mammogra\p{L}*|endoscopy|pap smear)(?!\p{L})/iu;
+const TOGETHER = /(?<!\p{L})(?:together|at (?:the )?same time|with each other|ek ?saath|saath saath|saath mein|onna|sernthu|senthu)(?!\p{L})|एक साथ|साथ में|ஒண்ணா|சேர்த்து|ஒன்றாக/iu;
 const BETWEEN = /(?<!\p{L})(?:between (?:the )?(?:two|both|them)|gap (?:of|between)|dono ke beech|beech mein)(?!\p{L})|दोनों के बीच/iu;
 /** Somebody is told to do something. */
 const TOLD = /(?<!\p{L})(?:should|must|make sure|remember to|be sure to|don['’]t forget|bhoolna mat|bhulna mat|dhyan rakh\p{L}*|chahiye)(?!\p{L})|चाहिए|ध्यान रख/iu;
+const KEEP_ON = /(?<!\p{L})(?:chalu|jaari|jari) (?:rakh\p{L}*|rehne|hi)|(?<!\p{L})(?:lete|leti) rah\p{L}*|चालू रख|जारी रख|लेते रह|लेती रह/iu;
 const GOES_ON = /(?<!\p{L})(?:continue|carry on|keep|same|chal\p{L}*|jaari|chalu|rakh\p{L}*|waise hi|lete raho|leti raho|lete rah\p{L}*|leti rah\p{L}*|theek chal|thodarnthu|thodarunga)(?!\p{L})|जारी|चलने|चालू|வைங்க|தொடர/iu;
 const STEP = /(?<!\p{L})(?:add|extra|another|increase|raise|step up|reduce|decrease|cut|double|switch|change|shift|go up|come down|badha\p{L}*|ghata\p{L}*|kam kar\p{L}*)(?!\p{L})|बढ़ा|घटा|कम कर/iu;
 const CHANGED = /(?<!\p{L})(?:increase|reduce|raise|lower|step up|cut down|change to|change it to|switch to|badha\p{L}*|ghata\p{L}*|(?:\d+(?:\.\d+)?|aadh[ai]|dugn[ai])\s*(?:mg|mcg|units?)?\s*(?:kar|kr)\s+(?:do|de|dete|lo|dijiye|diya|rah[ae]))(?!\p{L})|बढ़ा|घटा|\d\s*कर\s*(?:दो|देते|दीजिए|लो)/iu;

@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import { toLines } from "@/server/extract/locate";
 import { toProposal } from "@/server/extract/wire";
 import { segmentsOf } from "./case";
-import { blind, cases, release } from "./cases";
+import { blind, cases, release, release2 } from "./cases";
 import { padFor, scorePad } from "./pad";
 import { summary, type Result } from "./run";
 import { scoreProposal } from "./score";
 
-const byId = new Map([...cases, ...blind, ...release].map((c) => [c.id, c]));
+const byId = new Map([...cases, ...blind, ...release, ...release2].map((c) => [c.id, c]));
 /** `asSaved` keeps the proposal the reader's code made at the time, to compare it with today's. */
 export const rescore = (results: Result[], asSaved = false): Result[] =>
   results.map((r) => {

@@ -200,6 +200,7 @@ function scoreFields(want: Order, got: ProposedMedicine, elsewhere: (words: stri
   }
   const kept = [got.name, got.strength, got.form, got.amount, got.timing, got.food, got.duration, got.condition, got.route, got.side, got.previously, ...(got.instructions ?? []), ...(got.steps ?? []).map((s) => s.quote.quote)];
   for (const words of want.keep ?? []) if (!holds(kept.join(" "), words.split("|")) && !words.split("|").some(elsewhere)) out.push({ type: "missed", silent: true, what: `${want.name} words: ${words}` });
+  if (want.was === null && got.previously) out.push({ type: "invented", silent: true, what: `${want.name} before: ${got.previously}` });
   if (want.was && !holds(got.previously, want.was.split("|"))) out.push({ type: got.previously ? "wrong" : "missed", silent: false, what: `${want.name} before: ${got.previously}` });
   if (want.steps !== undefined && (got.steps?.length ?? 0) !== want.steps) {
     out.push({ type: got.steps ? "wrong" : "missed", silent: true, what: `${want.name} later steps: ${got.steps?.length ?? 0}, not ${want.steps}` });

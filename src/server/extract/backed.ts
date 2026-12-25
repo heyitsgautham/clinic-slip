@@ -131,13 +131,30 @@ export const isIllness = (text: string) => /^(?:likely |possible |probable |susp
 const TESTS = [
   // "Dengue" and "malaria" are illnesses first, so a name alone is no test.
   ...CONCEPTS.filter((c) => c.kind === "test" && c.id !== "infection").map((c) => c.words),
-  "test|tests|tested|testing|jaanch|janch|jaanche|check|checked|checkup|report|reports|scan|scans|profile|panel|level|levels|sample|culture|smear|screen|screening|screened|investigation|investigations|film|films|antigen|antibody|count|counts|function|functions|reading|readings|chart|sputum|biopsy|spirometry|pft|audiometry|angiography|angio|mammography|colonoscopy|widal|ns1|crp|esr|ra factor|anti ccp|b12|d3|vitamin d|ferritin|iron studies|platelet|platelets|inr|hiv|hbsag|sugar|glucose|albumin|bilirubin",
+  "pefr|peak flow|iop|eye pressure|test|tests|tested|testing|jaanch|janch|jaanche|check|checked|checkup|report|reports|scan|scans|profile|panel|level|levels|sample|culture|smear|screen|screening|screened|investigation|investigations|film|films|antigen|antibody|count|counts|function|functions|reading|readings|chart|sputum|biopsy|spirometry|pft|audiometry|angiography|angio|mammography|colonoscopy|widal|ns1|crp|esr|ra factor|anti ccp|b12|d3|vitamin d|ferritin|iron studies|platelet|platelets|inr|hiv|hbsag|sugar|glucose|albumin|bilirubin",
   "karwa|karwao|karwana|karwaiye|karwa lo|karwa lena|karao|karaiye|karana|kara|karake|karvao|karva|naapo|naapna|repeat|edunga|edukkanum|edukalam|paakanum",
-  "टेस्ट|जांच|जाँच|रिपोर्ट|स्कैन|चेक|करवा|करवाइए|करवाओ|करा|कराइए|कराओ|कराके|करवाके|रिपीट|दोहरा|டெஸ்ட்|பரிசோதனை|ரிப்போர்ட்|ஸ்கேன்|எடுங்க|செக்",
+  "टीएसएच|सीबीसी|ईसीजी|एचबीए1सी|हीमोग्लोबिन|एक्स रे|एक्सरे|अल्ट्रासाउंड|लिपिड|क्रिएटिनिन|விடிஎச்|டிஎஸ்எச்|சிபிசி|ஈசிஜி|எக்ஸ்ரே|டெஸ்ட்|" +
+    "टेस्ट|जांच|जाँच|रिपोर्ट|स्कैन|चेक|करवा|करवाइए|करवाओ|करा|कराइए|कराओ|कराके|करवाके|रिपीट|दोहरा|டெஸ்ட்|பரிசோதனை|ரிப்போர்ட்|ஸ்கேன்|எடுங்க|செக்",
 ].join("|");
 const DOUBT = "rule out|r o|exclude|suspect|suspecting|could be|may be|maybe|might be|ho sakta|ho sakti|shayad|lagta hai|lag raha|हो सकता|शायद|irukkalam|irukkalaam|இருக்கலாம்";
 
 export const namesTest = (said: string) => !!find(plain(said), TESTS);
+const KNOWN_BY_TEST = "dengue|malaria|widal|typhoid|covid|hiv|hbsag|vdrl|tb|sputum|troponin|pregnancy|upt|culture|smear|mantoux|ns1";
+/** "His Widal is negative", "platelets normal": a result somebody tells. */
+export const resultIn = (said: string): { start: number; end: number } | null => {
+  for (const m of said.matchAll(/([\p{L}\p{M}\d.-]+(?:\s+(?:test|report|count|scan|smear|culture|function|x-?ray))?)\s+(?:(?:is|was|are|were|came|has come|aaya|aayi|hai|bhi|also|back)\s+){0,3}(negative|positive|normal|clear|reactive|non-?reactive|raised|नेगेटिव|पॉजिटिव|नॉर्मल)(?![\p{L}\p{M}])/giu)) {
+    if (find(plain(m[1]), TESTS) || find(plain(m[1]), KNOWN_BY_TEST)) return { start: m.index, end: m.index + m[0].length };
+  }
+  return null;
+};
+/** "Category 3", "grade 2", "second degree". */
+export const gradeIn = (said: string): { start: number; end: number } | null => {
+  const m = /(?<!\p{L})(?:(?:category|grade|stage|class)[ -]?(?:\d[ab]?|i{1,3}|iv|v|one|two|three|four)|(?:first|second|third|1st|2nd|3rd)[ -]degree)(?![\p{L}\p{N}])/iu.exec(said);
+  return m && { start: m.index, end: m.index + m[0].length };
+};
+/** "I took Eno yesterday": a medicine the patient already tried. */
+export const triedIt = (said: string) => !/[?？]\s*$/.test(said) && /(?<!\p{L})(?:i (?:took|had|tried|used|have taken)|(?:we|he|she) (?:took|gave|had|tried)|gave (?:him|her)|li thi|liya tha|le li|le liya|kha li|khaya tha|khayi thi|di thi|diya tha|lagaya tha|potten|saptten|kuduthen|kuduthom)(?!\p{L})|ली थी|लिया था|खाई थी|दी थी|போட்டேன்|சாப்பிட்டேன்|குடுத்தேன்/iu.test(said);
+
 /** "Rule out dengue" is a doubt about an illness. The text it should have as a diagnosis, or null when it is no such thing. */
 export function doubtOf(text: string, said: string): string | null {
   const s = plain(said);

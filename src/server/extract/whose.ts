@@ -32,6 +32,8 @@ const kinOf = (word: string): Kin | undefined => {
   return ALL.find((k) => KIN[k].some((words) => words && words.split("|").includes(w)));
 };
 
+export const [KIN_LATIN, kinWord] = [LATIN, kinOf];
+
 export type For = Range & {
   /** Who is told: the one listening, somebody named, or two at once. "them" is he, she, inko: the one the visit is about. */
   kind: "listener" | "kin" | "both" | "them";

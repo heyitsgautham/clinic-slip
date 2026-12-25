@@ -24,7 +24,8 @@ export type Order = {
   c?: string | null;
   side?: string | null;
   route?: string | null;
-  was?: string;
+  /** null when nobody gave an earlier dose, so none may be shown. */
+  was?: string | null;
   /** How many later steps a taper must have. */
   steps?: number;
   /** Fields that must not be shown as certain. */
@@ -84,6 +85,13 @@ export type Kind =
   | "weight"
   | "script-name"
   | "small-words"
+  | "two-people"
+  | "answered-dose"
+  | "about-two"
+  | "no-old-dose"
+  | "test-date"
+  | "event"
+  | "once-only"
   | "blind"
   | "release"
   | "messy-visit"
@@ -173,7 +181,7 @@ export function segmentsOf(c: Case): Segment[] {
  * The failures of the first round's held-back cases were read to write the first report, so only the later rounds'
  * held-back cases are still unseen.
  */
-export const roundOf = (id: string): 1 | 2 | 3 | 4 => (id.startsWith("r2-") ? 2 : id.startsWith("r3-") ? 3 : id.startsWith("r4-") ? 4 : 1);
+export const roundOf = (id: string): 1 | 2 | 3 | 4 | 5 => (id.startsWith("r2-") ? 2 : id.startsWith("r3-") ? 3 : id.startsWith("r4-") ? 4 : id.startsWith("r5-") ? 5 : 1);
 
 /** Every second case of each kind is kept back, except the practice ones and faults already seen on the running app. The prompt is tuned without looking at those. */
 export function split(cases: Case[]): Map<string, "tuning" | "held-back"> {

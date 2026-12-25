@@ -186,6 +186,7 @@ function scoreLine(want: Order, got: MedicineLine, pad: Pad, said: (e: Evidence)
   if (want.c && !wordsOf(want.c).some((w) => got.condition.text.toLowerCase().includes(w.toLowerCase()))) out.push({ type: "missed", silent: false, what: `${want.name} condition: ${wordsOf(want.c)[0]}` });
   if (want.steps !== undefined && (got.steps?.length ?? 0) !== want.steps) out.push({ type: got.steps ? "wrong" : "missed", silent: true, what: `${want.name} later steps: ${got.steps?.length ?? 0}, not ${want.steps}` });
   // The pad shows an old strength. An old timing or number of units is only in the words behind the line.
+  if (want.was === null && got.previously) out.push({ type: "invented", silent: true, what: `${want.name} old value: ${got.previously}` });
   if (want.was && want.s && parseStrength(want.was.split("|")[0]) && !got.previously) out.push({ type: "missed", silent: false, what: `${want.name} old value` });
   return out;
 }

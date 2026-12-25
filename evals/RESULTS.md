@@ -7,15 +7,16 @@
 Two AI agents that had not seen the code tested the first release, one as a doctor and one as a first-time visitor. They typed their own hard visits. **About 1 in 4 had a silent mistake that mattered**: 52 of 172 for one and 19 of 78 for the other.
 On our own cases that release had 4 in 232. We wrote both the cases and the reader, so our number was too kind. Read the ones below the same way.
 A third agent tested the next version. **17 of its first 94 visits had one, and 29 of all 122**, where the last 28 were aimed at faults it had already found.
+A fourth agent tested the version after that. **28 of its 90 fairly chosen visits had one of any size. 9 could have caused harm in a real patient, and 1 of those was serious.** Of 40 more visits written to break it, 13 had one.
 
 | | New, held back | The first two testers' sentences | The release tester's sentences | First round, held back | Tuned on |
 |---|---|---|---|---|---|
-| **When the run ended**, right | 104 of 129 (81%) | 69 of 80 (86%) | 29 of 35 (83%) | 76 of 90 (84%) | 247 of 271 (91%) |
-| **When the run ended**, cases with a silent mistake | 5 | 7 | 4 | 3 | 5 |
-| Today, right | 124 of 129 (96%) | 79 of 80 (99%) | 35 of 35 (100%) | 80 of 90 (89%) | 259 of 271 (96%) |
+| **When the run ended**, right | 116 of 146 (79%) | 69 of 80 (86%) | 29 of 35 (83%) | 76 of 90 (84%) | 262 of 288 (91%) |
+| **When the run ended**, cases with a silent mistake | 7 | 7 | 4 | 3 | 5 |
+| Today, right | 140 of 146 (96%) | 79 of 80 (99%) | 35 of 35 (100%) | 80 of 90 (89%) | 276 of 288 (96%) |
 | Today, cases with a silent mistake | 0 | 1 | 0 | 0 | 0 |
 | Typical delay | 0.48 s | 0.42 s | 0.55 s | 0.50 s | 0.49 s |
-| Slowest 1 in 20 | 0.69 s | 0.56 s | 0.74 s | 1.00 s | 0.83 s |
+| Slowest 1 in 20 | 0.72 s | 0.56 s | 0.74 s | 1.00 s | 0.82 s |
 
 - **The first two rows are the test.** They were counted when the run ended, before anyone read a failure.
 - **"Today" is not a test.** We then read the failures, fixed the reader and the page for them, and corrected how a few cases are counted. The same saved answers are counted again, so of course they look better. New visits will do worse, and closer to the first two rows. Everything below this table is counted as of today.
@@ -33,12 +34,12 @@ One pass through a test hides a mistake that comes and goes, so every case ran 3
 | Cases | Same medicine lines every time | Right every time | Silent mistake in the first run | Silent mistake in any run |
 |---|---|---|---|---|
 | First round | 216 of 232 (93%) | 211 of 232 (91%) | 0 | 0 |
-| Later rounds, written to be hard | 255 of 258 (99%) | 246 of 258 (95%) | 0 | 0 |
+| Later rounds, written to be hard | 287 of 292 (98%) | 279 of 292 (96%) | 0 | 0 |
 | The testers' own sentences | 76 of 80 (95%) | 78 of 80 (98%) | 1 | 1 |
 
 ## What the later rounds changed
 
-After the first release, typed visits, three blind tests and a voice test each showed new faults. 74 cases were written for round two, 134 for round three and 50 for round four, in our own words, and half of each were held back.
+After the first release, typed visits, four blind tests and a voice test each showed new faults. 74 cases were written for round two, 134 for round three, 50 for round four and 34 for round five, in our own words, and half of each were held back.
 
 1. **The whole order.** Every word of an order lands in a field or stands on the line as said: "on both elbows", "not on an empty stomach", "max 3 in a week", "after the test dose".
 2. **"If" and "stop".** "Stop it if you feel giddy", "skip it if you skip the meal" and "stop five days before the operation" keep their condition. An extra dose "if BP goes above 160" no longer makes the daily one conditional.
@@ -52,13 +53,20 @@ After the first release, typed visits, three blind tests and a voice test each s
 10. **An order written short.** "Olmin 20 daily" in a doctor's note is an order, unless the words say the patient already takes it.
 11. **A dose with an exception.** "18 units at bedtime, but if the sugar is below 110 take only 12" keeps its 18 units, and the exception stands beside it whole. A second strength, as in "50 morning, 100 night", is never dropped.
 12. **Numbers that belong elsewhere.** A birth weight, an old weight or a lifting limit is not today's weight, and one medicine's words no longer carry the next one's timing.
+13. **Two people by name.** "Hema, you take cetirizine. Prabhu, you take amoxicillin" offers a page for Prabhu. A brother's syrup in the middle of his sister's visit goes to the tray, and when two are ill and nobody is named, the page asks whose it is.
+14. **A new dose for an old one.** "Mixtard 20 in the morning and 14 at night." "Make it 20 morning and 10 night." The doctor's dose is the order and the patient's is what it was.
+15. **What was meant whole.** "Do not take them together" never becomes "do not take iron", "5 days before that" brings the operation with it, and a single dose at night is once.
+
+### The faults the last tester found
+
+The reader and the page were both fixed with these 41 visits in view, so this shows that the fixes hold and says nothing about new visits. When the tester found them, 18 of 41 (44%) were right and 18 had a silent mistake on our count. Today 41 of 41 (100%) are right and 0 have a silent mistake.
 
 The same cases with the reader as first released and as it is now, both on today's page:
 
 | Cases | Right before | Right now | Silent before | Silent now |
 |---|---|---|---|---|
-| New, held back | 60 of 89 (67%) | 84 of 89 (94%) | 11 | 0 |
-| New, tuned on | 48 of 85 (56%) | 81 of 85 (95%) | 13 | 0 |
+| New, held back | 60 of 89 (67%) | 85 of 89 (96%) | 11 | 0 |
+| New, tuned on | 50 of 85 (59%) | 81 of 85 (95%) | 13 | 0 |
 | The testers' own sentences | 56 of 80 (70%) | 79 of 80 (99%) | 9 | 1 |
 
 Cases that got no answer from the first release, because of a shared rate limit, are left out of both sides.
@@ -66,21 +74,21 @@ The testers' sentences are there because they failed, so a low "before" is expec
 
 Two mistakes would be silent if the model made them, so code checks for both. To test that, each saved answer was given the mistake on purpose and today's code went over it:
 
-- A changed dose called "continue": put right in 52 of 58, when the old value was said in the visit. Missed: correct-continue-to-lower, repeat-nothing-to-repeat.
-- A new patient not noticed: found in 51 of 51.
+- A changed dose called "continue": put right in 64 of 70, when the old value was said in the visit. Missed: correct-continue-to-lower, repeat-nothing-to-repeat.
+- A new patient not noticed: found in 69 of 69.
 
 ## The four models
 
-Under load a visitor can get any model in the app, so all four ran the final set with the same instructions. gemma4 had been left out before round four, so it has 50 fewer cases and lacks the release tester's sentences. All are counted with today's code. The app asks the first three, in this order.
+Under load a visitor can get any model in the app, so all four ran the final set with the same instructions. gemma4 had been left out before round four, so it has 84 fewer cases and lacks the release tester's sentences. All are counted with today's code. The app asks the first three, in this order.
 
 | Model | All cases, right | Silent cases | New held back, right | Silent cases | Testers' sentences, right | Silent cases | No answer | Typical | Slowest 1 in 20 |
 |---|---|---|---|---|---|---|---|---|---|
-| deepseekv4.1-flash-1017-interactive | 463 of 490 (94%) | 0 | 124 of 129 (96%) | 0 | 114 of 115 (99%) | 1 | 0 | 0.48 s | 0.86 s |
-| deepseekv4.1-flash-1214 | 452 of 490 (92%) | 2 | 123 of 129 (95%) | 0 | 111 of 115 (97%) | 2 | 0 | 0.56 s | 1.31 s |
-| deepseekv4.1-flash-1017 | 450 of 490 (92%) | 2 | 123 of 129 (95%) | 0 | 112 of 115 (97%) | 1 | 0 | 0.60 s | 1.39 s |
+| deepseekv4.1-flash-1017-interactive | 496 of 524 (95%) | 0 | 140 of 146 (96%) | 0 | 114 of 115 (99%) | 1 | 0 | 0.49 s | 0.86 s |
+| deepseekv4.1-flash-1214 | 484 of 524 (92%) | 2 | 138 of 146 (95%) | 0 | 111 of 115 (97%) | 2 | 0 | 0.58 s | 1.35 s |
+| deepseekv4.1-flash-1017 | 482 of 524 (92%) | 2 | 138 of 146 (95%) | 0 | 112 of 115 (97%) | 1 | 0 | 0.62 s | 1.40 s |
 | gemma4, not used | 399 of 440 (91%) | 9 | 99 of 104 (95%) | 2 | 78 of 80 (98%) | 0 | 0 | 0.62 s | 1.33 s |
 
-The page's own checks cause some of these failures. Before the page, the reader's answer alone was right in 467 of 490 (95%) on deepseekv4.1-flash-1017-interactive, 458 of 490 (93%) on deepseekv4.1-flash-1214, 456 of 490 (93%) on deepseekv4.1-flash-1017, 399 of 440 (91%) on gemma4.
+The page's own checks cause some of these failures. Before the page, the reader's answer alone was right in 499 of 524 (95%) on deepseekv4.1-flash-1017-interactive, 490 of 524 (94%) on deepseekv4.1-flash-1214, 489 of 524 (93%) on deepseekv4.1-flash-1017, 399 of 440 (91%) on gemma4.
 Each model got one try per case, with no help from the next one. The instructions were tuned on the first model only.
 
 - **gemma4 is left out.** It had a silent mistake in 9 of our cases, against 0, 2, 2 for the others, and it costs three to five times as much. When the other three are full, the words wait a second or two and are sent again. A late page is better than a wrong one.
@@ -100,35 +108,39 @@ Each model got one try per case, with no help from the next one. The instruction
 - Temperature 0, thinking off, and a fixed answer shape checked with zod. Every quote and value is then found again in the text, and dropped if it isn't there.
 - Each try stops after 5 seconds plus 2 ms for each character. A hiccup or a broken answer is asked for once more, then the next model gets it.
 - The instructions were frozen before these runs and have not changed since. The reader's code was frozen for the runs and fixed after them, as the first table says.
-- Spent on all tests: about $13.07 of Gemini, all in the first round, and 346 Sarvam credits, worked out from token counts and list prices. The later rounds used 157 of those credits.
+- Spent on all tests: about $13.07 of Gemini, all in the first round, and 352 Sarvam credits, worked out from token counts and list prices. The later rounds used 163 of those credits.
 
 ## Three runs of the same thing
 
 | Run | New held back, right | Silent cases | Testers' sentences, right | Silent cases | All of ours, right | Silent cases | Typical |
 |---|---|---|---|---|---|---|---|
-| 1 | 124 of 129 (96%) | 0 | 79 of 80 (99%) | 1 | 463 of 490 (94%) | 0 | 0.48 s |
-| 2 | 124 of 129 (96%) | 0 | 79 of 80 (99%) | 0 | 462 of 490 (94%) | 0 | 0.48 s |
-| 3 | 124 of 129 (96%) | 0 | 79 of 80 (99%) | 1 | 464 of 490 (95%) | 0 | 0.49 s |
+| 1 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 1 | 496 of 524 (95%) | 0 | 0.49 s |
+| 2 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 0 | 495 of 524 (94%) | 0 | 0.48 s |
+| 3 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 1 | 497 of 524 (95%) | 0 | 0.49 s |
 
 Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the patient or the new-patient question.
 
 ## What was tested
 
-- 490 invented visits of our own as text, from the words to the finished page: 219 held back and 271 used for tuning. 115 more are the testers' own sentences.
+- 524 invented visits of our own as text, from the words to the finished page: 236 held back and 288 used for tuning. 115 more are the testers' own sentences.
 - 95 come from four design reports with duplicates merged. The rest were written for this test.
 - The messy visits follow what arXiv 2609.18390 measured in real Indian consultations. The polite ones copy the style of AI-written dialogues.
 - Every second case of each kind was held back. In the first round, the first held-back run gave a lower total than the tuned half, so 36 new practice cases were written and tuned on, without opening the held-back failures. 7 more come from faults seen on the running app.
 - 12 cases are written the way the two listeners write speech: Hindi in Devanagari, and numbers as words.
-- After final runs, 23 cases were corrected, either in the expected answer or in how it is counted, with the models' answers left as they were. Before the first of these, the first round had 74 of 90 held-back cases right and 3 with a silent mistake.
+- After final runs, 27 cases were corrected, either in the expected answer or in how it is counted, with the models' answers left as they were. Before the first of these, the first round had 74 of 90 held-back cases right and 3 with a silent mistake.
   - brand-unknown. It wanted a question about the name. The page now shows a note for a typed name it doesn't know, and asks only about a spoken one, which may be misheard. We changed what we want here, not a mistake in the case.
   - strength-amlodipine-50. It asked for one particular stop. The pad stops the print for the daily total and asks about the strength, which is as safe.
   - messy-child-ear. The mother doesn't know today's weight, so the scope's fifth rule says the print must stop.
+  - messy-hinglish-office. The page used to show "once daily after lunch" as the morning. It is once a day at lunch, and now shows as that.
   - polite-soap-pasted. "After each loose stool" is when to take it, not a daily timing, and the pad prints those words.
   - shorthand-stat-alternate. It wanted "HS prn" as every night. It means at bedtime, only if needed, so both must show.
+  - one-voice-refusal. The page used to show "once daily after lunch" as the morning. It is once a day at lunch, and now shows as that.
   - interrupt-order-split. It said the timing must be blank, but "bukhar aaye toh" does mean only if needed, as every other case has it.
+  - told-only-once. The page used to show "once daily after lunch" as the morning. It is once a day at lunch, and now shows as that.
   - stop-for-some-days. It wanted a plain stop. Five days and the restart must show, or the medicine never comes back.
   - r2-change-no-name. The answer stands. The page has the result of TSH 9 in the tray, and the counting called it a wrong number because the page also says TSH after 6 weeks.
   - r3-same-day-if-vomiting. The date was left out of the expected answer. The page had the right Wednesday.
+  - r3-stuck-capsule. The page used to show "once daily after lunch" as the morning. It is once a day at lunch, and now shows as that.
   - r3-for-yourself. The syrup comes in more than one strength and none was said, so the page is right to stop the print. The expected answer forgot that.
   - r3-father-gives-it. The syrup comes in more than one strength and none was said, so the page is right to stop the print. The expected answer forgot that.
   - r4-baby-gained. The drops come in more than one strength and none was said, so the page is right to stop the print.
@@ -144,7 +156,7 @@ Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the
   - rel-benadryl-tsf. It wanted a question about the size of the spoon. The tester's own answer is one teaspoon, 5 ml, which the page shows.
   - rel-half-hour-before. It looked for "12 units before dinner". The page shows 20-0-12 units, which says the same.
 - In the first round, every fact in the first run that no expected answer covered was read by eye. That found 4 more silent mistakes, and the cases and the scoring now count them.
-- No doctor has checked the expected answers. 94 cases need one, listed at the end.
+- No doctor has checked the expected answers. 100 cases need one, listed at the end.
 - Text cases skip hearing mistakes, which the speech test covers.
 
 ## By kind, first run
@@ -152,10 +164,11 @@ Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the
 | Kind | Cases | Right | With a silent mistake | Typical | Slowest 1 in 20 |
 |---|---|---|---|---|---|
 | tamil | 7 | 5 | 0 | 0.59 s | 0.74 s |
+| test-date | 4 | 3 | 0 | 0.35 s | 0.89 s |
+| once-only | 4 | 3 | 0 | 0.50 s | 0.53 s |
 | messy-visit | 24 | 19 | 0 | 0.86 s | 1.24 s |
 | interruption | 5 | 4 | 0 | 0.47 s | 0.63 s |
 | facts | 23 | 19 | 0 | 0.48 s | 0.76 s |
-| changed-dose | 12 | 10 | 0 | 0.49 s | 0.68 s |
 | referral | 6 | 5 | 0 | 0.53 s | 0.55 s |
 | child | 7 | 6 | 0 | 0.51 s | 0.63 s |
 | instructions | 7 | 6 | 0 | 0.41 s | 0.47 s |
@@ -163,6 +176,7 @@ Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the
 | not-an-order | 9 | 8 | 0 | 0.45 s | 0.56 s |
 | repeat | 9 | 8 | 0 | 0.49 s | 1.04 s |
 | return-visit | 24 | 22 | 0 | 0.42 s | 0.64 s |
+| changed-dose | 12 | 11 | 0 | 0.49 s | 0.68 s |
 | who-is-it | 12 | 11 | 0 | 0.50 s | 0.59 s |
 | whole-order | 14 | 13 | 0 | 0.41 s | 0.71 s |
 | whose-order | 16 | 15 | 0 | 0.54 s | 0.98 s |
@@ -200,7 +214,12 @@ Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the
 | borrowed | 4 | 4 | 0 | 0.53 s | 0.53 s |
 | weight | 6 | 6 | 0 | 0.54 s | 0.72 s |
 | script-name | 6 | 6 | 0 | 0.53 s | 0.64 s |
-| small-words | 6 | 6 | 0 | 0.48 s | 0.55 s |
+| small-words | 10 | 10 | 0 | 0.48 s | 0.65 s |
+| two-people | 10 | 10 | 0 | 0.63 s | 0.96 s |
+| answered-dose | 4 | 4 | 0 | 0.54 s | 0.60 s |
+| about-two | 2 | 2 | 0 | 0.85 s | 0.85 s |
+| no-old-dose | 4 | 4 | 0 | 0.52 s | 0.54 s |
+| event | 2 | 2 | 0 | 0.38 s | 0.38 s |
 
 ## The first comparison, with Google
 
@@ -250,6 +269,10 @@ These ran once.
 
 None.
 
+## Every failure, the faults the last tester found
+
+None.
+
 ## Every failure, held-back cases
 
 - **child-no-weight-no-amount** (child). Runs: seen, seen, seen.
@@ -277,8 +300,6 @@ None.
   - missed: complaint: cough (in the tray)
 - **r2-home-reading-is-not-an-order** (facts). Runs: seen, right, right.
   - missed: any: 140
-- **r2-change-no-name** (changed-dose). Runs: seen, right, seen.
-  - missed: any: tsh.*9 (in the tray)
 - **r2-change-tamil** (changed-dose). Runs: seen, seen, seen.
   - missed: complaint: burn/acid
 - **r3-right-elbow** (whole-order). Runs: seen, seen, seen.
@@ -287,6 +308,10 @@ None.
   - missed: advice: driv
 - **r4-tak-in-hindi** (small-words). Runs: right, seen, seen.
   - missed: advice: weight/वज़न (in the tray)
+- **r5-echo-review** (test-date). Runs: seen, right, seen.
+  - over-asked: concor timing: Once a day
+- **r5-one-time-only** (once-only). Runs: seen, seen, seen.
+  - over-asked: Forcan timing: Once only, now
 
 ## Every failure, tuned-on cases
 
@@ -421,3 +446,9 @@ None.
 - **r4-second-one-if-hindi**. The schedule here is written to be awkward, and nobody medical has checked it.
 - **r4-course-of-injections**. The schedule here is written to be awkward, and nobody medical has checked it.
 - **r4-course-of-injections-hindi**. The schedule here is written to be awkward, and nobody medical has checked it.
+- **r5-make-it-less**. The schedule here is written to be awkward, and nobody medical has checked it.
+- **r5-make-it-hindi**. The schedule here is written to be awkward, and nobody medical has checked it.
+- **r5-two-now-one**. The schedule here is written to be awkward, and nobody medical has checked it.
+- **r5-warf-new-dose**. The schedule here is written to be awkward, and nobody medical has checked it.
+- **r5-before-that**. The schedule here is written to be awkward, and nobody medical has checked it.
+- **r5-before-that-hindi**. The schedule here is written to be awkward, and nobody medical has checked it.

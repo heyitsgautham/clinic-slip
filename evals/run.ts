@@ -6,7 +6,7 @@ import type { Proposal } from "@/domain/types";
 import { extract } from "@/server/extract";
 import type { Facts, Orders } from "@/server/extract/wire";
 import { LlmError, type Model } from "@/server/llm";
-import { blind, cases, release } from "./cases";
+import { blind, cases, release, release2 } from "./cases";
 import { roundOf, segmentsOf, split, type Case } from "./case";
 import { padFor, scorePad } from "./pad";
 import { scoreProposal, type Problem } from "./score";
@@ -144,7 +144,7 @@ if (process.argv[1]?.endsWith("run.ts")) {
   const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? "true"]));
   const halves = split(cases);
   // The testers' own sentences are never tuned on, so they run only when asked for by name.
-  const list = (args.blind ? blind : args.release ? release : cases).filter(
+  const list = (args.blind ? blind : args.release ? release : args.release2 ? release2 : cases).filter(
     (c) => (!args.id || args.id.split(",").includes(c.id)) && (!args.kind || c.kind === args.kind) && (!args.round || String(roundOf(c.id)) === args.round) && (!args.split || args.split === "all" || halves.get(c.id) === args.split),
   );
   for (const name of (args.model ?? "deepseek-interactive").split(",")) {

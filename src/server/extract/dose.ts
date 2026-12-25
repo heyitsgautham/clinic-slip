@@ -91,6 +91,32 @@ export function twoStrengths(text: string): { strength: Range; day: Range; secon
   return { strength: at(first), day: at(day), second: { start: second.start + lead, end: second.end } };
 }
 
+// ---------- "Make it 20 morning and 10 night" ----------
+
+const COUNT = "(?:\\d+(?:\\.\\d+)?|half|one|two|three|four|five|six|eight|ten|twelve|fourteen|fifteen|sixteen|eighteen|twenty|thirty|forty|aadh[aie]|ek|do|teen|char|chaar|paanch|chhe|aath|das|barah|chaudah|pandrah|solah|bees|एक|दो|तीन|आधी)";
+const EACH = `${COUNT}${UNIT}\\s+(?:${DAY})`;
+const EACH_TURNED = `(?:${DAY})\\s+${COUNT}${UNIT}(?![\\p{L}\\p{N}])`;
+const DAY_DOSES = new RegExp(`${W}(?:${EACH}(?:${NEXT}${EACH})*|${EACH_TURNED}(?:${NEXT}${EACH_TURNED})*)`, "giu");
+/** "20 morning and 10 night", "subah 28 aur raat ko 18": the longest run of doses at times of day. */
+export function dayDoses(text: string): Range | null {
+  const runs = [...text.matchAll(DAY_DOSES)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  return runs.sort((a, b) => b.end - b.start - (a.end - a.start))[0] ?? null;
+}
+/** The doctor sets a new dose, in a sentence that doesn't name the medicine. */
+export const setsDose = (words: string) => /(?<!\p{L})(?:make (?:it|that)|bring (?:it|that)|take|give|now|from (?:today|tonight|tomorrow)|then|reduce|increase|cut|change|go (?:up|down)|let it be|only|ab|aaj se|kal se|kar (?:do|dijiye|dete|lo)|karo|lena|lo|lijiye|kam|badha|inime|innimel)(?!\p{L})|कर (?:दो|दीजिए|लो)|अब|आज से|இனிமே/iu.test(words) && /\d|(?<!\p{L})(?:half|one|two|three|four|five|six|eight|ten|twelve|twenty|thirty|aadh|ek|do|teen)/iu.test(words) && !/[?？]\s*$/.test(words);
+/** "How much are you taking?", "kitna le rahe ho?" */
+export const asksDose = (words: string) => /[?？]\s*$/.test(words) && /(?<!\p{L})(?:how (?:much|many|often)|what dose|which dose|what strength|dose|kitn[aei]|kaunsi dose|evvalavu|ethana|ethanai)(?!\p{L})|कितन|எவ்வளவு|எத்தனை/iu.test(words);
+
+// ---------- Once only, and "before that" ----------
+
+/** "Single dose", "sirf ek baar". "Only once a day" is every day. */
+export const onceOnly = (text: string): Range | null => {
+  const m = /(?<!\p{L})(?:single (?:oral )?dose(?: only)?|one dose only|one[- ]time(?: only)?|once only|only once(?!\s*,?\s*(?:a|per|in|every|daily|at)(?!\p{L}))|(?:sirf|bas|keval) ek (?:hi )?(?:baar|dose|khuraak)|ek hi (?:baar|dose|khuraak)|ek baar (?:hi|bas)|bas ek baar|stat dose|single shot|ore oru (?:thadava|murai|velai)|oru thadava(?:i)? mattum)(?!\p{L})|(?:सिर्फ़?|बस|केवल) एक (?:ही )?(?:बार|खुराक)|एक ही (?:बार|खुराक)|ஒரே (?:ஒரு )?(?:தடவை|முறை|வேளை)|ஒரு (?:தடவை|முறை) மட்டும்/iu.exec(text);
+  return m && { start: m.index, end: m.index + m[0].length };
+};
+/** "5 days before that" says nothing without what "that" is. */
+export const pointsBack = (words: string) => /(?<!\p{L})(?:(?:before|after|until|till|from) (?:that|it|this|then|the same)|the day (?:after|before)(?!\s+(?:tomorrow|yesterday|the|your|surgery|operation))|by then|on that day|with it|usse|us ?se|uske|us din|adhukku|athukku)(?!\p{L})|उससे|उसके|उस दिन|அதுக்கு|அதற்கு/iu.test(words);
+
 // ---------- An old medicine, or an order ----------
 
 const TAKEN =

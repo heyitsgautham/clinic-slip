@@ -410,7 +410,7 @@ export const visits: Case[] = [
       "Gym heavy weights avoid. Physio start karo. See me in two weeks with X-ray",
     ],
     orders: [
-      { name: "Etoshine", act: "start", s: "90", t: "once daily = 1-0-0", d: "five days = 5", f: "after lunch = after" },
+      { name: "Etoshine", act: "start", s: "90", t: "once daily = 0-1-0", d: "five days = 5", f: "after lunch = after" },
       { name: "Nervijen Plus", act: "start", a: "one = 1 tablet", t: "at night = 0-0-1", d: "a month = 30" },
     ],
     has: {
@@ -422,6 +422,7 @@ export const visits: Case[] = [
     absent: ["weak"],
     review: "two weeks = 14",
     medical: DOSE,
+    corrected: "The page used to show \"once daily after lunch\" as the morning. It is once a day at lunch, and now shows as that.",
   },
   {
     id: "messy-dengue-worry",

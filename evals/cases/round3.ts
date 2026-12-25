@@ -816,7 +816,8 @@ export const round3: Case[] = [
     kind: "voice",
     from: "voice test",
     text: ["CapsuleBecosules.", "One daily.", "After lunch.", "Two weeks."],
-    orders: [{ name: "Becosules", act: "start", t: "daily = 1-0-0", f: "after lunch = after", d: "two weeks = 14" }],
+    orders: [{ name: "Becosules", act: "start", t: "daily = 0-1-0", f: "after lunch = after", d: "two weeks = 14" }],
+    corrected: "The page used to show \"once daily after lunch\" as the morning. It is once a day at lunch, and now shows as that.",
   },
   {
     id: "r3-stuck-syrup",
