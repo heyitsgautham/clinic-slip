@@ -475,7 +475,7 @@ function Medicine({ line, number, open, view, onEdit, onUndo, onMove, visit, pad
       {!openStops.length && questions.length > 0 && (
         <div className="ask">
           {why.map((mark) => (
-            <p key={mark.code} className="ask-why">
+            <p key={mark.code + mark.message} className="ask-why">
               {mark.code === "listeners-differ" ? "Two listeners heard this differently." : mark.message}
             </p>
           ))}
@@ -510,7 +510,7 @@ function Medicine({ line, number, open, view, onEdit, onUndo, onMove, visit, pad
 
       {!openStops.length &&
         alone.map((mark) => (
-          <div key={mark.code} className="ask">
+          <div key={mark.code + mark.message} className="ask">
             <Question text={mark.message}>
               <div className="choices">
                 <button type="button" className="choice" onClick={() => onEdit(keepMark(mark, "Checked"))}>

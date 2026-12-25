@@ -13,7 +13,7 @@ import {
   useStore,
   type Finished,
 } from "@/client/visit/store";
-import { isOffPaper, type Asked, type Visit } from "@/client/visit/visit";
+import { isOffPaper, visitMarks, type Asked, type Visit } from "@/client/visit/visit";
 import { hasContent, mustAsk, pageName, whoIs } from "@/client/visit/who";
 import { Choices, clock, Proof } from "./bits";
 import { ageSex, ageText, fromDate, knownAllergies, longDate, parseAge, parseWeight, VITALS } from "./format";
@@ -46,6 +46,7 @@ const NOT_SAID: Field<unknown> = { value: null, text: "", state: "blank", eviden
 
 export function LinePanel({
   visit,
+  pad,
   line,
   first,
   onEdit,
@@ -53,7 +54,7 @@ export function LinePanel({
 }: Common & { line: MedicineLine; /** The value to open for changing straight away. */ first?: Asked }) {
   const [editing, setEditing] = useState<string | null>(first ?? null);
   const notes = line.marks.filter((m) => m.level === "note");
-  const source = line.marks.filter((m) => m.source);
+  const source = [...line.marks, ...visitMarks(pad).filter((m) => m.lineIds.includes(line.id))].filter((m) => m.source);
   return (
     <>
       <Proof visit={visit} evidence={line.evidence} />
@@ -102,7 +103,7 @@ export function LinePanel({
           <summary>Where these checks come from</summary>
           <ul>
             {source.map((m) => (
-              <li key={m.code}>
+              <li key={m.code + m.message}>
                 {m.message} <small>{m.source}</small>
               </li>
             ))}
@@ -694,6 +695,7 @@ const PLACES: { section: FactSection | "medicines"; label: string }[] = [
   { section: "medicines", label: "Medicine" },
   { section: "complaints", label: "Complaint" },
   { section: "history", label: "History" },
+  { section: "allergies", label: "Allergy" },
   { section: "tests", label: "Test" },
   { section: "advice", label: "Advice" },
 ];

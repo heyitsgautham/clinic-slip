@@ -91,7 +91,7 @@ describe("the paper", () => {
       visit,
       withLine(pad, { status: "stopped", duration: { ...pad.medicines[0].duration, text: "", value: null } }),
     );
-    expect(patient).toContain(`Zifi ${patientLabels("hi").stopped}`);
+    expect(patient).toContain(`Zifi 200 mg ${patientLabels("hi").stopped}`);
     expect(patient).not.toContain("“");
   });
 
@@ -223,7 +223,7 @@ describe("the paper", () => {
     const doubt = halves(visit, withLine(pad, { status: "taking", name: { ...m.name, state: "check" } }));
     expect(doubt.chemist).toContain("Zifi to confirm 200 mg");
     expect(doubt.chemist).toMatch(/Twice a day/i);
-    expect(doubt.patient).toContain(`Zifi ${patientLabels("hi").checkFirst}`);
+    expect(doubt.patient).toContain(`Zifi 200 mg ${patientLabels("hi").checkFirst}`);
   });
 
   it("tells not asked from none, and leaves a line for a sex nobody gave", () => {
@@ -285,4 +285,76 @@ describe("marks about several medicines", () => {
     expect(openStops(pad)).toHaveLength(1);
     expect(visitMarks(pad).filter((m) => m.level === "stop")).toHaveLength(1);
   });
+});
+
+describe("the dose under the sun and the moon", () => {
+  const paper = (order: string, edits: { field: keyof MedicineLine; text: string }[] = [], lang: PatientLang = "en") => {
+    const visit = visitWith([order], lang);
+    visit.edits.push(...edits.map((e) => ({ kind: "field" as const, lineId: "m0", ...e })));
+    return halves(visit, padOf(visit));
+  };
+  it.each(["en", "hi", "ta"] as const)("prints a decimal once, in %s", (lang) => {
+    for (const ml of ["4.2", "3.2", "1.8", "2.5"]) {
+      const { patient } = paper(`Calpol 120/5 syrup ${ml} ml morning and night 3 days`, [], lang);
+      // The 5 ml of "120 mg/5 ml" is the strength.
+      const doses = patient.replace(/\/5 ml/g, "").match(/[\d.½]+ ?ml/g)!.map((x) => x.replace(/ ?ml/, ""));
+      expect(doses).toHaveLength(4);
+      expect(new Set(doses)).toEqual(new Set([ml]));
+    }
+  });
+  it.each([
+    ["Lantus 12 units at night", "amount", "6 to 8 units", /12/],
+    ["Telma 40 1-0-0 for 5 days", "amount", "a couple", /1 tablet/],
+  ] as const)("%s, changed to %s %s, keeps no old number", (order, field, text, old) => {
+    const { chemist, patient } = paper(order, [{ field, text }]);
+    expect(chemist).toContain(text);
+    expect(patient).toContain(text);
+    expect(patient).not.toMatch(old);
+  });
+  it("an insulin's new time and dose replace the old ones", () => {
+    const at = (order: string, text: string) => paper(order, [{ field: "timing", text }]);
+    expect(at("Lantus 14 units at night", "18 at night").patient).toContain("Night 18 units");
+    expect(at("Lantus 14 units at night", "in the morning").patient).toContain("Morning 14 units");
+    const two = at("Mixtard 30/70 20-0-10", "18 morning, 8 night");
+    expect(two.chemist).toContain("18-0-8");
+    expect(two.patient).toContain("Morning 18 units, night 8 units");
+    // Nobody can say how two old doses go into one new time.
+    expect(at("Mixtard 30/70 20-0-10", "at night").patient).not.toMatch(/\b(?:1|10|20) units?/);
+  });
+  it("words that replace the schedule leave no count beside them", () => {
+    const { patient } = paper("Telma 40 once daily, hold if SBP below 100");
+    expect(patient).toContain("hold if SBP below 100");
+    expect(patient).not.toMatch(/ [–✓1] /);
+  });
+  it("a cream has a tick and not a number", () => expect(paper("Candid cream 1-0-1 for 7 days").patient).toMatch(/✓/));
+  it.each([
+    ["Glycomet 500 1-0-1 for 5 days", "food", "skip if not eating"],
+    ["Glycomet 500 1-0-1 for 5 days", "duration", "until the day before surgery"],
+    ["Glycomet 500 1-0-1 for 5 days", "timing", "with the big meal of the day"],
+  ] as const)("%s, with %s %s, says it on both halves", (order, field, text) => {
+    const { chemist, patient } = paper(order, [{ field, text }]);
+    expect(chemist).toContain(text);
+    expect(patient).toContain(text);
+  });
+});
+
+it("a warning kept for one medicine is open again when another joins it", () => {
+  const visit = visitWith(["Calpol 250/5 syrup 3 ml BD 3 days"]);
+  visit.patient.ageYears = 5;
+  const stop = openStops(padOf(visit))[0];
+  visit.edits.push(keepMark(stop, "Weighed at home"));
+  expect(openStops(padOf(visit))).toHaveLength(0);
+  visit.edits.push({ kind: "add-medicine", id: "m9", text: "Azithral 500 OD 3 days" });
+  expect(openStops(padOf(visit))).toHaveLength(1);
+});
+
+it("an old weight is good for a grown patient, and for a child only for a month", () => {
+  const stops = (ageYears: number, since: string) => {
+    const visit = visitWith(["Calpol 250/5 syrup 5 ml TDS 3 days"], "en", { weightFrom: { kg: 14, since } });
+    visit.patient.ageYears = ageYears;
+    return openStops(padOf(visit)).map((m) => m.message);
+  };
+  expect(stops(5, "2026-12-10")).toEqual([]);
+  expect(stops(5, "2025-06-03")).toEqual(["Child's weight not recorded. Dose can't be checked."]);
+  expect(stops(40, "2025-06-03")).toEqual([]);
 });

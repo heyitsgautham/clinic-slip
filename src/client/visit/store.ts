@@ -7,6 +7,7 @@ import { resendSaved, type RecorderState } from "@/client/audio";
 import type { MedicineList } from "@/domain/medicines";
 import { loadFullList } from "@/domain/national";
 import { buildPad } from "@/domain/pad";
+import { CHILD_AGE, CHILD_WEIGHT } from "@/domain/rule-tables";
 import type { Edit, Evidence, Field, MedicineLine, Pad, Patient, PreviousVisit, Segment } from "@/domain/types";
 import { CASES, type HardCase } from "@/samples/cases";
 import { SAMPLES } from "@/samples/visits";
@@ -114,6 +115,14 @@ const subscribe = (tell: () => void) => {
 export const getState = () => state;
 export const useStore = (): State => useSyncExternalStore(subscribe, getState, () => FIRST);
 
+const WEIGHT_DAYS = 30;
+/** What an earlier weight is still good for. A dose goes by a child's weight, and 14 kg from last year is not today's. */
+function oldWeight({ weightFrom, patient, date }: Visit): number | null {
+  if (!weightFrom) return null;
+  const grown = patient.ageYears !== null ? patient.ageYears >= CHILD_AGE : weightFrom.kg >= CHILD_WEIGHT;
+  return grown || Date.parse(date) - Date.parse(weightFrom.since) <= WEIGHT_DAYS * 86_400_000 ? weightFrom.kg : null;
+}
+
 /** The page for a visit. Samples always use the built-in list, so they look the same for everyone. */
 export function buildFor(visit: Visit, settings: Settings, list: MedicineList | null = state.list): Pad {
   const pregnancy = oldPregnancy(visit);
@@ -125,8 +134,8 @@ export function buildFor(visit: Visit, settings: Settings, list: MedicineList | 
       edits: visit.edits,
       patient: {
         ...visit.patient,
-        // An old weight counts only until today's is said or typed.
-        weightKg: visit.patient.weightKg ?? (visit.proposal.patient.weightKg === null ? (visit.weightFrom?.kg ?? null) : null),
+        // An old weight counts only until today's is said or typed, and for a growing child only for a month.
+        weightKg: visit.patient.weightKg ?? (visit.proposal.patient.weightKg === null ? oldWeight(visit) : null),
       },
       previous: visit.previous,
       habits: settings.habits,
@@ -330,6 +339,12 @@ export function throwAway() {
   void deleteSoundOf(gone);
 }
 
+/** A page nobody has used takes today's date. Left open overnight, it once dated the first patient of the morning a day early. */
+function wakeUp() {
+  const { visit } = state;
+  if (!visit.sampleId && !visit.signedAt && !hasContent(visit) && visit.date !== today()) set({ visit: { ...visit, date: today() } });
+}
+
 /** Changes the open visit and saves it, so a refresh or a closed tab loses nothing. */
 function update(visit: Visit) {
   if (visit === state.visit) return;
@@ -359,6 +374,7 @@ export function openSample(id: string) {
  * A sample with an earlier slip keeps its patient, because the repeat visit is there to be tried.
  */
 export function ownVisit(): Visit {
+  wakeUp();
   const { visit } = state;
   if (!visit.sampleId && !visit.signedAt && !caseOf(visit)) return visit;
   return visit.sampleId && visit.previous ? openBlank(visit.patient, visit.previous, visit.sampleId) : openBlank();
@@ -408,6 +424,7 @@ export async function begin() {
   // Someone who has used the pad before gets a blank page, not a sample.
   if (comesBack && untouched) {
     set({ visit: comesBack });
+    wakeUp();
     wantFullList();
     opened();
   } else if (untouched && (settings.started || hasReturned())) openBlank();
@@ -420,6 +437,7 @@ export async function begin() {
   };
   readAll();
   window.addEventListener("online", readAll);
+  document.addEventListener("visibilitychange", wakeUp);
   // Sound that a reloaded or closed page left behind goes out again, whether its page is open or waiting.
   await resendSaved([state.visit.id, ...ours]).catch(() => {});
   await counted();
@@ -708,10 +726,14 @@ export async function addPhoto(file: Blob): Promise<void> {
 
 // ---------- The doctor's changes ----------
 
-export const edit = (change: Edit) => update(addEdit(state.visit, change));
+export const edit = (change: Edit) => {
+  wakeUp();
+  update(addEdit(state.visit, change));
+};
 export const undoEdit = (change: Edit) => update(withoutEdit(state.visit, change));
 
 export function setPatient(patient: Patient) {
+  wakeUp();
   const before = state.visit.revision;
   update(changePatient(state.visit, patient));
   if (state.visit.revision !== before) void read();
@@ -741,6 +763,7 @@ function fromBefore({ visit, pad }: Finished, date: string): Pick<Visit, "patien
 
 /** Links the open page to an earlier visit. What was typed today stays, and everything recorded before comes with it. */
 export function setPrevious(finished: Finished) {
+  wakeUp();
   const { visit } = state;
   const old = fromBefore(finished, visit.date);
   const typed = visit.patient;

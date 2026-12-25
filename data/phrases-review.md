@@ -152,6 +152,7 @@ A wrong word here could harm someone.
 | titleReview | Next visit | अगली बार कब आना है | அடுத்த முறை எப்போது வர வேண்டும் |  |
 | review | Come back on {n} | {n} को दोबारा दिखाएं | {n} அன்று மீண்டும் வரவும் |  |
 | titleAllergy | Allergy | एलर्जी | ஒவ்வாமை |  |
+| toConfirm | to confirm | डॉक्टर से पक्का करें | டாக்டரிடம் உறுதி செய்யவும் |  |
 | readToYou | Ask the doctor or chemist to read this line to you | जो लाइन अंग्रेज़ी अक्षरों में है, वह डॉक्टर या दवा की दुकान वाले से पढ़वा लें | ஆங்கில எழுத்தில் உள்ள வரியை டாக்டரிடமோ மருந்துக் கடையிலோ படித்துக் காட்டச் சொல்லவும் |  |
 | month | January | जनवरी | ஜனவரி |  |
 | month | February | फरवरी | பிப்ரவரி |  |

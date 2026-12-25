@@ -2,8 +2,8 @@
 
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { patientFact, readToYou } from "@/domain/patient-fact";
-import { unitForForm } from "@/domain/parse";
-import { amountAt, patientLabels, patientReview } from "@/domain/patient-text";
+import { half } from "@/domain/parse";
+import { amountAt, amountUnit, inOwnWords, patientLabels, patientReview } from "@/domain/patient-text";
 import { reasonText } from "@/domain/review";
 import type { FactLine, Field, MedicineLine, Pad, PatientLang, Timing } from "@/domain/types";
 import type { Settings } from "@/client/visit/settings";
@@ -198,12 +198,12 @@ const Blank = ({ children }: { children: string }) => (
 );
 
 /** Whatever is still a question on the screen is still a question on the paper. */
-const Said = ({ text, doubt }: { text: string; doubt?: boolean }) =>
+const Said = ({ text, doubt, ask = "to confirm" }: { text: string; doubt?: boolean; ask?: string }) =>
   doubt ? (
     <span className="p-doubt">
       {text}
       {text && " "}
-      <small>to confirm</small>
+      <small>{ask}</small>
     </span>
   ) : (
     text
@@ -393,8 +393,9 @@ const TIMES = [
   { key: "night", Icon: Night },
 ] as const;
 
-const FRACTION: Record<number, string> = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
-const count = (n: number) => (Number.isInteger(n) ? String(n) : `${Math.floor(n) || ""}${FRACTION[n % 1] ?? n}`);
+
+/** "Telma 40 mg" to stop and "Telma 80 mg" to take are two lines, and only the strength tells them apart. */
+const medicineName = (m: MedicineLine) => [m.name.text, m.strength.state !== "check" && m.strength.text].filter(Boolean).join(" ");
 
 /** The doctor's own words, exactly as said, for whatever the checked phrases can't say. */
 const Words = ({ list }: { list: string[] }) => list.map((words) => <span key={words}>“{words}” </span>);
@@ -405,7 +406,7 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
   const orders = pad.medicines.filter(isOrder);
   const stopped = pad.medicines.filter((m) => m.status === "stopped");
   // With no fixed times of day to print, there is nothing to put under the sun and the moon.
-  const daily = orders.flatMap((m) => (m.timing.value?.kind === "daily" && patientLine(pad, m, lang).settled ? [m.timing.value] : []));
+  const daily = orders.flatMap((m) => (m.timing.value?.kind === "daily" && patientLine(pad, m, lang).settled && !inOwnWords(m) ? [m.timing.value] : []));
   const evening = daily.some((timing) => timing.evening > 0);
   const times = daily.length ? TIMES.filter((time) => time.key !== "evening" || evening) : [];
 
@@ -413,11 +414,12 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
   const dose = (m: MedicineLine, timing: Extract<Timing, { kind: "daily" }>, key: (typeof TIMES)[number]["key"]) => {
     if (!timing[key]) return <span className="t-none">–</span>;
     const amount = m.amount.value;
-    const unit = amount?.unit ?? unitForForm(m.form.value ?? "");
-    const much = unit === "application" ? timing[key] : amountAt(timing, amount, unit, key);
+    const unit = amountUnit(m);
+    // A cream is put on, and a number under the sun would read as a count of something.
+    const much = unit === "application" ? null : amountAt(timing, amount, unit, key);
     // When, but not how much. The words beside it say to ask.
-    if (much === null) return <span className="t-dose">{unit ? "✓" : count(timing[key])}</span>;
-    return <span className="t-dose">{`${count(much)} ${unit === "ml" ? "ml" : ""}`.trim()}</span>;
+    if (much === null) return <span className="t-dose">{unit || m.amount.text ? "✓" : half(timing[key])}</span>;
+    return <span className="t-dose">{unit === "ml" ? `${much} ml` : half(much)}</span>;
   };
 
   const blocks: Block[] = [];
@@ -461,7 +463,7 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
           </div>
           <span className="t-times">
             {/* A dose the doctor hasn't confirmed must not reach the patient as a number to follow. */}
-            {timing?.kind === "daily" && how.settled && times.map(({ key }) => <span key={key}>{dose(m, timing, key)}</span>)}
+            {timing?.kind === "daily" && how.settled && !inOwnWords(m) && times.map(({ key }) => <span key={key}>{dose(m, timing, key)}</span>)}
           </span>
         </div>
       ),
@@ -473,7 +475,7 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
       key: `t-${m.id}`,
       node: (
         <p className="t-line">
-          <b lang="en">{m.name.text}</b> {how.text} {!how.settled && how.words.length > 0 && <span lang="en">Stop </span>}
+          <b lang="en">{medicineName(m)}</b> {how.text} {!how.settled && how.words.length > 0 && <span lang="en">Stop </span>}
           <Words list={how.words} />
         </p>
       ),
@@ -486,7 +488,7 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
       key: `t-${m.id}`,
       node: (
         <p className="t-line">
-          <b lang="en">{m.name.text}</b> {how.text} <Words list={how.words} />
+          <b lang="en">{medicineName(m)}</b> {how.text} <Words list={how.words} />
         </p>
       ),
     });
@@ -502,7 +504,7 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
             {list.map((f, i) => (
               <Fragment key={f.id}>
                 {i > 0 && between}
-                <Said text={patientFact(f, lang, visit.segments)} doubt={f.state === "check"} />
+                <Said text={patientFact(f, lang, visit.segments)} doubt={f.state === "check"} ask={t.toConfirm} />
               </Fragment>
             ))}
           </span>

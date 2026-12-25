@@ -688,3 +688,15 @@ test("changing the patient keeps the words being typed for them", async ({ page 
   await expect(page.getByLabel("What was said")).toHaveValue("Doctor: Dolo allergy. No Crocin.");
   await expect(page.getByLabel("All of this is the doctor speaking")).toBeChecked();
 });
+
+test("a blank page left open overnight takes the new day's date", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-25T22:00:00+05:30") });
+  await page.reload();
+  await newPatient(page);
+  await expect(strip(page)).toContainText("25 Dec 2026");
+  await page.clock.setFixedTime(new Date("2026-12-26T09:00:00+05:30"));
+  await page.getByRole("button", { name: "Add a medicine" }).click();
+  await page.getByLabel("Medicine line").fill("Telma 40 OD 30 days");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(strip(page)).toContainText("26 Dec 2026");
+});

@@ -332,11 +332,11 @@ export const isHold = (line: MedicineLine): boolean =>
   (line.hold === true || (line.status === "continue" && saysItAll(line) && Boolean(find(plain(line.asSaid!.text), STOPPING))));
 
 export function countMedicines(pad: Pad): Counts {
-  const of = (status: string) => pad.medicines.filter((m) => m.status === status).length;
+  const of = (status: string) => pad.medicines.filter((m) => m.status === status && !isHold(m)).length;
   return {
     heard: pad.medicines.length,
     news: of("new"),
-    continued: of("continue") - pad.medicines.filter(isHold).length,
+    continued: of("continue"),
     held: pad.medicines.filter(isHold).length,
     changed: of("changed"),
     stopped: of("stopped"),
@@ -427,6 +427,7 @@ export const keepMark = (mark: Mark, reason: string): Edit => ({
   code: mark.code,
   reason,
   message: mark.message,
+  lineIds: mark.lineIds,
 });
 
 /** The doctor's own answer to this mark. A dose that has changed since has a new message, and is asked about again. */
@@ -436,5 +437,6 @@ export const keepOf = (edits: Edit[], mark: Mark) =>
       e.kind === "keep" &&
       e.code === mark.code &&
       (mark.lineIds.includes(e.lineId) || !mark.lineIds.length) &&
+      (!e.lineIds || mark.lineIds.every((id) => e.lineIds!.includes(id))) &&
       (!e.message || e.message === mark.message),
   );
