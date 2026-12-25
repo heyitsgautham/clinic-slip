@@ -72,6 +72,11 @@ export type ProposedMedicine = {
   previously: string | null;
   /** The words that cancelled or replaced it. */
   cancelledBy?: Quote | null;
+  /**
+   * Exact words of the order that fit no field above, such as "left knee", "in a glass of water", "after test dose",
+   * "five days before the operation" or "increase to 14 units after 1 week". Never dropped, never summarised.
+   */
+  instructions?: string[];
   /** Whose medicine it is, when the words say. "other" and "unclear" never reach the pad. */
   about?: "patient" | "other" | "unclear";
 };
@@ -97,12 +102,14 @@ export type Proposal = {
   medicines: ProposedMedicine[];
   tests: ProposedFact[];
   advice: ProposedFact[];
+  /** `text` is when, then any condition after a comma: "5 days", or "3 days, if the fever continues". */
   review: { quotes: Quote[]; text: string } | null;
   /** Said by the doctor, as in "same medicines", "baaki dawai same". */
   repeatPrevious: { quotes: Quote[]; exceptNames: string[] } | null;
   /** Timing the doctor told the patient, separate from the order, for the said-twice check. */
   toldPatient: { quotes: Quote[]; medicineName: string; timing: string | null; duration: string | null }[];
-  patient: { ageYears: number | null; weightKg: number | null; pregnant: boolean | null; quotes: Quote[] };
+  /** Name and sex only when said. Age in years, so 8 months is 8/12. */
+  patient: { ageYears: number | null; weightKg: number | null; pregnant: boolean | null; name?: string | null; sex?: "F" | "M" | "other" | null; quotes: Quote[] };
   /** A new patient seems to have started. */
   newPatientAt: Quote | null;
 };
@@ -146,6 +153,8 @@ export type Timing =
    */
   | { kind: "spaced"; times: number; days: number; per?: "week" | "month"; on?: string[] }
   | { kind: "once" }
+  /** Rehydration drinks, sipped through the day. It has no count, so nothing is added up. */
+  | { kind: "sips" }
   | { kind: "asNeeded"; maxPerDay?: number };
 
 export type Amount = { value: number; unit: "tablet" | "capsule" | "ml" | "drop" | "puff" | "unit" | "sachet" | "application" | "spoon" };
@@ -203,6 +212,11 @@ export type MedicineLine = {
   steps?: { amount: Amount | null; timing: Timing | null; duration: Duration | null; text: string; evidence: Evidence[] }[];
   /** "40 mg" on a line that changed to 80 mg. */
   previously?: string;
+  /**
+   * The doctor's own words for whatever the fields don't cover, printed on both halves exactly as said.
+   * State "check" when code couldn't tell what they change, and then the timing must not print as a settled pattern.
+   */
+  asSaid?: Field<string>;
   marks: Mark[];
   /** True when the doctor told the patient the same timing. */
   saidTwice?: boolean;
@@ -229,6 +243,8 @@ export type TrayItem = {
 };
 
 export type Pad = {
+  /** Said in this visit. The patient box fills from these, and the doctor's own entry always wins. */
+  who?: { name?: Field<string>; ageYears?: Field<number>; sex?: Field<"F" | "M" | "other">; weightKg?: Field<number> };
   complaints: FactLine[];
   history: FactLine[];
   allergies: FactLine[];
@@ -237,7 +253,11 @@ export type Pad = {
   medicines: MedicineLine[];
   tests: FactLine[];
   advice: FactLine[];
-  review: Field<{ days: number; date: string }>;
+  /**
+   * `reason` is set when the visit is only "if", as in "come back if the fever continues".
+   * Show `reasonText(reason, lang)` from review.ts beside the date. `text` already ends with it in English.
+   */
+  review: Field<{ days: number; date: string; reason?: string }>;
   tray: TrayItem[];
   /** Marks that belong to the visit, not one line. */
   marks: Mark[];

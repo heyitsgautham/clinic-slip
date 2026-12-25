@@ -19,6 +19,9 @@ Reviewers are not doctors, will open the link on a laptop or phone, and will try
 6. Never silently correct. Show what was heard and ask.
 7. Only the five stops listed in the scope can block a print, and the doctor can keep any of them with a reason.
 
+8. **Understand the whole order or show the doctor's own words.** Every meaningful word inside an order must be used by a field or appear in `asSaid`. If a word is left over that could change who, what, how much, when, how long, where or whether, the line shows those words as spoken, on the page and on both halves of the paper, and the fields they touch are not shown as settled. A neat wrong schedule is the worst thing this app can print.
+9. **One patient, one page.** Nothing from one visit may reach another except through a named repeat of the same patient, and a repeat always brings the allergies.
+
 ## Shape of the system
 
 There is no database and no login.
