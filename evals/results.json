@@ -48,22 +48,22 @@
  "totals": {
   "all": {
    "cases": 614,
-   "right": 582,
-   "silent": 2,
-   "casesWithSilent": 2,
-   "problems": 36,
+   "right": 585,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 31,
    "readerRight": 571,
-   "readerSilent": 28,
+   "readerSilent": 27,
    "failed": 0,
    "msTypical": 505,
    "ms95": 886
   },
   "tuning": {
    "cases": 312,
-   "right": 300,
+   "right": 301,
    "silent": 0,
    "casesWithSilent": 0,
-   "problems": 13,
+   "problems": 12,
    "readerRight": 301,
    "readerSilent": 10,
    "failed": 0,
@@ -72,24 +72,24 @@
   },
   "heldBack": {
    "cases": 302,
-   "right": 282,
-   "silent": 2,
-   "casesWithSilent": 2,
-   "problems": 23,
+   "right": 284,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 19,
    "readerRight": 270,
-   "readerSilent": 18,
+   "readerSilent": 17,
    "failed": 0,
    "msTypical": 515,
    "ms95": 916
   },
   "heldBackNew": {
    "cases": 212,
-   "right": 202,
-   "silent": 2,
-   "casesWithSilent": 2,
-   "problems": 12,
+   "right": 204,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 8,
    "readerRight": 192,
-   "readerSilent": 15,
+   "readerSilent": 14,
    "failed": 0,
    "msTypical": 520,
    "ms95": 881
@@ -2841,7 +2841,7 @@
    "cases": 232,
    "sameSlip": 217,
    "sameVerdict": 225,
-   "rightEveryTime": 211,
+   "rightEveryTime": 212,
    "silentOnce": 0,
    "silentEver": 0
   },
@@ -2888,24 +2888,24 @@
    "used": true,
    "all": {
     "cases": 614,
-    "right": 582,
-    "silent": 2,
-    "casesWithSilent": 2,
-    "problems": 36,
+    "right": 585,
+    "silent": 0,
+    "casesWithSilent": 0,
+    "problems": 31,
     "readerRight": 571,
-    "readerSilent": 28,
+    "readerSilent": 27,
     "failed": 0,
     "msTypical": 505,
     "ms95": 886
    },
    "heldBackLater": {
     "cases": 212,
-    "right": 202,
-    "silent": 2,
-    "casesWithSilent": 2,
-    "problems": 12,
+    "right": 204,
+    "silent": 0,
+    "casesWithSilent": 0,
+    "problems": 8,
     "readerRight": 192,
-    "readerSilent": 15,
+    "readerSilent": 14,
     "failed": 0,
     "msTypical": 520,
     "ms95": 881
@@ -2929,24 +2929,24 @@
    "used": true,
    "all": {
     "cases": 614,
-    "right": 569,
-    "silent": 3,
-    "casesWithSilent": 3,
-    "problems": 53,
+    "right": 571,
+    "silent": 2,
+    "casesWithSilent": 2,
+    "problems": 49,
     "readerRight": 562,
-    "readerSilent": 23,
+    "readerSilent": 22,
     "failed": 0,
     "msTypical": 636,
     "ms95": 1428
    },
    "heldBackLater": {
     "cases": 212,
-    "right": 199,
-    "silent": 1,
-    "casesWithSilent": 1,
-    "problems": 16,
+    "right": 201,
+    "silent": 0,
+    "casesWithSilent": 0,
+    "problems": 12,
     "readerRight": 191,
-    "readerSilent": 12,
+    "readerSilent": 11,
     "failed": 0,
     "msTypical": 686,
     "ms95": 1435
@@ -2970,24 +2970,24 @@
    "used": true,
    "all": {
     "cases": 614,
-    "right": 567,
-    "silent": 3,
-    "casesWithSilent": 3,
-    "problems": 56,
+    "right": 570,
+    "silent": 2,
+    "casesWithSilent": 2,
+    "problems": 51,
     "readerRight": 561,
-    "readerSilent": 30,
+    "readerSilent": 29,
     "failed": 0,
     "msTypical": 663,
     "ms95": 1488
    },
    "heldBackLater": {
     "cases": 212,
-    "right": 199,
-    "silent": 1,
-    "casesWithSilent": 1,
-    "problems": 16,
+    "right": 201,
+    "silent": 0,
+    "casesWithSilent": 0,
+    "problems": 12,
     "readerRight": 192,
-    "readerSilent": 13,
+    "readerSilent": 12,
     "failed": 0,
     "msTypical": 768,
     "ms95": 1667
@@ -3052,10 +3052,10 @@
    {
     "all": {
      "cases": 524,
-     "right": 496,
+     "right": 497,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 30,
+     "problems": 29,
      "readerRight": 499,
      "readerSilent": 11,
      "failed": 0,
@@ -3064,10 +3064,10 @@
     },
     "tuning": {
      "cases": 288,
-     "right": 276,
+     "right": 277,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 13,
+     "problems": 12,
      "readerRight": 280,
      "readerSilent": 7,
      "failed": 0,
@@ -3114,10 +3114,10 @@
    {
     "all": {
      "cases": 524,
-     "right": 495,
+     "right": 496,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 31,
+     "problems": 30,
      "readerRight": 499,
      "readerSilent": 12,
      "failed": 0,
@@ -3126,10 +3126,10 @@
     },
     "tuning": {
      "cases": 288,
-     "right": 274,
+     "right": 275,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 15,
+     "problems": 14,
      "readerRight": 281,
      "readerSilent": 6,
      "failed": 0,
@@ -3176,10 +3176,10 @@
    {
     "all": {
      "cases": 524,
-     "right": 497,
+     "right": 498,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 30,
+     "problems": 29,
      "readerRight": 500,
      "readerSilent": 9,
      "failed": 0,
@@ -3188,10 +3188,10 @@
     },
     "tuning": {
      "cases": 288,
-     "right": 275,
+     "right": 276,
      "silent": 0,
      "casesWithSilent": 0,
-     "problems": 15,
+     "problems": 14,
      "readerRight": 279,
      "readerSilent": 6,
      "failed": 0,
@@ -3375,10 +3375,10 @@
    "thinking": "none",
    "tuning": {
     "cases": 142,
-    "right": 83,
+    "right": 84,
     "silent": 26,
     "casesWithSilent": 19,
-    "problems": 91,
+    "problems": 90,
     "readerRight": 67,
     "readerSilent": 34,
     "failed": 1,
@@ -3387,10 +3387,10 @@
    },
    "heldBack": {
     "cases": 90,
-    "right": 46,
-    "silent": 12,
-    "casesWithSilent": 9,
-    "problems": 77,
+    "right": 45,
+    "silent": 13,
+    "casesWithSilent": 10,
+    "problems": 79,
     "readerRight": 36,
     "readerSilent": 27,
     "failed": 0,
@@ -3400,9 +3400,9 @@
    "all": {
     "cases": 232,
     "right": 129,
-    "silent": 38,
-    "casesWithSilent": 28,
-    "problems": 168,
+    "silent": 39,
+    "casesWithSilent": 29,
+    "problems": 169,
     "readerRight": 103,
     "readerSilent": 61,
     "failed": 1,
@@ -3808,10 +3808,10 @@
   {
    "kind": "new-patient",
    "cases": 27,
-   "right": 26,
+   "right": 27,
    "silent": 0,
    "casesWithSilent": 0,
-   "problems": 1,
+   "problems": 0,
    "readerRight": 27,
    "readerSilent": 0,
    "failed": 0,
@@ -4341,12 +4341,12 @@
   {
    "kind": "one-in-script",
    "cases": 46,
-   "right": 43,
-   "silent": 2,
-   "casesWithSilent": 2,
-   "problems": 5,
+   "right": 45,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 1,
    "readerRight": 41,
-   "readerSilent": 4,
+   "readerSilent": 3,
    "failed": 0,
    "msTypical": 665,
    "ms95": 998
@@ -9097,19 +9097,13 @@
    "round": 1,
    "from": "own",
    "input": "Betadine gargle din mein teen baar, paanch din\nTheek hai doctor thank you\nToken number baarah\nNamaste doctor, meri beti ko daane nikle hain\nKitne saal ki hai\nSaat saal",
-   "problems": [
-    {
-     "type": "over-asked",
-     "silent": false,
-     "what": "stops the print: Child's weight not recorded. Dose can't be checked."
-    }
-   ],
+   "problems": [],
    "reader": [],
    "ms": 537,
    "runs": [
-    "seen",
-    "seen",
-    "seen"
+    "right",
+    "right",
+    "right"
    ]
   },
   {
@@ -15088,28 +15082,17 @@
    "round": 7,
    "from": "round 7",
    "input": "அப்பாவுக்கு மூச்சு வாங்குது டாக்டர், எழுபது வயசு. நான் அவர் பையன் சரவணன்\nசரவணன், அப்பா சிகரெட் பிடிப்பாரா?\nமுன்னாடி டாக்டர், இப்போ இல்ல\nஅப்பாவுக்கு டெரிஃபிலின் ராத்திரி ஒண்ணு, பத்து நாள்",
-   "problems": [
-    {
-     "type": "missed",
-     "silent": true,
-     "what": "age null, not 70"
-    }
-   ],
+   "problems": [],
    "reader": [
     {
      "type": "wrong",
      "silent": true,
      "what": "டெரிஃபிலின்|Deriphyllin timing: ராத்திரி, not ராத்திரி ஒண்ணு"
-    },
-    {
-     "type": "missed",
-     "silent": true,
-     "what": "age null, not 70"
     }
    ],
    "ms": 778,
    "runs": [
-    "silent"
+    "right"
    ]
   },
   {
@@ -15439,27 +15422,11 @@
    "round": 8,
    "from": "round 8",
    "input": "कंधे और कोहनी में दर्द है, बावन साल\nकंधे को सेंक दीजिए। दर्द को कम करने के लिए अल्ट्रासेट सुबह शाम, पाँच दिन\nसोमवार को विटामिन डी 60000, आठ हफ्ते",
-   "problems": [
-    {
-     "type": "over-asked",
-     "silent": false,
-     "what": "अल्ट्रासेट|Ultracet timing: Morning 1, evening 1"
-    },
-    {
-     "type": "missed",
-     "silent": true,
-     "what": "start विटामिन डी|vitamin d"
-    },
-    {
-     "type": "over-asked",
-     "silent": false,
-     "what": "asked about a new patient"
-    }
-   ],
+   "problems": [],
    "reader": [],
    "ms": 632,
    "runs": [
-    "silent"
+    "right"
    ]
   },
   {

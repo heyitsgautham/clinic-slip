@@ -420,3 +420,14 @@ describe("10. advice in the patient's language", () => {
     for (const id of ["B02_adv", "C06", "X23"]) expect(words(show(id), "hi", id), id).toBeNull();
   });
 });
+
+describe("an order the reader gave to somebody else", () => {
+  const words = "for my wife she has cough give ascoril 10 ml thrice daily and for me the bp tablet telma 40 morning";
+  const others = (quote: string, m: M) => build([words, "Main khud Pan 40 leta hoon."], { medicines: [{ ...med(quote, { ...m, action: "taking", about: "other" }), quotes: [{ segmentId: quote.startsWith("Main") ? "s2" : "s1", quote }] }] }).tray.map((t) => [t.text, t.important]);
+  test("is something to look at, and not a plain leftover", () => {
+    expect(others("for me the bp tablet telma 40 morning", { name: "telma", strength: "40", timing: "morning" })).toContainEqual(["for me the bp tablet telma 40 morning", true]);
+  });
+  test("what a relative says they take is a plain one", () => {
+    expect(others("Main khud Pan 40 leta hoon", { name: "Pan", strength: "40" })).toContainEqual(["Main khud Pan 40 leta hoon", false]);
+  });
+});

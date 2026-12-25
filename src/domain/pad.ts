@@ -129,6 +129,8 @@ export function buildPad(input: PadInput, list: MedicineList = commonList): Pad 
     const drop = (reason: string, important: boolean) => tray.push({ id: `t-${evidence[0].segmentId}-${evidence[0].start}-m`, text: src.slice(evidence[0]), reason, important, evidence });
     const why = blocked(evidence);
     if (why) drop(why, true);
+    // "For my wife Ascoril, and for me Telma 40" orders both. Left as a plain leftover, nobody would miss the Telma.
+    else if (p.about === "other" && p.action !== "taking" && [p.timing, p.amount, p.duration].some((x) => x?.trim())) drop("Ordered for someone else, so it is not on this page", true);
     else if (p.about === "other" || othersFacts.some((o) => evidence.some((e) => e.segmentId === o.segmentId && e.start < o.end && o.start < e.end && p.action === "taking"))) drop("Someone else's medicine", false);
     else if (p.about === "unclear") drop("Not clear whose medicine this is", true);
     else if (p.action === "stop" && saysKeepGoing(evidence.map(src.slice).join(" "))) drop('Heard "do not stop", so this is not a stop', true);
