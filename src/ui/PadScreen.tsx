@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import type { Edit, Pad } from "@/domain/types";
+import type { Edit, MedicineLine, Pad } from "@/domain/types";
 import { play, soundFor, stopPlaying } from "@/client/visit/sound";
 import {
   addPhoto,
@@ -22,6 +22,7 @@ import {
   isStuck,
   markPrinted,
   micOff,
+  moveToPage,
   notThese,
   openBlank,
   now,
@@ -43,7 +44,7 @@ import {
   useStore,
 } from "@/client/visit/store";
 import { useListening } from "@/client/visit/useListening";
-import { countMedicines, openAsks, openStops, type Visit } from "@/client/visit/visit";
+import { countMedicines, openAsks, openStops, whoseElse, type Visit } from "@/client/visit/visit";
 import { pageName, someoneElseAt, whoIs } from "@/client/visit/who";
 import type { HardCase } from "@/samples/cases";
 import { sampleAfter } from "@/samples/visits";
@@ -53,7 +54,7 @@ import { Handover } from "./Handover";
 import { Credit } from "./Credit";
 import { Ask, Cross, Play, Plus, Square, Undo } from "./icons";
 import { plural } from "./format";
-import { Paper, type View } from "./Paper";
+import { Paper, titleOf, type View } from "./Paper";
 import { AddPanel, FactPanel, LinePanel, PatientPanel, PlaceWords, ReviewPanel, TrayPanel } from "./panels";
 
 /** A browser that is still asking about the microphone after this long needs another way in beside it. */
@@ -109,9 +110,22 @@ export function PadScreen() {
   const pad = usePad(shown);
   const stops = openStops(pad);
   const second = replay.visit ? null : someoneElseAt(visit, pad);
+  const heldOff = pad.marks.some((m) => m.message.startsWith("A new patient"));
   const who = whoIs(visit, pad);
-  const before = replay.visit ? [] : seenBefore(visit, who, finished);
+  const before = useMemo(
+    () => (replay.visit ? [] : seenBefore(visit, pad, { finished, waiting })),
+    [replay.visit, visit, pad, finished, waiting],
+  );
   const holding = stops.length + (before.length ? 1 : 0);
+  /** Medicines that may be somebody else's, with the first person they were named for. */
+  const doubtful = replay.visit
+    ? []
+    : pad.medicines.flatMap((line) => {
+        const whose = whoseElse(line);
+        return whose ? [{ line, ...whose }] : [];
+      });
+  const other = doubtful[0]?.name;
+  const theirs = doubtful.filter((d) => d.name === other);
   const empty = !hasAnything(pad);
   const asks = openAsks(pad);
 
@@ -289,6 +303,12 @@ export function PadScreen() {
       void addPhoto(file);
     });
 
+  const onMove = (name: string, lines: MedicineLine[]) => {
+    setLive(true);
+    moveToPage(name, lines);
+    setNote(`${lines.map(titleOf).join(", ")} moved to ${name}’s page. It waits at the foot of the screen.`);
+  };
+
   const onPrint = async () => {
     if (replay.visit) return goTo("[data-stop]");
     // The last words count too, so they are read before anything is printed.
@@ -440,8 +460,8 @@ export function PadScreen() {
         <header className="top">
           <h1>Parcha</h1>
           <p className="top-note">
-            <b>Demo. Invented patients only.</b> Sound, words and photos go to outside services to be read. The sound here is deleted at
-            sign-off.
+            <b>Demo. Invented patients only. It can be wrong without warning, so never use a slip from it.</b> Sound, words and photos go to
+            outside services to be read.<span className="wide-only"> The sound here is deleted at sign-off.</span>
           </p>
           {/* Leaving the page would hide the recording light, so the links wait. They keep their place, so nothing moves. */}
           <nav className="top-links" aria-label="Pages" style={{ visibility: listening.recording ? "hidden" : undefined }}>
@@ -477,6 +497,7 @@ export function PadScreen() {
               live={live || replay.visit !== null}
               tray={phone}
               people={before}
+              onMove={onMove}
               onSame={(one) => {
                 setLive(true);
                 setPrevious(one);
@@ -524,7 +545,14 @@ export function PadScreen() {
             </button>
           </Notice>
         ) : second ? (
-          <Notice title="Is this a new patient?" text={`From “${snippet(shown, second)}” it sounds like someone else has sat down.`}>
+          <Notice
+            title="Is this a new patient?"
+            text={
+              heldOff
+                ? `${who.name ? `${who.name}’s page` : "This page"} keeps what came before “${snippet(shown, second)}”, and everything from there on is held off it until you choose.`
+                : `“${snippet(shown, second)}” sounds like someone else, and nothing is held off this page. Their own page would start there.`
+            }
+          >
             <button
               type="button"
               className="btn btn-main btn-small"
@@ -536,7 +564,28 @@ export function PadScreen() {
               Start their page here
             </button>
             <button type="button" className="btn btn-small" onClick={samePatient}>
-              Same patient
+              {who.name ? `No, it’s all ${who.name}’s` : "Same patient"}
+            </button>
+          </Notice>
+        ) : other ? (
+          <Notice
+            title={`Is some of this for ${other}?`}
+            text={`${theirs.map(({ line }) => titleOf(line)).join(", ")} ${theirs.length === 1 ? "was" : "were"} said for ${other}, whose allergies nobody has asked about.`}
+          >
+            <button
+              type="button"
+              className="btn btn-main btn-small"
+              onClick={() =>
+                onMove(
+                  other,
+                  theirs.map((d) => d.line),
+                )
+              }
+            >
+              Start {other}’s page with {theirs.length === 1 ? "it" : "them"}
+            </button>
+            <button type="button" className="btn btn-small" onClick={() => theirs.forEach((d) => change(d.mine))}>
+              {who.name ? `No, it’s all ${who.name}’s` : "Same patient"}
             </button>
           </Notice>
         ) : trouble && ["bad-photo", "parted"].includes(trouble.code) ? (

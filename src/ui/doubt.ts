@@ -4,7 +4,7 @@
 import { patientLabels, patientText } from "@/domain/patient-text";
 import { reasonText } from "@/domain/review";
 import type { FactLine, Mark, MarkCode, MedicineLine, Pad, PatientLang } from "@/domain/types";
-import { ASKED, visitMarks } from "@/client/visit/visit";
+import { ASKED, visitMarks, whoseElse } from "@/client/visit/visit";
 
 /** Doubts a chemist can act on. The rest are the app talking about itself, so the paper only says "to confirm". */
 const CLINICAL = new Set<MarkCode>([
@@ -33,7 +33,8 @@ export const isUnsettled = (pad: Pad, line: MedicineLine) => inDoubt(line) || op
 /** What the chemist reads under a line. An empty string means "to confirm" and nothing more. */
 export function chemistDoubts(pad: Pad, line: MedicineLine): string[] {
   const marks = openMarks(pad, line);
-  const told = marks.filter((m) => CLINICAL.has(m.code)).map((m) => m.message);
+  const whose = whoseElse(line);
+  const told = [...(whose ? [`Said for ${whose.name}`] : []), ...marks.filter((m) => CLINICAL.has(m.code)).map((m) => m.message)];
   if (told.length) return [...new Set(told)];
   return marks.length && !inDoubt(line) ? [""] : [];
 }
@@ -58,7 +59,9 @@ export const printedNote = (fact: FactLine): string =>
 export function patientLine(pad: Pad, line: MedicineLine, lang: PatientLang): { text: string; words: string[]; settled: boolean } {
   const { condition, timing, duration, asSaid } = line;
   // "Stop it if giddy" and "stop it five days before the operation" are not "stop it".
-  const onlyIf = line.status === "stopped" ? [asSaid?.text, condition.text, timing.text, duration.text].filter(Boolean) : [];
+  // How it was taken until now, such as 1-0-0, changes nothing about the stop.
+  const onlyIf =
+    line.status === "stopped" ? [asSaid?.text, condition.text, timing.value ? "" : timing.text, duration.text].filter(Boolean) : [];
   const settled = !isUnsettled(pad, line) && !onlyIf.length;
   if (settled) return { text: patientText(line, lang), words: [], settled };
   const words = [...new Set([asSaid?.text, ...onlyIf])].filter((w): w is string => Boolean(w));

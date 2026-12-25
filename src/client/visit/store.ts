@@ -7,10 +7,10 @@ import { resendSaved, type RecorderState } from "@/client/audio";
 import type { MedicineList } from "@/domain/medicines";
 import { loadFullList } from "@/domain/national";
 import { buildPad } from "@/domain/pad";
-import type { Edit, Evidence, Field, Pad, Patient, PreviousVisit, Segment } from "@/domain/types";
+import type { Edit, Evidence, Field, MedicineLine, Pad, Patient, PreviousVisit, Segment } from "@/domain/types";
 import { CASES, type HardCase } from "@/samples/cases";
 import { SAMPLES } from "@/samples/visits";
-import { datedPad, oldPregnancy, withOld } from "./carry";
+import { datedPad, joinPrevious, knownAllergies, oldPregnancy, withOld } from "./carry";
 import { extract, readPhoto, shrinkPhoto, Trouble } from "./api";
 import * as db from "./db";
 import { mergeVisit } from "./merge";
@@ -31,10 +31,11 @@ import {
   placeOf,
   splitVisit,
   withoutEdit,
+  wordsOf,
   isOffPaper,
   type Visit,
 } from "./visit";
-import { agedBy, hasContent, mayBe, whoIs } from "./who";
+import { agedBy, hasContent, mayBe, nameNear, whoIs } from "./who";
 
 /** A signed visit. It is what "same medicines" reads next time. */
 export type Finished = { visit: Visit; pad: Pad; signedAt: string };
@@ -212,7 +213,27 @@ function adopt(from: Visit | null, to: Visit) {
 /** Changes a page on screen only. */
 function place(visit: Visit) {
   if (visit.id === state.visit.id) set({ visit });
-  else set({ waiting: state.waiting.map((w) => (w.id === visit.id ? named(visit) : w)) });
+  else {
+    set({ waiting: state.waiting.map((w) => (w.id === visit.id ? named(visit) : w)) });
+    keepUp(visit);
+  }
+}
+
+const orderNames = (pad: Pad) =>
+  pad.medicines
+    .filter((m) => m.status !== "stopped" && m.status !== "cancelled")
+    .map((m) => [m.name.text, m.strength.text].filter(Boolean).join(" "));
+
+/** The open page keeps up with an unfinished one the doctor said is the same person's, so an allergy heard there later counts here. */
+function keepUp(from: Visit) {
+  const { visit } = state;
+  if (!visit.previous || !visit.same?.some((s) => s.id === from.id)) return;
+  const previous = joinPrevious(visit.previous, { date: from.date, patientId: visit.patient.id, pad: buildFor(from, state.settings) });
+  if (contentOf(previous.pad) === contentOf(visit.previous.pad)) return;
+  // The reader is told which medicines the person had, and nothing else about the earlier page.
+  const again = visit.segments.length > 0 && orderNames(previous.pad).join() !== orderNames(visit.previous.pad).join();
+  update({ ...visit, previous, revision: visit.revision + (again ? 1 : 0) });
+  if (again) void read();
 }
 
 /** Read before the first paint next time, so a doctor's own page never flashes the sample first. */
@@ -266,6 +287,7 @@ function show(visit: Visit) {
   save(visit);
   opened();
   if (!visit.sampleId) wantFullList();
+  for (const page of waiting) keepUp(page);
   if (left.id === visit.id) return;
   if (!keep && !left.sampleId) {
     pages.forget(left.id);
@@ -376,7 +398,7 @@ export async function begin() {
     // A page nobody has open is looked after by this tab until all of its words are in.
     const free = await tabs.take(page.id);
     if (free) ours.push(page.id);
-    if (worthKeeping(page) || (free && !page.caseId)) waiting.push(page);
+    if (worthKeeping(page) || (free && !page.caseId)) waiting.push(named(page));
     else if (free) pages.forget(page.id);
   }
   // The doctor may have started already while this was being read. Their page stays open, and the old one waits.
@@ -493,9 +515,7 @@ export async function read(id = state.visit.id, attempt = 0): Promise<void> {
       revision: visit.revision,
       segments: visit.segments,
       patient: { ageYears: visit.patient.ageYears, sex: visit.patient.sex, weightKg: visit.patient.weightKg },
-      previousMedicines: (visit.previous?.pad.medicines ?? [])
-        .filter((m) => m.status !== "stopped" && m.status !== "cancelled")
-        .map((m) => [m.name.text, m.strength.text].filter(Boolean).join(" ")),
+      previousMedicines: visit.previous ? orderNames(visit.previous.pad) : [],
     });
     const page = findPage(id);
     if (!page) set({ lateAt: Date.now() });
@@ -695,11 +715,22 @@ export function setPatient(patient: Patient) {
   if (state.visit.revision !== before) void read();
 }
 
+/** A page as a visit of its patient. What was said about them is kept with them, so nobody types it again next time. */
+function asSeen(visit: Visit, signedAt = ""): Finished {
+  const pad = buildFor(visit, state.settings);
+  const { name, ageYears, sex, weightKg, weightSince } = whoIs(visit, pad);
+  return {
+    visit: { ...visit, patient: { ...visit.patient, name, ageYears, sex, weightKg: weightSince ? null : weightKg } },
+    pad,
+    signedAt,
+  };
+}
+
 /** What an earlier visit knows about the person, brought up to today. */
-function fromBefore(finished: Finished, date: string): Pick<Visit, "patient" | "previous" | "weightFrom"> {
-  const { visit, pad } = finished;
+function fromBefore({ visit, pad }: Finished, date: string): Pick<Visit, "patient" | "weightFrom" | "same"> & { previous: PreviousVisit } {
   const { patient } = visit;
   return {
+    same: [{ id: visit.id, at: new Date().toISOString() }],
     patient: { ...patient, ageYears: agedBy(patient.ageYears, visit.date, date), weightKg: null, vitals: {} },
     previous: { date: visit.date, patientId: patient.id, pad },
     weightFrom: patient.weightKg !== null ? { kg: patient.weightKg, since: visit.date } : visit.weightFrom,
@@ -711,11 +742,15 @@ export function setPrevious(finished: Finished) {
   const { visit } = state;
   const old = fromBefore(finished, visit.date);
   const typed = visit.patient;
+  // When two visits are theirs, the first one the doctor chose says who they are, and the second adds what it knows.
+  const who = visit.previous ? { ...old.patient, id: typed.id, name: typed.name, lang: typed.lang } : old.patient;
   update({
     ...visit,
-    ...old,
+    previous: joinPrevious(visit.previous, { ...old.previous, patientId: who.id }),
+    weightFrom: old.weightFrom ?? visit.weightFrom,
+    same: [...(visit.same ?? []), ...(old.same ?? [])],
     patient: {
-      ...old.patient,
+      ...who,
       ageYears: typed.ageYears ?? old.patient.ageYears,
       sex: typed.sex ?? old.patient.sex,
       weightKg: typed.weightKg,
@@ -735,7 +770,7 @@ export async function startPage(next: { patient?: Partial<Patient>; before?: Fin
   }
   const old = fromBefore(next.before, today());
   openBlank(old.patient, old.previous);
-  update({ ...state.visit, weightFrom: old.weightFrom });
+  update({ ...state.visit, weightFrom: old.weightFrom, same: old.same });
 }
 
 /** One row for each person seen, with their latest visit, which holds everything carried up to then. */
@@ -744,18 +779,42 @@ export function peopleSeen(finished: Finished[]): Finished[] {
   return finished.filter((f) => !seen.has(f.visit.patient.id) && seen.add(f.visit.patient.id));
 }
 
-/** Everyone with a name like this one who has been here before, latest first. Offered, never merged. */
-export function seenBefore(visit: Visit, now: Pick<Patient, "name" | "ageYears" | "sex">, finished: Finished[]): Finished[] {
-  if (visit.previous || visit.sampleId || visit.caseId || !now.name.trim()) return [];
-  return peopleSeen(finished).filter(({ visit: { patient, date } }) => {
-    if (patient.id === visit.patient.id || visit.notThese?.includes(patient.id)) return false;
+const known = (pad: Pad) => knownAllergies(pad).map((text) => text.toLowerCase());
+
+/** Allergies written down there and not here. */
+const missingHere = (there: Pad, here: Pad) => known(there).filter((text) => !known(here).includes(text));
+
+/**
+ * Everyone this could be, from finished visits and from pages nobody finished yet. Offered, never merged.
+ * An unfinished page once kept an aspirin allergy to itself, and Ecosprin went through on the next one.
+ */
+export function seenBefore(visit: Visit, pad: Pad, { finished, waiting }: Pick<State, "finished" | "waiting"> = state): Finished[] {
+  if (visit.sampleId || visit.caseId) return [];
+  const now = whoIs(visit, pad);
+  const mine = visit.patient.id;
+  const near = (w: Visit) => w.patient.id === mine || nameNear(now.name, w.patient.name || w.heardName || "");
+  const people = [...waiting.filter(near).map((w) => asSeen(w)), ...peopleSeen(finished)].filter((f) => {
+    const { id, patient, date } = f.visit;
+    if (visit.same?.some((s) => s.id === id)) return false;
+    // "Someone else", said on either page, is an answer for both.
+    if (visit.notThese?.includes(patient.id) || f.visit.notThese?.includes(mine)) return false;
+    if (patient.id === mine) {
+      // Already known to be this person, so only an allergy learned since then is worth asking about.
+      const since = visit.same?.at(-1)?.at ?? "";
+      return (!f.signedAt || f.signedAt > since) && missingHere(f.pad, pad).length > 0;
+    }
+    // Choosing one earlier visit settles the others. A page nobody finished may still be theirs.
+    if (visit.previous && f.signedAt) return false;
     return mayBe(now, { ...patient, ageYears: agedBy(patient.ageYears, date, visit.date) });
   });
+  // One person needs one row, unless a second one knows an allergy the first doesn't.
+  return people.filter(
+    (f, i) => !people.slice(0, i).some((p) => p.visit.patient.id === f.visit.patient.id && !missingHere(f.pad, p.pad).length),
+  );
 }
 
 /** How many things hold the print: every open stop, and a question about who this is. */
-export const toCheck = (visit: Visit, pad: Pad): number =>
-  openStops(pad).length + (seenBefore(visit, whoIs(visit, pad), state.finished).length ? 1 : 0);
+export const toCheck = (visit: Visit, pad: Pad): number => openStops(pad).length + (seenBefore(visit, pad).length ? 1 : 0);
 
 export const notThese = (ids: string[]) => update({ ...state.visit, notThese: [...(state.visit.notThese ?? []), ...ids] });
 
@@ -795,6 +854,38 @@ export function splitHere(at: Evidence, stillTalking: boolean) {
   void read(wait.id);
 }
 
+/**
+ * Gives medicines that were said for somebody else a page of their own, which waits.
+ * Only the words of those orders go with them, so nothing else about this patient reaches the other one.
+ */
+export function moveToPage(who: string, lines: MedicineLine[]) {
+  const { visit } = state;
+  const theirs: Visit = state.waiting.find((w) => w.movedFrom?.visit === visit.id && w.movedFrom.who === who) ?? {
+    ...newVisit({
+      id: crypto.randomUUID(),
+      date: visit.date,
+      // "The husband" says whose it is, and isn't a name.
+      patient: { ...blankPatient(crypto.randomUUID(), state.settings.lang), name: who.startsWith("the ") ? "" : who },
+    }),
+    movedFrom: { visit: visit.id, who },
+  };
+  let page = theirs;
+  let left = visit;
+  for (const line of lines) {
+    const said = wordsOf(visit, line);
+    if (!said) continue;
+    // It was read as an order here, so it is the doctor's there too. The sound stays with this visit.
+    const segment: Segment = { ...said.from, id: crypto.randomUUID(), text: said.text, heard: [], speakerHint: "doctor" };
+    page = hearWords(page, segment, null, now());
+    left = addEdit(left, { kind: "remove", lineId: line.id });
+  }
+  if (page === theirs) return;
+  set({ waiting: [page, ...state.waiting.filter((w) => w.id !== page.id)] });
+  save(page);
+  update(left);
+  void read(page.id);
+}
+
 // ---------- Sign-off ----------
 
 /** Signs a page, deletes its sound and photos, and learns the doctor's corrections. */
@@ -805,13 +896,9 @@ async function sign(visit: Visit): Promise<void> {
     pages.markClosed(visit.id);
     await deleteSoundOf(visit);
   } else if (!visit.sampleId) {
-    const pad = buildFor(visit, settings);
     const signedAt = new Date().toISOString();
-    const { name, ageYears, sex, weightKg, weightSince } = whoIs(visit, pad);
-    // What was said about the patient is kept with them, so nobody types it again next time.
-    const patient = { ...visit.patient, name, ageYears, sex, weightKg: weightSince ? null : weightKg };
-    const done: Finished = { visit: { ...visit, patient, signedAt }, pad, signedAt };
-    const learned = learn(settings, visit, pad);
+    const done = asSeen({ ...visit, signedAt }, signedAt);
+    const learned = learn(settings, visit, done.pad);
     const waiting = state.waiting.filter((w) => w.id !== visit.id);
     set({ finished: [done, ...state.finished], settings: learned, waiting, ...(state.visit.id === visit.id ? { visit: done.visit } : {}) });
     // The open page is let go only once its finished copy is safely stored.

@@ -5,8 +5,20 @@ import type { Edit, FactLine, FactSection, Mark, MedicineLine, Pad } from "@/dom
 import { reasonText } from "@/domain/review";
 import { changesSince } from "@/client/visit/changes";
 import type { Settings } from "@/client/visit/settings";
-import type { Finished } from "@/client/visit/store";
-import { asksOf, countMedicines, isOffPaper, keepMark, keepOf, visitMarks, type Asked, type Visit } from "@/client/visit/visit";
+import { stillArriving, type Finished } from "@/client/visit/store";
+import {
+  asksOf,
+  countMedicines,
+  isHold,
+  isOffPaper,
+  keepMark,
+  keepOf,
+  saysItAll,
+  visitMarks,
+  whoseElse,
+  type Asked,
+  type Visit,
+} from "@/client/visit/visit";
 import { someoneElseAt, whoIs } from "@/client/visit/who";
 import { Bit, Choices, TrayButton } from "./bits";
 import {
@@ -54,6 +66,8 @@ type Props = {
   people: Finished[];
   onSame: (one: Finished) => void;
   onOther: () => void;
+  /** Medicines said for somebody else go to a page of their own. */
+  onMove: (name: string, lines: MedicineLine[]) => void;
   /** On a phone the way to what wasn't used is at the foot of the paper. On a desk it is in the dock. */
   tray?: boolean;
 };
@@ -227,7 +241,7 @@ function SeenBefore({ people, onSame, onOther }: { people: Finished[]; onSame: P
       <p className="stop-q" tabIndex={-1}>
         <StopSign size={22} />
         <span>
-          <b>Is this the same person?</b> Nothing of theirs is on this page, and it can’t be printed until you answer.
+          <b>Is this the same person?</b> Nothing more crosses to this page, and it can’t be printed, until you answer.
         </span>
       </p>
       <ul>
@@ -236,7 +250,9 @@ function SeenBefore({ people, onSame, onOther }: { people: Finished[]; onSame: P
             <div>
               <p>
                 <b>{f.visit.patient.name}</b>
-                {ageSex(f.visit.patient) && `, ${ageSex(f.visit.patient)},`} was here on {shortDate(f.visit.date)}
+                {ageSex(f.visit.patient) && `, ${ageSex(f.visit.patient)},`}{" "}
+                {f.signedAt ? `was here on ${shortDate(f.visit.date)}` : `has a page that isn’t finished, from ${shortDate(f.visit.date)}`}
+                {!f.signedAt && stillArriving(f.visit) && ". It is still being read"}
               </p>
               <p>
                 {knownAllergies(f.pad).length ? (
@@ -350,11 +366,22 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 
 const STATUS_WORD: Partial<Record<MedicineLine["status"], string>> = { continue: "Continue", changed: "Changed" };
 
-function Medicine({ line, number, open, view, onEdit, onUndo, visit, pad }: Props & { line: MedicineLine; number?: number }) {
+/** "Hold it on the day of surgery" is no order to go on, and "if giddy, stop it" is no order for today. The words beside it say what it is. */
+const statusWord = (line: MedicineLine) => (isHold(line) ? "Hold" : saysItAll(line) ? undefined : STATUS_WORD[line.status]);
+
+function Medicine({ line, number, open, view, onEdit, onUndo, onMove, visit, pad }: Props & { line: MedicineLine; number?: number }) {
   const isOrder = number !== undefined;
+  const status = statusWord(line);
+  // Nothing is missing from an order the doctor's own words say whole.
+  const gaps = isOrder && !saysItAll(line);
   const stops = line.marks.filter((m) => m.level === "stop");
   const openStops = stops.filter(isOpenStop);
-  const { questions, why, alone } = asksOf(line);
+  const asked = asksOf(line);
+  const { why } = asked;
+  // Whose it is comes with its own two answers.
+  const whose = whoseElse(line);
+  const questions = asked.questions.filter(({ key }) => !(whose && key === "name"));
+  const { alone } = asked;
   // A stop already explains the value it is about, so the same choice isn't offered twice.
   const stopChoices = openStops.length ? questions : [];
   const strengths = line.strength.text ? [] : (line.strength.choices ?? []);
@@ -373,14 +400,14 @@ function Medicine({ line, number, open, view, onEdit, onUndo, visit, pad }: Prop
         {isOrder && <span className="med-no">{number}</span>}
         <span className="med-name">
           <span className="med-title">
-            <Bit field={line.name} gap="name" /> <Bit field={line.strength} gap={isOrder && needsStrength(line) ? "strength" : undefined} />
+            <Bit field={line.name} gap="name" /> <Bit field={line.strength} gap={gaps && needsStrength(line) ? "strength" : undefined} />
             {line.form.text && <Bit field={line.form} className="med-form" />}
           </span>
-          {(line.generic || STATUS_WORD[line.status] || notes.length > 0) && (
+          {(line.generic || status || notes.length > 0) && (
             <span className="med-under">
-              {STATUS_WORD[line.status] && (
+              {status && (
                 <b className="status">
-                  {STATUS_WORD[line.status]}
+                  {status}
                   {line.previously && ` from ${line.previously}`}
                 </b>
               )}
@@ -392,7 +419,7 @@ function Medicine({ line, number, open, view, onEdit, onUndo, visit, pad }: Prop
         </span>
         <span className="med-when">
           <Bit field={conditionInEnglish(line)} />
-          <Bit field={timing} gap={isOrder ? "when" : undefined} />
+          <Bit field={timing} gap={gaps ? "when" : undefined} />
           {amount && <Bit field={amount} />}
           {line.saidTwice && (
             <small className="told">
@@ -406,7 +433,7 @@ function Medicine({ line, number, open, view, onEdit, onUndo, visit, pad }: Prop
           <Bit field={line.route} />
         </span>
         <span className="med-days">
-          <Bit field={line.duration} gap={isOrder ? "days" : undefined} />
+          <Bit field={line.duration} gap={gaps ? "days" : undefined} />
         </span>
       </button>
 
@@ -438,6 +465,12 @@ function Medicine({ line, number, open, view, onEdit, onUndo, visit, pad }: Prop
           )}
         </Stop>
       ))}
+
+      {whose && (
+        <div className="ask">
+          <Whose {...whose} {...{ line, visit, pad, onEdit, onMove }} />
+        </div>
+      )}
 
       {!openStops.length && questions.length > 0 && (
         <div className="ask">
@@ -491,6 +524,31 @@ function Medicine({ line, number, open, view, onEdit, onUndo, visit, pad }: Prop
           </div>
         ))}
     </li>
+  );
+}
+
+/** A medicine that may be somebody else's. The answer says where it goes, so nobody has to guess what a yes would do. */
+function Whose({
+  name,
+  mine,
+  line,
+  visit,
+  pad,
+  onEdit,
+  onMove,
+}: Pick<Props, "visit" | "pad" | "onEdit" | "onMove"> & { name: string; mine: Edit; line: MedicineLine }) {
+  const me = whoIs(visit, pad).name;
+  return (
+    <Question text={`Said for ${name}. Whose is it?`}>
+      <div className="choices">
+        <button type="button" className="choice" onClick={() => onMove(name, [line])}>
+          <b>Move it to {name}’s page</b>
+        </button>
+        <button type="button" className="choice" onClick={() => onEdit(mine)}>
+          <b>It’s {me ? `${me}’s` : "this patient’s"}</b>
+        </button>
+      </div>
+    </Question>
   );
 }
 
@@ -647,7 +705,7 @@ function Stop({
   );
 }
 
-const titleOf = (m: MedicineLine) => [m.name.text, m.strength.text].filter(Boolean).join(" ") || "this medicine";
+export const titleOf = (m: MedicineLine) => [m.name.text, m.strength.text].filter(Boolean).join(" ") || "this medicine";
 
 /** Everything the rules say about the visit, or about several medicines at once. A stop hidden here once left a red count with no way out. */
 function VisitMarks({ pad, onEdit, onUndo, open, visit }: Props) {
@@ -723,6 +781,7 @@ function Foot({ pad, children }: { pad: Pad; children: React.ReactNode }) {
     c.news && `${c.news} new`,
     c.changed && `${c.changed} changed`,
     c.continued && `${c.continued} continued`,
+    c.held && `${c.held} on hold`,
     c.stopped && `${c.stopped} stopped`,
     c.cancelled && `${c.cancelled} cancelled`,
     c.taking && `${c.taking} already taking`,

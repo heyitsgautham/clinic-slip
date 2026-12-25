@@ -32,6 +32,9 @@ function soundsLike(a: string, b: string): boolean {
   return x.length > 0 && x.length === y.length && x.every((w, i) => alike(sound(w), sound(y[i])) >= NAME_BY_EAR);
 }
 
+/** Names that could be one person's, by spelling or by ear. */
+export const nameNear = (a: string, b: string) => couldBe(a, b) || soundsLike(a, b);
+
 /**
  * Whether two people are worth asking about.
  * The same name always is. One that only sounds alike needs the same age too, and a sex that doesn't disagree,

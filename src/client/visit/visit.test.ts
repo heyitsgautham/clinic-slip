@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { YES } from "@/domain/line";
 import { buildPad } from "@/domain/pad";
-import type { Proposal, Segment } from "@/domain/types";
+import type { MedicineLine, Proposal, Segment } from "@/domain/types";
 import {
   addEdit,
   applyReply,
@@ -10,12 +11,16 @@ import {
   EMPTY_PROPOSAL,
   hearWords,
   isCurrentReply,
+  isHold,
   newVisit,
   openAsks,
   placeOf,
   putSegment,
+  saysItAll,
   secondPatientAt,
   splitVisit,
+  whoseElse,
+  wordsOf,
   type Visit,
 } from "./visit";
 
@@ -155,6 +160,65 @@ describe("a second patient", () => {
     const visit = heard();
     visit.proposal = { ...visit.proposal, newPatientAt: { segmentId: "s1", quote: "Next patient" } };
     expect(secondPatientAt(visit)).toBeNull();
+  });
+});
+
+describe("a medicine said for somebody else", () => {
+  const text = "Hema, you take cetirizine 10 mg at night. Prabhu, you take amoxicillin 500 mg three times a day.";
+  const visit = putSegment(fresh(), segment("s1", text));
+  const at = (words: string) => ({ segmentId: "s1", start: text.indexOf(words), end: text.indexOf(words) + words.length });
+  const blank = { value: null, text: "", state: "blank" as const, evidence: [] };
+  const medicine = (more: Partial<MedicineLine>): MedicineLine => ({
+    ...{ id: "m1", status: "new", generic: "", marks: [], evidence: [at("amoxicillin 500 mg three times a day")] },
+    ...{
+      strength: blank,
+      form: blank,
+      amount: blank,
+      timing: blank,
+      food: blank,
+      duration: blank,
+      condition: blank,
+      route: blank,
+      side: blank,
+    },
+    name: { value: "Amoxicillin", text: "Amoxicillin", state: "ok", evidence: [at("amoxicillin")] },
+    ...more,
+  });
+
+  it("names them, and knows how to say it is this patient's", () => {
+    const asked = (question: string, state: "check" | "doctor" = "check") =>
+      medicine({ name: { value: "Amoxicillin", text: "Amoxicillin", state, evidence: [], question } });
+    expect(whoseElse(asked("Said for Prabhu Rao. Is this for Hema?"))).toEqual({
+      name: "Prabhu Rao",
+      mine: { kind: "field", lineId: "m1", field: "name", text: YES },
+    });
+    expect(whoseElse(asked("Said for the husband. Is this for this patient?"))?.name).toBe("the husband");
+    expect(whoseElse(asked("Said for Prabhu. Is this for Hema?", "doctor"))).toBeNull();
+    expect(whoseElse(asked("Is this an order?"))).toBeNull();
+  });
+
+  it("takes only the words of that order with it", () => {
+    expect(wordsOf(visit, medicine({}))?.text).toBe("amoxicillin 500 mg three times a day");
+    const apart = medicine({ evidence: [at("Prabhu"), at("500 mg"), at("amoxicillin 500")] });
+    expect(wordsOf(visit, apart)?.text).toBe("Prabhu, amoxicillin 500 mg");
+    expect(wordsOf(visit, medicine({ evidence: [], name: { ...medicine({}).name, evidence: [] } }))).toBeNull();
+  });
+
+  it("is held only when the words say so, and has no dose to ask for", () => {
+    const own = (words: string) => medicine({ status: "continue", asSaid: { value: words, text: words, state: "ok", evidence: [] } });
+    for (const words of [
+      "Hold Glycomet on the day of surgery",
+      "stop Clopidogrel 5 days before the operation",
+      "Ecosprin paanch din band rakho",
+    ]) {
+      expect([isHold(own(words)), saysItAll(own(words))], words).toEqual([true, true]);
+    }
+    for (const words of ["If giddy, stop Telma", "agar chakkar aaye to Amlong band kar dena"]) {
+      expect([isHold(own(words)), saysItAll(own(words))], words).toEqual([false, true]);
+    }
+    expect([isHold(own("in a glass of water")), saysItAll(own("in a glass of water"))]).toEqual([false, false]);
+    const dosed = { ...own("stop if giddy"), timing: { value: null, text: "1-0-0", state: "ok" as const, evidence: [] } };
+    expect(saysItAll(dosed)).toBe(false);
   });
 });
 

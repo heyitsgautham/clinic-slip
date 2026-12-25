@@ -1,5 +1,8 @@
 // One visit, and every way it can change. Pure functions, so the rules can be tested without a browser.
 
+import { YES } from "@/domain/line";
+import { GIVEN, STOPPING } from "@/domain/parse";
+import { find, plain } from "@/domain/text";
 import type {
   Edit,
   Evidence,
@@ -62,8 +65,12 @@ export type Visit = {
   grew?: boolean;
   /** Where this page was parted from another, or another from it. Both pages keep it, because words can still come for either. */
   parted?: Parted;
+  /** The visit this page's medicines were first heard in, and who they were said for there. */
+  movedFrom?: { visit: string; who: string };
   /** People this patient was offered as, and isn't. */
   notThese?: string[];
+  /** Visits the doctor said are this person's, finished or not, and when they said so. */
+  same?: { id: string; at: string }[];
   signedAt?: string;
 };
 
@@ -300,18 +307,39 @@ export type Counts = {
   heard: number;
   news: number;
   continued: number;
+  held: number;
   changed: number;
   stopped: number;
   cancelled: number;
   taking: number;
 };
 
+/**
+ * True when the doctor's own words are the whole order: "hold it on the day of surgery", "if giddy, stop it", "given in the clinic".
+ * There is no dose to ask for then.
+ */
+export function saysItAll(line: MedicineLine): boolean {
+  const { asSaid, timing, amount, duration, condition, steps } = line;
+  if (!asSaid?.text || timing.text || amount.text || duration.text || condition.text || steps?.length) return false;
+  return Boolean(find(plain(asSaid.text), `${STOPPING}|${GIVEN}`));
+}
+
+const DEPENDS = "if|when|whenever|unless|in case|agar|jab|अगर|जब";
+
+/** A medicine to leave out for a while. "If giddy, stop it" is not one, because today it goes on. */
+export const isHold = (line: MedicineLine): boolean =>
+  line.status === "continue" &&
+  saysItAll(line) &&
+  Boolean(find(plain(line.asSaid!.text), STOPPING)) &&
+  !find(plain(line.asSaid!.text), DEPENDS);
+
 export function countMedicines(pad: Pad): Counts {
   const of = (status: string) => pad.medicines.filter((m) => m.status === status).length;
   return {
     heard: pad.medicines.length,
     news: of("new"),
-    continued: of("continue"),
+    continued: of("continue") - pad.medicines.filter(isHold).length,
+    held: pad.medicines.filter(isHold).length,
     changed: of("changed"),
     stopped: of("stopped"),
     cancelled: of("cancelled"),
@@ -354,6 +382,30 @@ export function asksOf(line: MedicineLine) {
   const ambers = settled ? [] : line.marks.filter((m) => m.level === "amber" && !m.kept);
   const isWhy = (m: Mark) => questions.length > 0 && ABOUT_A_VALUE.has(m.code);
   return { questions, why: ambers.filter(isWhy), alone: ambers.filter((m) => !isWhy(m)) };
+}
+
+const WHOSE = /^Said for (.+?)\. Is this for /;
+
+/** Who else a medicine was said for, and how the doctor says it is this patient's after all. Null when nobody else was. */
+export function whoseElse(line: MedicineLine): { name: string; mine: Edit } | null {
+  const name = line.name.state === "check" ? WHOSE.exec(line.name.question ?? "")?.[1] : undefined;
+  return name ? { name, mine: { kind: "field", lineId: line.id, field: "name", text: YES } } : null;
+}
+
+/** The words of one order, as they were said, with nothing else from the visit. */
+export function wordsOf(visit: Visit, line: MedicineLine): { text: string; from: Segment } | null {
+  const evidence = [...line.evidence, ...line.name.evidence, ...(line.asSaid?.evidence ?? [])];
+  const parts = visit.segments.flatMap((segment) => {
+    const spans = evidence.filter((e) => e.segmentId === segment.id).sort((a, b) => a.start - b.start);
+    const joined: { start: number; end: number }[] = [];
+    for (const { start, end } of spans) {
+      const last = joined.at(-1);
+      if (last && start <= last.end) last.end = Math.max(last.end, end);
+      else joined.push({ start, end });
+    }
+    return joined.map(({ start, end }) => ({ segment, text: segment.text.slice(start, end).trim() })).filter((p) => p.text);
+  });
+  return parts.length ? { text: parts.map((p) => p.text).join(", "), from: parts[0].segment } : null;
 }
 
 const sameMark = (a: Mark, b: Mark) => a.code === b.code && a.message === b.message;

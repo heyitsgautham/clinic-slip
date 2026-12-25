@@ -1,5 +1,6 @@
 // Dates and small words, written out by hand so the server and every browser agree.
 
+export { isDenied, knownAllergies } from "@/client/visit/carry";
 import { conditionPhrase, patientText, PHRASES } from "@/domain/patient-text";
 import type { Amount, Field, Mark, MarkCode, MedicineLine, Pad, Patient, Timing } from "@/domain/types";
 
@@ -123,11 +124,6 @@ export const medicinesOf = (pad: Pad) =>
     .filter((m) => m.status !== "stopped" && m.status !== "cancelled")
     .map((m) => [m.name.text, m.strength.text].filter(Boolean).join(" "))
     .filter(Boolean);
-
-export const knownAllergies = (pad: Pad) => pad.allergies.filter((a) => !isDenied(a.text)).map((a) => a.text);
-
-/** "No penicillin allergy" is good news, so it must not look like a warning. */
-export const isDenied = (text: string) => /^(no|nil|none|denies|not)\b/i.test(text.trim());
 
 /**
  * "Dard ho to" as "If there is pain", because the chemist's half is in English.

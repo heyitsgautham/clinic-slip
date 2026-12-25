@@ -2,10 +2,14 @@
 // The rules bring the allergies across themselves. A pregnancy is brought here, and everything old gets its own date,
 // so an allergy from two years ago never reads as if it was said last week.
 
-import type { FactLine, Pad, Segment } from "@/domain/types";
+import type { FactLine, Pad, PreviousVisit, Segment } from "@/domain/types";
 import type { Visit } from "./visit";
 
-const DENIED = /^(no|nil|none|denies|not)\b/i;
+/** "No penicillin allergy" is good news, so it must not look like a warning. */
+export const isDenied = (text: string) => /^(no|nil|none|denies|not)\b/i.test(text.trim());
+
+export const knownAllergies = (pad: Pad) => pad.allergies.filter((a) => !isDenied(a.text)).map((a) => a.text);
+
 const PREGNANT = /pregnan|gravid/i;
 /** A pregnancy is over by now if it was written down longer ago than this. */
 const PREGNANCY_DAYS = 300;
@@ -23,7 +27,7 @@ export function oldPregnancy(visit: Visit): Pregnancy | null {
   if (!previous || visit.patient.sex === "M" || visit.proposal.patient.pregnant !== null) return null;
   if (visit.edits.some((e) => e.kind === "remove" && e.lineId.includes(OLD))) return null;
   const { history, complaints, diagnosis } = previous.pad;
-  const line = [...history, ...complaints, ...diagnosis].find((f) => PREGNANT.test(f.text) && !DENIED.test(f.text.trim()));
+  const line = [...history, ...complaints, ...diagnosis].find((f) => PREGNANT.test(f.text) && !isDenied(f.text));
   if (!line) return null;
   const since = line.since ?? previous.date;
   return daysBetween(since, visit.date) <= PREGNANCY_DAYS ? { text: line.text, since } : null;
@@ -37,6 +41,30 @@ export const withOld = (segments: Segment[], pregnancy: Pregnancy | null): Segme
         ...segments,
       ]
     : segments;
+
+/**
+ * What is known about a person from two places, such as their last visit and a page nobody finished.
+ * Every allergy and pregnancy of both stays, with its own date. The later one's medicines are what "same medicines" means.
+ */
+export function joinPrevious(old: PreviousVisit | null, next: PreviousVisit): PreviousVisit {
+  if (!old) return next;
+  const dated = (from: PreviousVisit, list: FactLine[]) => list.map((f) => ({ ...f, since: f.since ?? from.date }));
+  const both = (pick: (pad: Pad) => FactLine[]) => {
+    const mine = dated(next, pick(next.pad));
+    return [...mine, ...dated(old, pick(old.pad)).filter((f) => !mine.some((m) => m.text.toLowerCase() === f.text.toLowerCase()))];
+  };
+  const later = next.pad.medicines.length > 0 && next.date >= old.date ? next : old;
+  return {
+    date: later.date,
+    patientId: next.patientId,
+    pad: {
+      ...next.pad,
+      medicines: later.pad.medicines,
+      allergies: both((pad) => pad.allergies),
+      history: both((pad) => [...pad.history, ...pad.complaints, ...pad.diagnosis].filter((f) => PREGNANT.test(f.text))),
+    },
+  };
+}
 
 const isOld = (line: { evidence: { segmentId: string }[] }) => line.evidence.some((e) => e.segmentId === OLD);
 

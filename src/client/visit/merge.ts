@@ -53,6 +53,7 @@ export function mergeVisit(base: Visit | null, mine: Visit, theirs: Visit): Visi
     edits: lines(was.edits, mine.edits, theirs.edits, editKey),
     timings: lines(was.timings, mine.timings, theirs.timings, (t) => t.segmentId),
     offPaper: lines(was.offPaper ?? [], mine.offPaper ?? [], theirs.offPaper ?? [], (o) => o.id),
+    same: lines(was.same ?? [], mine.same ?? [], theirs.same ?? [], (s) => s.id),
     notThese: lines(was.notThese ?? [], mine.notThese ?? [], theirs.notThese ?? [], String),
   };
   // The newest answer in hand is shown, and if it is about fewer words than are here now, they are read again.

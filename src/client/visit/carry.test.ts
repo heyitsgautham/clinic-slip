@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FactLine, Pad } from "@/domain/types";
+import { joinPrevious } from "./carry";
 import { DEFAULT_SETTINGS } from "./settings";
 import { buildFor, peopleSeen } from "./store";
 import { blankPatient, newVisit, type Visit } from "./visit";
@@ -13,6 +14,7 @@ const typed = (text: string, id = text): Visit["edits"][number] => ({ kind: "add
 const line = (text: string, more: Partial<FactLine> = {}): FactLine => ({ id: text, text, state: "ok", evidence: [], ...more });
 const empty = buildFor(visitOn("2026-12-01"), DEFAULT_SETTINGS);
 const before = (pad: Partial<Pad>, date = "2026-12-25") => ({ date, patientId: "p1", pad: { ...empty, ...pad } });
+const padWith = (text: string) => buildFor(visitOn("2026-12-01", { edits: [typed(text)] }), DEFAULT_SETTINGS);
 const after = (pad: Partial<Pad>, more: Partial<Visit> = {}, date?: string) =>
   buildFor(visitOn("2027-01-10", { previous: before(pad, date), ...more }), DEFAULT_SETTINGS);
 
@@ -67,6 +69,32 @@ describe("what a repeat visit brings", () => {
     const noWeight = (v: Partial<Visit>) => after({}, v).marks.some((m) => m.message.includes("weight not recorded"));
     expect(noWeight(order)).toBe(true);
     expect(noWeight({ ...order, weightFrom: { kg: 12, since: "2026-12-25" } })).toBe(false);
+  });
+});
+
+describe("two visits that are one person's", () => {
+  const from = (date: string, pad: Partial<Pad>) => before(pad, date);
+  it("keep every allergy, each with its own date", () => {
+    const joined = joinPrevious(
+      from("2026-12-01", { allergies: [line("Penicillin, rash"), line("Sulfa", { since: "2025-03-02" })] }),
+      from("2026-12-25", { allergies: [line("Aspirin"), line("penicillin, rash")] }),
+    );
+    expect(joined.pad.allergies.map((a) => [a.text, a.since])).toEqual([
+      ["Aspirin", "2026-12-25"],
+      ["penicillin, rash", "2026-12-25"],
+      ["Sulfa", "2025-03-02"],
+    ]);
+  });
+  it("keep a pregnancy only one of them knows", () => {
+    const joined = joinPrevious(from("2026-12-01", { complaints: [line("Pregnant 12 weeks")] }), from("2026-12-25", {}));
+    expect(joined.pad.history).toMatchObject([{ text: "Pregnant 12 weeks", since: "2026-12-01" }]);
+  });
+  it("mean the later one's medicines by the same medicines, unless it has none", () => {
+    const [early, late] = [padWith("Pan 40 OD"), padWith("Telma 40 OD")];
+    const names = (p: Pad) => p.medicines.map((m) => m.name.text);
+    expect(names(joinPrevious(from("2026-12-01", early), from("2026-12-25", late)).pad)).toEqual(["Telma"]);
+    expect(names(joinPrevious(from("2026-12-25", late), from("2026-12-01", early)).pad)).toEqual(["Telma"]);
+    expect(names(joinPrevious(from("2026-12-01", early), from("2026-12-25", {})).pad)).toEqual(["Pan"]);
   });
 });
 

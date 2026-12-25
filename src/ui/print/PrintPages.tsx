@@ -7,7 +7,7 @@ import { amountAt, patientLabels, patientReview } from "@/domain/patient-text";
 import { reasonText } from "@/domain/review";
 import type { FactLine, Field, MedicineLine, Pad, PatientLang, Timing } from "@/domain/types";
 import type { Settings } from "@/client/visit/settings";
-import { isOffPaper, type Visit } from "@/client/visit/visit";
+import { isOffPaper, saysItAll, type Visit } from "@/client/visit/visit";
 import { whoIs } from "@/client/visit/who";
 import { chemistDoubts, isUnsettled, patientLine, printedNote, reviewWords, somethingOpen } from "../doubt";
 import {
@@ -225,7 +225,7 @@ function Dose({ line }: { line: MedicineLine }) {
   const inLine = <T,>(f: Field<T>): Field<T> => ({ ...f, text: midLine(f.text) });
   const { timing, amount } = howMuch(line);
   // Only an order needs a gap for what nobody said. Its length has a column of its own.
-  const order = isOrder(line);
+  const order = isOrder(line) && !saysItAll(line);
   const parts = [
     said(conditionInEnglish(line)),
     said(line.condition.text ? inLine(timing) : timing, order ? "when" : undefined),
@@ -233,7 +233,7 @@ function Dose({ line }: { line: MedicineLine }) {
     said(inLine(line.food)),
     said(line.side),
     said(line.route),
-    !order && said(line.duration),
+    !isOrder(line) && said(line.duration),
     line.asSaid?.text && said({ ...line.asSaid, text: `“${line.asSaid.text}”` }),
   ].filter(Boolean);
   return parts.map((part, i) => (
@@ -323,7 +323,7 @@ function chemistBlocks(visit: Visit, pad: Pad): Block[] {
           <div className="p-name">
             <p>
               <b>
-                {said(m.name, "name")} {said(m.strength, needsStrength(m) ? "strength" : undefined)}
+                {said(m.name, "name")} {said(m.strength, !saysItAll(m) && needsStrength(m) ? "strength" : undefined)}
               </b>{" "}
               {said(m.form)}
               {m.previously && <span className="p-was"> (was {m.previously})</span>}
@@ -333,7 +333,7 @@ function chemistBlocks(visit: Visit, pad: Pad): Block[] {
           <div className="p-dose">
             <Dose line={m} />
           </div>
-          <div className="p-days">{said(m.duration, "days")}</div>
+          <div className="p-days">{said(m.duration, saysItAll(m) ? undefined : "days")}</div>
           {(m.steps?.length || kept.length > 0 || doubts.length > 0) && (
             <div className="p-more">
               {m.steps?.map((s, n) => (

@@ -77,6 +77,24 @@ describe("the paper", () => {
     expect(patient).not.toContain(patientLabels("hi").after);
   });
 
+  it("says whose a medicine may be, and gives nobody a dose of it", () => {
+    const { visit, pad } = clean();
+    const name = { ...pad.medicines[0].name, state: "check" as const, question: "Said for Prabhu. Is this for Hema?" };
+    const { chemist, patient } = halves(visit, withLine(pad, { name }));
+    expect(chemist).toContain("Said for Prabhu to confirm");
+    expect(patient).toContain(patientLabels("hi").checkFirst);
+  });
+
+  it("prints a stop as a stop, however the medicine was taken before", () => {
+    const { visit, pad } = clean();
+    const { patient } = halves(
+      visit,
+      withLine(pad, { status: "stopped", duration: { ...pad.medicines[0].duration, text: "", value: null } }),
+    );
+    expect(patient).toContain(`Zifi ${patientLabels("hi").stopped}`);
+    expect(patient).not.toContain("“");
+  });
+
   it("never prints the app talking to itself", () => {
     const { visit, pad } = clean();
     const doubt = withLine(pad, { marks: [amber("unclear", 'Heard "no" or "leave it" here. Is this an order?', ["m0"])] });
