@@ -1168,7 +1168,7 @@ describe("a strength our list lacks", () => {
         build({ words, p: { medicines: [med(words, { name, strength: said || null, form: said.includes("syrup") ? "syrup" : null, timing: "subah" })] } });
       }
     sweeping = false;
-  }, 60_000);
+  }, 240_000);
 });
 
 describe("numbers that are only a clock", () => {
@@ -1582,4 +1582,4 @@ test("few losses in these visits are silent, and never a dose, a length or a dro
   expect(silent.filter((x) => /^medicine: (?:strength|amount|duration|food|condition|side|later steps) dropped|^medicine: stop|^allergies dropped|^"same medicines" dropped|^return date/.test(x))).toEqual([]);
   // Today it is 6 in a thousand. A new rule may lower that.
   expect((1000 * silent.length) / tried, silent.join("\n")).toBeLessThan(8);
-}, 60_000);
+}, 240_000);

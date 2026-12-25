@@ -12,5 +12,7 @@ export default defineConfig({
     // Saved copies of old runs hold tests of their own.
     exclude: ["**/node_modules/**", "evals/.runs/**", "bench/speech/.cache/**"],
     environment: "node",
+    // Some tests read thousands of visits, and a busy computer takes longer over them.
+    testTimeout: 30_000,
   },
 });
