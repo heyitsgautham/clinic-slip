@@ -316,6 +316,8 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
   const label = (m: ProposedMedicine) => letters(`${m.name} ${m.strength ?? ""}`);
   /** A cream and a mouth paint of one brand are two orders, though the name is the same. */
   const oneForm = (a: ProposedMedicine, b: ProposedMedicine) => !a.form || !b.form || (parseForm(a.form) ?? letters(a.form)) === (parseForm(b.form) ?? letters(b.form));
+  /** "Aarav ko 5 ml. Diya ko 2.5 ml.": another amount is another order, and never the first one told again. */
+  const anotherAmount = (a: ProposedMedicine, b: ProposedMedicine) => { const [x, y] = [a, b].map((m) => /\d+(?:\.\d+)?/.exec(m.amount ?? "")?.[0]); return !!x && !!y && Number(x) !== Number(y); };
   const isNext = (m: ProposedMedicine) => m.quotes.every((q) => isLater({ segmentId: q.segmentId, start: q.start!, end: q.start! }));
   ownWords();
   lengthAfter();
@@ -327,7 +329,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     // "You keep taking your own Telma", to the mother-in-law who said she takes it, stays hers.
     if (m.action === "continue" && !m.about && medicines.some((o) => o.about === "other" && letters(o.name) === letters(m.name) && o.quotes.some((q) => m.quotes.some((x) => q.segmentId === x.segmentId && q.start! < x.start! + x.quote.length && x.start! < q.start! + q.quote.length)))) Object.assign(m, { about: "other", action: "taking" });
     // The same order said again is the doctor telling the patient, so code compares the two instead of printing both.
-    const first = m.action === "start" && others.find((o) => medicines.indexOf(o) < i && o.action === "start" && label(o) === label(m) && oneForm(o, m) && !o.steps && !m.steps);
+    const first = m.action === "start" && others.find((o) => medicines.indexOf(o) < i && o.action === "start" && label(o) === label(m) && oneForm(o, m) && !o.steps && !m.steps && !anotherAmount(o, m));
     if (first) {
       if (m.timing || m.duration) proposal.toldPatient.push({ quotes: m.quotes, medicineName: m.name, timing: m.timing, duration: m.duration });
       continue;

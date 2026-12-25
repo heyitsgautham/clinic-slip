@@ -168,6 +168,33 @@ export type Page = {
   split: Evidence | null;
 };
 
+const YOU_TWO =
+  "both of (?:you|them|us)|you both (?:have|are|take|need|should|must|can|will|apply|use|come|get|got)|(?:for|give) both(?: of them)?(?= $)|both (?:my |the |your )?(?:kids|children|sons|daughters|boys|girls|brothers|sisters)|(?:him|her) only|(?:aap|hum|ham|in|un|आप|हम|इन|उन) (?:dono|दोनों)|(?:dono|दोनों) (?:ko|को|bachch[a-z]*|bacch[a-z]*|बच्चों|बच्चे|log|लोग)|(?:rendu|irandu) per|(?:rendu|irandu|2|ரெண்டு|இரண்டு) (?:perum|perukkum|பேர்|பேரும்|பேருக்கும்|பேருக்கு|kuzhandhai[a-z]*|குழந்தைகளுக்கும்|குழந்தைக்கும்|pasangalukkum)";
+/** "Both eyes" and "both tablets" are one patient's. */
+const TWO_THINGS = "(?:dono|दोनों) (?:ko|को) (?:khan[ae]|khaane|खाने|खाना|nashte|नाश्ते|subah|सुबह|raat|रात|roz|रोज|lena|leni|lijiye|लेना|लेनी|लीजिए|continue|band|बंद|ek saath|saath|milake|milakar|mila|ek hi|एक साथ|साथ|मिला)|(?:dono|दोनों) (?:ko|को)(?= [^|]*(?:tablet|goli|dawa|dawai|eye|aankh|गोली|दवा|आंख))";
+const RELATIVE = new RegExp(`^\\s*(?:husband|wife|mother|father|brother|sister|son|daughter|mother[- ]in[- ]law|father[- ]in[- ]law|pati|patni|maa|papa|bhai|behen|पति|पत्नी|माँ|मां|पिता|भाई|बहन|கணவர்|மனைவி|அம்மா|அப்பா|அண்ணன்|தம்பி|அக்கா|தங்கை)\\s*:(.*)$`, "iu");
+const FOR_ME = "enakku|enakkum|எனக்கு|எனக்கும்|mujhe|mujhko|mereko|मुझे|मुझको|i have|i also have|i am having|i've got|i too have";
+
+/**
+ * Where the words say two people are being seen: "both of you have scabies", or the wife says what she has herself.
+ * Nothing here says whose an order is, so the page asks. Two blind tests found one person's medicine on the other's slip.
+ */
+export function twoPeople(segments: Segment[]): Evidence | null {
+  for (const seg of segments) {
+    if (seg.source === "photo") continue;
+    let from = 0;
+    for (const x of seg.text.split(/(?<=[.?!।\n])(?=\s)|\n/)) {
+      const start = seg.text.indexOf(x, from);
+      from = start + x.length;
+      const words = plain(x);
+      const spoke = RELATIVE.exec(x)?.[1];
+      const herself = spoke && !/[?？]\s*$/.test(spoke) && find(plain(spoke), FOR_ME) && conceptsIn(spoke).some((c) => c.concept.kind === "symptom" || c.concept.kind === "condition");
+      if (herself || (find(words, YOU_TWO) && !find(words, TWO_THINGS))) return { segmentId: seg.id, start: start + x.length - x.trimStart().length, end: start + x.trimEnd().length };
+    }
+  }
+  return null;
+}
+
 /** Whose page it is, and which orders were said for somebody else. */
 export function pageOf(c: { medicines: ProposedMedicine[]; nameOf: (m: ProposedMedicine) => Evidence | null; reader: { name: string | null; words: string; age: number | null; sex: "F" | "M" | null }; recorded: string; /** Where the reader says a new patient began. */ newAt: Evidence | null; src: Source; list: MedicineList }): Page {
   const title = c.reader.name ? new RegExp(`(${TITLE})\\.? ${esc(c.reader.name.split(/\s+/)[0])}`).exec(c.reader.words)?.[1] : undefined;

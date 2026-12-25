@@ -26,7 +26,7 @@ const WEEKDAY_EN: Record<string, string> = {
   sunday: "sunday itwar itvar ravivar रविवार इतवार gnayiru nyayiru ஞாயிறு", monday: "monday somwar somvar सोमवार thingal திங்கள்", tuesday: "tuesday mangalwar mangalvar मंगलवार sevvai செவ்வாய்",
   wednesday: "wednesday budhwar budhvar बुधवार budhan புதன்", thursday: "thursday guruwar guruvar गुरुवार viyazhan வியாழன்", friday: "friday shukrawar shukravar शुक्रवार velli வெள்ளி", saturday: "saturday shaniwar shanivar शनिवार sani சனி",
 };
-const SLOTS = {
+export const SLOTS = {
   morning: "subah|subha|subeh|savere|sawere|morning|mornings|breakfast|nashta|nashte|naashta|naashte|nasta|सुबह|सवेरे|नाश्ते|kaalai|kalai|kaalaiyil|kaalaila|kalaila|kaalaiyilum|kaalaiyum|காலை|காலையும்|காலையிலும்|காலையில்|காலையில|காலையிலே|காலைல|காலேல|qam",
   noon: "dopahar|dopeher|dupahar|dophar|afternoon|noon|lunch|दोपहर|दुपहर|madhiyam|mathiyam|madhyanam|mathyanam|மதியம்|மதியமும்|மதியத்திலும்|மத்தியானம்|மதியானம்|மதியத்துக்கு",
   evening: "shaam|sham|shyam|evening|evenings|शाम|saayangalam|sayangalam|saayandhiram|sayanthiram|maalai|மாலை|மாலையும்|மாலையிலும்|மாலையில்|மாலையில|சாயங்காலம்|சாயந்திரம்|சாயந்தரம்",
@@ -299,9 +299,13 @@ export function bareLimit(words: string): number | null {
   const hit = find(plain(words), LIMIT);
   return hit && !find(` ${hit[0]} `, `(?:${N}) ${MANY}`) ? Number(hit.slice(1).find(Boolean)) : null;
 }
+/** "At night, wash in the morning" is one application, and "half an hour before tea" is no half tablet. */
+export const NOT_A_DOSE = /(?<!\p{L})(?:(?:wash|rinse|bathe|clean|remove)(?: it| this)?(?: off)? (?:in |on )?(?:the )?(?:next )?morning|(?:subah|सुबह)(?: ko| को)? (?:nah|dho|नहा|धो)[\p{L}\p{M}]*|(?:half|0\.5|½) (?:an |a )?hour|(?:0\.5|½) (?:ghant[ae]|घंट[ाे])|aadh[ae] ghant[ae]|आध[ाे] घंट[ाे]|அரை மணி(?: நேரம்)?)(?![\p{L}\p{M}])/giu;
 const BOTH_TIMES = "time|times|waqt|vakt|samay|baar|टाइम|वक्त|समय|बार";
 /** `eye` is true for eye medicines, where OD means the right eye. */
-export function parseTiming(text: string, opts: { eye?: boolean; amount?: number | null; insulin?: boolean; sips?: boolean } = {}): Parsed<Timing> {
+export function parseTiming(said: string, opts: { eye?: boolean; amount?: number | null; insulin?: boolean; sips?: boolean } = {}): Parsed<Timing> {
+  if (!said.trim()) return none();
+  const text = said.replace(NOT_A_DOSE, (x) => " ".repeat(x.length));
   if (!text.trim()) return none();
   const whole = plain(text);
   if (opts.sips && find(whole, SIPS)) return { value: { kind: "sips" } };
@@ -461,7 +465,8 @@ export const TO_BUY = `(?:total )?${N} (?:tab|tabs|tablets?|caps?|capsules?|stri
 const TEASPOON = "teaspoon|teaspoons|teaspoonful|teaspoonfuls|teaspoonsful|tea spoon|tea spoons|tsp|tsps|tspn|tsf|tsfs|tspf|(?:chhota|chhoti|chhote|chota|chote|choti|chai ka|chai ke|chai wala|chai wale) (?:chammach|chamach|chammache|chamche|chamcha)|(?:छोटा|छोटे|चाय का|चाय के) चम्मच|tea karandi|chinna karandi|டீஸ்பூன்|டீ ஸ்பூன்";
 const TABLESPOON = "tablespoon|tablespoons|table spoon|table spoons|tablespoonful|tbsp|tbsps|tbs|tbsf|(?:bada|badi|bade) (?:chammach|chamach|chammache|chamche|chamcha)|(?:बड़ा|बडा|बड़े|बडे) चम्मच|டேபிள்ஸ்பூன்|மேசைக்கரண்டி";
 /** `form` supplies the unit only when the words give a bare count, as in "ek subah". */
-export function parseQuantity(text: string, form?: string | null): Parsed<Amount> {
+export function parseQuantity(said: string, form?: string | null): Parsed<Amount> {
+  const text = said.replace(NOT_A_DOSE, " ");
   if (!text.trim()) return none();
   const s = plain(text);
   // "1-2 tabs" has no single value, so the words print as they were said.

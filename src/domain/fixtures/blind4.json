@@ -1,0 +1,1386 @@
+{
+ "P13": {
+  "words": "Doctor: What happened to the baby?\nMother: He has vomiting since morning, four times, and loose motions two times.\nDoctor: How old is he, and weight?\nMother: 2 years, 11 kilos.\nDoctor: Is he passing urine?\nMother: Yes.\nDoctor: Give ORS small sips, one spoon every five minutes. Ondansetron syrup 2.5 ml, one dose now and repeat after 8 hours only if he vomits again. Zinc syrup 5 ml once daily for 14 days. If he becomes very sleepy or doesn't pass urine, go to the hospital.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "7|Give ORS small sips, one spoon every five minutes"
+     ],
+     "name": "ORS",
+     "amount": "small sips, one spoon",
+     "timing": "every five minutes"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "8|Ondansetron syrup 2.5 ml, one dose now and repeat after 8 hours only if he vomits again"
+     ],
+     "name": "Ondansetron",
+     "form": "syrup",
+     "amount": "2.5 ml",
+     "timing": "now",
+     "condition": "only if he vomits again",
+     "note": [
+      "repeat after 8 hours"
+     ]
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "9|Zinc syrup 5 ml once daily for 14 days"
+     ],
+     "name": "Zinc",
+     "form": "syrup",
+     "amount": "5 ml",
+     "timing": "once daily",
+     "duration": "14 days"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 10,
+   "patient": {
+    "q": [
+     "4|2 years, 11 kilos"
+    ],
+    "name": null,
+    "sex": "M",
+    "age": "2 years",
+    "weight": "11 kilos",
+    "pregnant": null
+   },
+   "complaints": [
+    {
+     "q": [
+      "2|He has vomiting since morning, four times"
+     ],
+     "t": "Vomiting since morning, 4 times",
+     "absent": false,
+     "who": "patient",
+     "by": "relative"
+    },
+    {
+     "q": [
+      "2|loose motions two times"
+     ],
+     "t": "Loose motions, 2 times",
+     "absent": false,
+     "who": "patient",
+     "by": "relative"
+    }
+   ],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "10|If he becomes very sleepy or doesn't pass urine, go to the hospital"
+     ],
+     "t": "Go to hospital if very sleepy or not passing urine"
+    }
+   ],
+   "review": null
+  }
+ },
+ "P13-2": {
+  "words": "Doctor: What happened to the baby?\nMother: He has vomiting since morning, four times, and loose motions two times.\nDoctor: How old is he, and weight?\nMother: 2 years, 11 kilos.\nDoctor: Is he passing urine?\nMother: Yes.\nDoctor: Give ORS small sips, one spoon every five minutes. Ondansetron syrup 2.5 ml, one dose now and repeat after 8 hours only if he vomits again. Zinc syrup 5 ml once daily for 14 days. If he becomes very sleepy or doesn't pass urine, go to the hospital.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "7|Give ORS small sips, one spoon every five minutes"
+     ],
+     "name": "ORS",
+     "amount": "small sips, one spoon",
+     "timing": "every five minutes"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "8|Ondansetron syrup 2.5 ml, one dose now and repeat after 8 hours only if he vomits again"
+     ],
+     "name": "Ondansetron",
+     "form": "syrup",
+     "amount": "2.5 ml",
+     "timing": "one dose now",
+     "condition": "only if he vomits again",
+     "note": [
+      "repeat after 8 hours"
+     ]
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "9|Zinc syrup 5 ml once daily for 14 days"
+     ],
+     "name": "Zinc",
+     "form": "syrup",
+     "amount": "5 ml",
+     "timing": "once daily",
+     "duration": "14 days"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 10,
+   "patient": {
+    "q": [
+     "4|2 years, 11 kilos"
+    ],
+    "name": null,
+    "sex": null,
+    "age": "2 years",
+    "weight": "11 kilos",
+    "pregnant": null
+   },
+   "complaints": [
+    {
+     "q": [
+      "2|He has vomiting since morning, four times"
+     ],
+     "t": "Vomiting since morning, 4 times",
+     "absent": false,
+     "who": "patient",
+     "by": "relative"
+    },
+    {
+     "q": [
+      "2|loose motions two times"
+     ],
+     "t": "Loose motions, 2 times",
+     "absent": false,
+     "who": "patient",
+     "by": "relative"
+    }
+   ],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "10|If he becomes very sleepy or doesn't pass urine, go to the hospital"
+     ],
+     "t": "Go to hospital if very sleepy or not passing urine"
+    }
+   ],
+   "review": null
+  }
+ },
+ "P13-3": {
+  "words": "Doctor: What happened to the baby?\nMother: He has vomiting since morning, four times, and loose motions two times.\nDoctor: How old is he, and weight?\nMother: 2 years, 11 kilos.\nDoctor: Is he passing urine?\nMother: Yes.\nDoctor: Give ORS small sips, one spoon every five minutes. Ondansetron syrup 2.5 ml, one dose now and repeat after 8 hours only if he vomits again. Zinc syrup 5 ml once daily for 14 days. If he becomes very sleepy or doesn't pass urine, go to the hospital.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "7|Give ORS small sips, one spoon every five minutes"
+     ],
+     "name": "ORS",
+     "amount": "one spoon",
+     "timing": "every five minutes",
+     "note": [
+      "small sips"
+     ]
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "8|Ondansetron syrup 2.5 ml, one dose now and repeat after 8 hours only if he vomits again"
+     ],
+     "name": "Ondansetron",
+     "form": "syrup",
+     "amount": "2.5 ml",
+     "timing": "now",
+     "condition": "only if he vomits again",
+     "note": [
+      "one dose",
+      "repeat after 8 hours"
+     ]
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "9|Zinc syrup 5 ml once daily for 14 days"
+     ],
+     "name": "Zinc",
+     "form": "syrup",
+     "amount": "5 ml",
+     "timing": "once daily",
+     "duration": "14 days"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 10,
+   "patient": {
+    "q": [
+     "4|2 years, 11 kilos"
+    ],
+    "name": null,
+    "sex": null,
+    "age": "2 years",
+    "weight": "11 kilos",
+    "pregnant": null
+   },
+   "complaints": [
+    {
+     "q": [
+      "2|He has vomiting since morning, four times"
+     ],
+     "t": "Vomiting since morning, 4 times",
+     "absent": false,
+     "who": "patient",
+     "by": "relative"
+    },
+    {
+     "q": [
+      "2|loose motions two times"
+     ],
+     "t": "Loose motions, 2 times",
+     "absent": false,
+     "who": "patient",
+     "by": "relative"
+    }
+   ],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "10|If he becomes very sleepy or doesn't pass urine, go to the hospital"
+     ],
+     "t": "Go to hospital if very sleepy or not passing urine"
+    }
+   ],
+   "review": null
+  }
+ },
+ "P47": {
+  "words": "டாக்டர்: பிபி 150/90 இருக்கு. மாத்திரை ஒழுங்கா சாப்பிடறீங்களா?\nநோயாளி: ஆமா, அம்லோடிபைன் 5 காலையில.\nடாக்டர்: அதையே தொடருங்க. கூட டெல்மா 40 இரவு ஒண்ணு சேர்த்து எழுதறேன். உப்பு குறைங்க. ரெண்டு வாரம் கழிச்சு வாங்க.",
+  "reply": {
+   "meds": [
+    {
+     "act": "continue",
+     "by": "doctor",
+     "q": [
+      "2|அம்லோடிபைன் 5 காலையில",
+      "3|அதையே தொடருங்க"
+     ],
+     "name": "அம்லோடிபைன்",
+     "strength": "5",
+     "timing": "காலையில"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "3|டெல்மா 40 இரவு ஒண்ணு சேர்த்து எழுதறேன்"
+     ],
+     "name": "டெல்மா",
+     "strength": "40",
+     "amount": "ஒண்ணு",
+     "timing": "இரவு"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 3,
+   "patient": null,
+   "complaints": [],
+   "history": [
+    {
+     "q": [
+      "1|பிபி 150/90 இருக்கு"
+     ],
+     "t": "BP 150/90",
+     "absent": false,
+     "by": "doctor"
+    }
+   ],
+   "allergies": [],
+   "findings": [
+    {
+     "q": [
+      "1|பிபி 150/90 இருக்கு"
+     ],
+     "t": "BP 150/90",
+     "absent": false,
+     "by": "doctor"
+    }
+   ],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "3|உப்பு குறைங்க"
+     ],
+     "t": "Reduce salt"
+    }
+   ],
+   "review": {
+    "q": "3|ரெண்டு வாரம் கழிச்சு வாங்க",
+    "t": "2 weeks"
+   }
+  }
+ },
+ "A04": {
+  "words": "माँ: दोनों बच्चों को खांसी है।\nडॉक्टर: आरव 6 साल का है, 20 किलो, और दिया 3 साल की, 12 किलो। आरव को एस्कोरिल एलएस 5 एमएल दिन में तीन बार। दिया को 2.5 एमएल दिन में तीन बार। दोनों को पांच दिन।",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "2|आरव को एस्कोरिल एलएस 5 एमएल दिन में तीन बार",
+      "2|दोनों को पांच दिन"
+     ],
+     "name": "एस्कोरिल एलएस",
+     "amount": "5 एमएल",
+     "timing": "दिन में तीन बार",
+     "duration": "पांच दिन",
+     "note": [
+      "आरव"
+     ]
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "2|दिया को 2.5 एमएल दिन में तीन बार",
+      "2|दोनों को पांच दिन"
+     ],
+     "name": "एस्कोरिल एलएस",
+     "amount": "2.5 एमएल",
+     "timing": "दिन में तीन बार",
+     "duration": "पांच दिन",
+     "note": [
+      "दिया"
+     ]
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [
+    {
+     "q": [
+      "1|दोनों बच्चों को खांसी है"
+     ],
+     "t": "Cough",
+     "absent": false,
+     "who": "other",
+     "by": "relative"
+    }
+   ],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [],
+   "review": null
+  }
+ },
+ "A10": {
+  "words": "Doctor: Kumar sir, ungalukku sugar 210. Glycomet 500 kaalai iravu saapadu apparam.\nWife: Enakku thalai vali doctor.\nDoctor: Ungalukku Dolo 650, vali irundha mattum.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "1|Glycomet 500 kaalai iravu saapadu apparam"
+     ],
+     "name": "Glycomet",
+     "strength": "500",
+     "timing": "kaalai iravu",
+     "food": "saapadu apparam"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "3|Dolo 650, vali irundha mattum"
+     ],
+     "name": "Dolo",
+     "strength": "650",
+     "condition": "vali irundha mattum"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": {
+    "q": [
+     "1|Kumar sir"
+    ],
+    "name": "Kumar",
+    "sex": "M",
+    "age": null,
+    "weight": null,
+    "pregnant": null
+   },
+   "complaints": [],
+   "history": [
+    {
+     "q": [
+      "1|ungalukku sugar 210"
+     ],
+     "t": "Sugar 210",
+     "absent": false,
+     "who": null,
+     "by": "doctor"
+    }
+   ],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [],
+   "review": null
+  }
+ },
+ "A10-2": {
+  "words": "Doctor: Kumar sir, ungalukku sugar 210. Glycomet 500 kaalai iravu saapadu apparam.\nWife: Enakku thalai vali doctor.\nDoctor: Ungalukku Dolo 650, vali irundha mattum.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "1|Glycomet 500 kaalai iravu saapadu apparam"
+     ],
+     "name": "Glycomet",
+     "strength": "500",
+     "timing": "kaalai iravu",
+     "food": "saapadu apparam"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "3|Dolo 650, vali irundha mattum"
+     ],
+     "name": "Dolo",
+     "strength": "650",
+     "condition": "vali irundha mattum"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": {
+    "q": [
+     "1|Kumar sir"
+    ],
+    "name": "Kumar",
+    "sex": "M",
+    "age": null,
+    "weight": null,
+    "pregnant": null
+   },
+   "complaints": [],
+   "history": [
+    {
+     "q": [
+      "1|ungalukku sugar 210"
+     ],
+     "t": "Sugar 210",
+     "absent": false,
+     "who": "patient",
+     "by": "doctor"
+    }
+   ],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [],
+   "review": null
+  }
+ },
+ "A13": {
+  "words": "Doctor: Both of you have scabies. Permethrin cream, neck to toe at night, wash in the morning, repeat after one week. Both of you do it on the same night. Levocet 5 mg at night for him only, 7 days.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "1|Permethrin cream, neck to toe at night, wash in the morning, repeat after one week",
+      "1|Both of you do it on the same night"
+     ],
+     "name": "Permethrin",
+     "form": "cream",
+     "timing": "at night",
+     "note": [
+      "neck to toe",
+      "wash in the morning",
+      "repeat after one week",
+      "Both of you do it on the same night"
+     ]
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "1|Levocet 5 mg at night for him only, 7 days"
+     ],
+     "name": "Levocet",
+     "strength": "5 mg",
+     "timing": "at night",
+     "duration": "7 days",
+     "note": [
+      "for him only"
+     ]
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [
+    {
+     "q": [
+      "1|Both of you have scabies"
+     ],
+     "t": "Scabies",
+     "absent": false,
+     "who": "patient",
+     "by": "doctor"
+    }
+   ],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "1|Both of you do it on the same night"
+     ],
+     "t": "Both apply cream on the same night"
+    }
+   ],
+   "review": null
+  }
+ },
+ "A15": {
+  "words": "டாக்டர்: ராஜா, உங்க பிபி 160/100. டெல்மா 40 காலையில ஒண்ணு. கவிதா, உங்களுக்கு ரத்தம் கம்மி, ஹீமோகுளோபின் 8. ஓரோஃபர் XT மதியம் சாப்பிட்ட பிறகு ஒண்ணு, மூணு மாசம். ரெண்டு பேரும் ஒரு மாசம் கழிச்சு வாங்க.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "1|டெல்மா 40 காலையில ஒண்ணு"
+     ],
+     "name": "டெல்மா",
+     "strength": "40",
+     "amount": "ஒண்ணு",
+     "timing": "காலையில"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "1|ஓரோஃபர் XT மதியம் சாப்பிட்ட பிறகு ஒண்ணு, மூணு மாசம்"
+     ],
+     "name": "ஓரோஃபர் XT",
+     "amount": "ஒண்ணு",
+     "timing": "மதியம்",
+     "food": "சாப்பிட்ட பிறகு",
+     "duration": "மூணு மாசம்"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [],
+   "history": [],
+   "allergies": [],
+   "findings": [
+    {
+     "q": [
+      "1|உங்க பிபி 160/100"
+     ],
+     "t": "BP 160/100",
+     "absent": false,
+     "who": "patient",
+     "by": "doctor"
+    },
+    {
+     "q": [
+      "1|உங்களுக்கு ரத்தம் கம்மி, ஹீமோகுளோபின் 8"
+     ],
+     "t": "Low blood, hemoglobin 8",
+     "absent": false,
+     "who": "patient",
+     "by": "doctor"
+    }
+   ],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [],
+   "review": null
+  }
+ },
+ "A16": {
+  "words": "Doctor: Okay Deepak, Cetirizine 10 mg at night for 5 days, that's all. Next please.\nDoctor: Yes Geeta ji, what happened?\nGeeta: Ear pain doctor, since yesterday.\nDoctor: Ciplox ear drops, 3 drops three times a day for 5 days.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "1|Cetirizine 10 mg at night for 5 days"
+     ],
+     "name": "Cetirizine",
+     "strength": "10 mg",
+     "timing": "at night",
+     "duration": "5 days"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "4|Ciplox ear drops, 3 drops three times a day for 5 days"
+     ],
+     "name": "Ciplox",
+     "form": "ear drops",
+     "amount": "3 drops",
+     "timing": "three times a day",
+     "duration": "5 days"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": {
+    "q": [
+     "1|Deepak"
+    ],
+    "name": "Deepak",
+    "sex": null,
+    "age": null,
+    "weight": null,
+    "pregnant": null
+   },
+   "complaints": [],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [],
+   "review": null
+  }
+ },
+ "B03": {
+  "words": "Huminsulin 30/70 subah 18 tha, ab 22 kar do. Raat ka 10 hi rehne do. Khane se 20 minute pehle.",
+  "reply": {
+   "meds": [
+    {
+     "act": "change",
+     "by": "doctor",
+     "q": [
+      "1|Huminsulin 30/70 subah 18 tha, ab 22 kar do",
+      "1|Khane se 20 minute pehle"
+     ],
+     "name": "Huminsulin 30/70",
+     "amount": "22",
+     "timing": "subah",
+     "food": "Khane se 20 minute pehle",
+     "was": "18"
+    },
+    {
+     "act": "continue",
+     "by": "doctor",
+     "q": [
+      "1|Raat ka 10 hi rehne do"
+     ],
+     "name": "Huminsulin 30/70",
+     "amount": "10",
+     "timing": "raat"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [],
+   "review": null
+  }
+ },
+ "B03-2": {
+  "words": "Huminsulin 30/70 subah 18 tha, ab 22 kar do. Raat ka 10 hi rehne do. Khane se 20 minute pehle.",
+  "reply": {
+   "meds": [
+    {
+     "act": "change",
+     "by": "doctor",
+     "q": [
+      "1|Huminsulin 30/70 subah 18 tha, ab 22 kar do",
+      "1|Khane se 20 minute pehle"
+     ],
+     "name": "Huminsulin 30/70",
+     "amount": "22",
+     "timing": "subah",
+     "food": "Khane se 20 minute pehle",
+     "was": "18"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [],
+   "review": null
+  }
+ },
+ "B10": {
+  "words": "Angiography on Thursday. Stop Metformin 500 two days before and restart two days after. Gliclazide 80 mg continue in the morning before breakfast.",
+  "reply": {
+   "meds": [
+    {
+     "act": "stop",
+     "by": "doctor",
+     "q": [
+      "1|Stop Metformin 500 two days before and restart two days after"
+     ],
+     "name": "Metformin",
+     "strength": "500",
+     "note": [
+      "two days before",
+      "restart two days after"
+     ]
+    },
+    {
+     "act": "continue",
+     "by": "doctor",
+     "q": [
+      "1|Gliclazide 80 mg continue in the morning before breakfast"
+     ],
+     "name": "Gliclazide",
+     "strength": "80 mg",
+     "timing": "in the morning",
+     "food": "before breakfast"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "1|Stop Metformin 500 two days before and restart two days after"
+     ],
+     "t": "Stop Metformin 500 two days before angiography, restart two days after"
+    }
+   ],
+   "review": null
+  }
+ },
+ "B10-2": {
+  "words": "Angiography on Thursday. Stop Metformin 500 two days before and restart two days after. Gliclazide 80 mg continue in the morning before breakfast.",
+  "reply": {
+   "meds": [
+    {
+     "act": "stop",
+     "by": "doctor",
+     "q": [
+      "1|Stop Metformin 500 two days before and restart two days after"
+     ],
+     "name": "Metformin",
+     "strength": "500",
+     "note": [
+      "two days before",
+      "restart two days after"
+     ]
+    },
+    {
+     "act": "continue",
+     "by": "doctor",
+     "q": [
+      "1|Gliclazide 80 mg continue in the morning before breakfast"
+     ],
+     "name": "Gliclazide",
+     "strength": "80 mg",
+     "timing": "in the morning",
+     "food": "before breakfast"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "1|Angiography on Thursday"
+     ],
+     "t": "Angiography on Thursday"
+    },
+    {
+     "q": [
+      "1|Stop Metformin 500 two days before and restart two days after"
+     ],
+     "t": "Stop Metformin 500 two days before and restart two days after"
+    }
+   ],
+   "review": null
+  }
+ },
+ "P08": {
+  "words": "Follow up hypothyroid. Meena 36 F. TSH 8.2. Increase Thyronorm from 50 to 75 mcg, empty stomach in the morning, half an hour before tea. Repeat TSH after 6 weeks.",
+  "reply": {
+   "meds": [
+    {
+     "act": "change",
+     "by": "doctor",
+     "q": [
+      "1|Increase Thyronorm from 50 to 75 mcg, empty stomach in the morning, half an hour before tea"
+     ],
+     "name": "Thyronorm",
+     "strength": "75 mcg",
+     "timing": "morning",
+     "food": "empty stomach",
+     "note": [
+      "half an hour before tea"
+     ],
+     "was": "50"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": {
+    "q": [
+     "1|Meena 36 F"
+    ],
+    "name": "Meena",
+    "sex": "F",
+    "age": "36"
+   },
+   "complaints": [],
+   "history": [
+    {
+     "q": [
+      "1|Follow up hypothyroid"
+     ],
+     "t": "Hypothyroid",
+     "absent": false,
+     "who": null,
+     "by": "doctor"
+    },
+    {
+     "q": [
+      "1|TSH 8.2"
+     ],
+     "t": "TSH 8.2",
+     "absent": false,
+     "who": null,
+     "by": "doctor"
+    }
+   ],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [
+    {
+     "q": [
+      "1|Repeat TSH after 6 weeks"
+     ],
+     "t": "Repeat TSH after 6 weeks"
+    }
+   ],
+   "advice": [],
+   "review": null
+  }
+ },
+ "P24": {
+  "words": "Bachhe ka naam Vivaan, umar 5 saal, wazan 18 kilo. Khujli raat ko zyada, ghar mein sabko hai. Scabies. Permethrin 5% cream gardan se pair tak raat ko lagani hai, subah nahana, ek hafte baad dobara. Atarax syrup 5 ml raat ko 5 din. Kapde garam paani mein dhona. Ghar ke sab log cream lagayen.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "4|Permethrin 5% cream gardan se pair tak raat ko lagani hai, subah nahana, ek hafte baad dobara"
+     ],
+     "name": "Permethrin",
+     "strength": "5%",
+     "form": "cream",
+     "timing": "raat ko",
+     "note": [
+      "gardan se pair tak",
+      "subah nahana",
+      "ek hafte baad dobara"
+     ]
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "5|Atarax syrup 5 ml raat ko 5 din"
+     ],
+     "name": "Atarax",
+     "form": "syrup",
+     "amount": "5 ml",
+     "timing": "raat ko",
+     "duration": "5 din"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 7,
+   "patient": {
+    "q": [
+     "1|Bachhe ka naam Vivaan, umar 5 saal, wazan 18 kilo"
+    ],
+    "name": "Vivaan",
+    "sex": null,
+    "age": "5 saal",
+    "weight": "18 kilo",
+    "pregnant": null
+   },
+   "complaints": [
+    {
+     "q": [
+      "2|Khujli raat ko zyada"
+     ],
+     "t": "Itching, worse at night",
+     "absent": false,
+     "who": "patient",
+     "by": "relative"
+    }
+   ],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [
+    {
+     "q": [
+      "3|Scabies"
+     ],
+     "t": "Scabies",
+     "absent": false,
+     "who": "patient",
+     "by": "doctor"
+    }
+   ],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "6|Kapde garam paani mein dhona"
+     ],
+     "t": "Wash clothes in hot water"
+    },
+    {
+     "q": [
+      "7|Ghar ke sab log cream lagayen"
+     ],
+     "t": "All household members to apply the cream"
+    }
+   ],
+   "review": null
+  }
+ },
+ "B01": {
+  "words": "Lantus earlier 16 units, now 12 at bedtime, sugars going low in the morning. FBS 72. Continue Glycomet 500 BD after food. Review 1 week.",
+  "reply": {
+   "meds": [
+    {
+     "act": "change",
+     "by": "doctor",
+     "q": [
+      "1|Lantus earlier 16 units, now 12 at bedtime"
+     ],
+     "name": "Lantus",
+     "amount": "12 units",
+     "timing": "at bedtime",
+     "was": "16 units",
+     "steps": null
+    },
+    {
+     "act": "continue",
+     "by": "doctor",
+     "q": [
+      "1|Continue Glycomet 500 BD after food"
+     ],
+     "name": "Glycomet",
+     "strength": "500",
+     "timing": "BD",
+     "food": "after food"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [],
+   "history": [
+    {
+     "q": [
+      "1|sugars going low in the morning"
+     ],
+     "t": "Low sugars in the morning",
+     "absent": false,
+     "by": "doctor"
+    },
+    {
+     "q": [
+      "1|FBS 72"
+     ],
+     "t": "FBS 72",
+     "absent": false,
+     "by": "doctor"
+    }
+   ],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [],
+   "review": {
+    "q": "1|Review 1 week",
+    "t": "1 week"
+   }
+  }
+ },
+ "B02": {
+  "words": "Continue Mixtard 30/70. Morning raise from 20 to 24 units. Night dose same, 14. Before food. Check sugar twice a week. Review 2 weeks.",
+  "reply": {
+   "meds": [
+    {
+     "act": "change",
+     "by": "doctor",
+     "q": [
+      "1|Continue Mixtard 30/70",
+      "1|Morning raise from 20 to 24 units",
+      "1|Before food"
+     ],
+     "name": "Mixtard 30/70",
+     "amount": "24 units",
+     "timing": "Morning",
+     "food": "Before food",
+     "was": "20",
+     "steps": [
+      {
+       "q": "1|Night dose same, 14",
+       "amount": "14",
+       "timing": "Night"
+      }
+     ]
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "1|Check sugar twice a week"
+     ],
+     "t": "Check sugar twice a week"
+    }
+   ],
+   "review": {
+    "q": "1|Review 2 weeks",
+    "t": "2 weeks"
+   }
+  }
+ },
+ "A01": {
+  "words": "Doctor: So both of you have fever?\nHusband: Yes doctor, I have fever since 2 days, she has it since yesterday.\nDoctor: Anil, you take Dolo 650 three times a day for 3 days. Sunita, you are pregnant, so only paracetamol 500 twice a day, and come back tomorrow for a blood test.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "3|Anil, you take Dolo 650 three times a day for 3 days"
+     ],
+     "name": "Dolo",
+     "strength": "650",
+     "timing": "three times a day",
+     "duration": "3 days"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "3|only paracetamol 500 twice a day"
+     ],
+     "name": "paracetamol",
+     "strength": "500",
+     "timing": "twice a day"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 3,
+   "patient": {
+    "q": [
+     "2|she has it since yesterday"
+    ],
+    "name": "Sunita",
+    "sex": "F",
+    "age": null,
+    "weight": null,
+    "pregnant": true
+   },
+   "complaints": [
+    {
+     "q": [
+      "2|she has it since yesterday"
+     ],
+     "t": "Fever since yesterday",
+     "absent": false,
+     "who": "patient",
+     "by": "relative"
+    }
+   ],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [
+    {
+     "q": [
+      "3|come back tomorrow for a blood test"
+     ],
+     "t": "Blood test tomorrow"
+    }
+   ],
+   "advice": [],
+   "review": {
+    "q": "3|come back tomorrow",
+    "t": "tomorrow"
+   }
+  }
+ },
+ "A06": {
+  "words": "Bahu: Doctor, saas ki BP ki dawai khatam ho gayi, aur sasur ji ko khaansi hai.\nDoctor: Saas ke liye Amlong 5 subah, ek mahina. Sasur ji ke liye Grilinctus syrup 10 ml teen baar, 5 din.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "2|Amlong 5 subah, ek mahina"
+     ],
+     "name": "Amlong",
+     "strength": "5",
+     "timing": "subah",
+     "duration": "ek mahina"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "2|Grilinctus syrup 10 ml teen baar, 5 din"
+     ],
+     "name": "Grilinctus",
+     "form": "syrup",
+     "amount": "10 ml",
+     "timing": "teen baar",
+     "duration": "5 din"
+    }
+   ],
+   "repeat": null,
+   "lastLine": 2,
+   "patient": null,
+   "complaints": [
+    {
+     "q": [
+      "1|sasur ji ko khaansi hai"
+     ],
+     "t": "Cough",
+     "absent": false,
+     "who": "other",
+     "by": "relative"
+    }
+   ],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [],
+   "review": null
+  }
+ },
+ "A09": {
+  "words": "Doctor: Riya has ringworm. Candid cream twice a day for 3 weeks. Her brother Rohan has a small patch as well?\nMother: Yes, on the arm.\nDoctor: Same cream for him, once a day for 2 weeks.",
+  "reply": {
+   "meds": [
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "1|Candid cream twice a day for 3 weeks"
+     ],
+     "name": "Candid",
+     "form": "cream",
+     "timing": "twice a day",
+     "duration": "3 weeks"
+    },
+    {
+     "act": "start",
+     "by": "doctor",
+     "q": [
+      "1|Her brother Rohan has a small patch as well",
+      "3|Same cream for him, once a day for 2 weeks"
+     ],
+     "name": "Candid",
+     "form": "cream",
+     "timing": "once a day",
+     "duration": "2 weeks",
+     "note": [
+      "for him"
+     ]
+    }
+   ],
+   "repeat": null,
+   "lastLine": 3,
+   "patient": {
+    "q": [
+     "1|Riya"
+    ],
+    "name": "Riya",
+    "sex": null,
+    "age": null,
+    "weight": null,
+    "pregnant": null
+   },
+   "complaints": [
+    {
+     "q": [
+      "1|Riya has ringworm"
+     ],
+     "t": "Ringworm",
+     "absent": false,
+     "who": "patient",
+     "by": "doctor"
+    }
+   ],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [
+    {
+     "q": [
+      "1|Riya has ringworm"
+     ],
+     "t": "Ringworm",
+     "absent": false,
+     "who": "patient",
+     "by": "doctor"
+    }
+   ],
+   "tests": [],
+   "advice": [],
+   "review": null
+  }
+ },
+ "B08": {
+  "words": "இன்சுலின் லாண்டஸ் முன்னாடி 10 யூனிட், இப்போ 14 யூனிட் ராத்திரி. கிளைகோமெட் 1000ல இருந்து 500 ஆ குறைக்கிறேன், காலை இரவு சாப்பிட்ட பிறகு. சர்க்கரை குறைஞ்சு மயக்கம் வந்தா இன்சுலின் நிறுத்திட்டு உடனே வாங்க.",
+  "reply": {
+   "meds": [
+    {
+     "act": "change",
+     "by": "doctor",
+     "q": [
+      "1|இன்சுலின் லாண்டஸ் முன்னாடி 10 யூனிட், இப்போ 14 யூனிட் ராத்திரி"
+     ],
+     "name": "இன்சுலின் லாண்டஸ்",
+     "amount": "14 யூனிட்",
+     "timing": "ராத்திரி",
+     "was": "10 யூனிட்"
+    },
+    {
+     "act": "change",
+     "by": "doctor",
+     "q": [
+      "1|கிளைகோமெட் 1000ல இருந்து 500 ஆ குறைக்கிறேன், காலை இரவு சாப்பிட்ட பிறகு"
+     ],
+     "name": "கிளைகோமெட்",
+     "strength": "500",
+     "timing": "காலை இரவு",
+     "food": "சாப்பிட்ட பிறகு",
+     "was": "1000"
+    },
+    {
+     "act": "stop",
+     "by": "doctor",
+     "q": [
+      "1|சர்க்கரை குறைஞ்சு மயக்கம் வந்தா இன்சுலின் நிறுத்திட்டு உடனே வாங்க"
+     ],
+     "name": "இன்சுலின்",
+     "condition": "சர்க்கரை குறைஞ்சு மயக்கம் வந்தா",
+     "note": [
+      "உடனே வாங்க"
+     ]
+    }
+   ],
+   "repeat": null,
+   "lastLine": 1,
+   "patient": null,
+   "complaints": [],
+   "history": [],
+   "allergies": [],
+   "findings": [],
+   "diagnosis": [],
+   "tests": [],
+   "advice": [
+    {
+     "q": [
+      "1|சர்க்கரை குறைஞ்சு மயக்கம் வந்தா இன்சுலின் நிறுத்திட்டு உடனே வாங்க"
+     ],
+     "t": "If low sugar and dizziness, stop insulin and come at once"
+    }
+   ],
+   "review": null
+  }
+ }
+}

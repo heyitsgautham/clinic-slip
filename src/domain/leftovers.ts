@@ -7,7 +7,7 @@ import { ask, DROP, FIELDS, joined, pin, places, sameRate, withoutStrength, yesN
 import { couldBeMedicine, fits, matchMedicine, strengthsByEar, strengthText, type MedicineList, type Strength } from "./medicines";
 import { mentionsIn, type Mention } from "./orphans";
 import { saysKeepGoing } from "./compare";
-import {
+import { NOT_A_DOSE,
   amountText, durationText, foodText, ILL, LIMIT, TO_BUY, numbersIn, parseDuration, parseFood, parseQuantity, parseSide, parseStrength, parseTiming, START_WORDS, timingText, timingWords, unitForForm, unknownTimingWords, type Food, type SaidStrength,
 } from "./parse";
 import { find, isIndic, key, locate, plain, tokens, type Token } from "./text";
@@ -78,7 +78,7 @@ const REASON = `for (?:the |a |any |your )?(?:${ILL})|(?:${ILL}) (?:ke liye|क�
 const NEED = "sos|prn|as needed|as required|if needed|when needed|when required|zaroorat|zarurat|jarurat|ज़रूरत|जरूरत";
 const SINCE = "(?:\\d+ )?(?:saal|sal|year|years|mahine|months|month|din|days|hafte|weeks|साल|महीने|दिन|varusham|maasam|naal|வருஷம்|மாசம்|நாள்)(?: ho gaye)? (?:se|से|now|aa|ah|ஆ)|for (?:the last |the past |about )(?:many|several|\\d+) (?:years|months)|for (?:many|several|\\d+) years|since";
 const UP_OR_DOWN = "badha|badhao|badhana|badhani|increase|double|kam|ghata|ghatao|reduce|decrease|lower|aadhi|0.5|half|बढ़ा|बढ़ाओ|कम|घटा|adhigam|kuraikka|அதிகம்|குறைக்க";
-const KEEP = "chalu|continue|chalne do|chalne dijiye|chalti rahegi|chalani|chalni|chalegi|chalao|wahi|same|rakho|rakhiye|rakhna|jaari|carry on|lete rahiye|lete raho|lete rahein|चालू|चलने दो|चलने दीजिए|वही|रखिए|जारी|लेते रहिए|thodarndhu|தொடர்ந்து|adhe|அதே|keep taking|keep on";
+const KEEP = "chalu|continue|chalne do|chalne dijiye|chalti rahegi|chalani|chalni|chalegi|chalao|wahi|same|rakho|rakhiye|rakhna|jaari|carry on|lete rahiye|lete raho|lete rahein|चालू|चलने दो|चलने दीजिए|वही|रखिए|जारी|लेते रहिए|thodarndhu|தொடர்ந்து|thodarunga|தொடருங்க|தொடருங்கள்|தொடரவும்|adhe|அதே|keep taking|keep on";
 /** Only somebody writing the order talks like this. */
 const WRITING = "likh raha|likh rahi|likh deta|likh deti|likh dete|likho|likhiye|i'll prescribe|i will prescribe|prescribe|prescribing|i'll give|i'll start|i'm giving|start her on|start him on|start you on|लिख रहा|लिख रही|लिख देता|लिख देती|लिखो|ezhudharen|எழுதறேன்";
 const DOING = `${START_WORDS}|lo|lena|leni|lijiye|lijiyega|dena|deni|dijiye|dijiyega|take|give|giving|prescribing|khana|khaiye|लो|लेना|लेनी|लीजिए|लीजिएगा|दीजिए|खाइए|piyo|pijiye|drink|पीजिए|पियो|podunga|saapidunga|edunga|eduthukonga|kudinga|குடிங்க|போடுங்க|சாப்பிடுங்க|எடுங்க|எடுத்துக்கோங்க`;
@@ -111,7 +111,8 @@ function mask(text: string, from: number, to: number): string {
   for (const [x, y] of places(words, `${LIMIT}|${TO_BUY}`)) out = out.slice(0, words[x].start) + " ".repeat(words[y].end - words[x].start) + out.slice(words[y].end);
   return out;
 }
-function readValues(text: string, from: number, to: number, b: Line): Found[] {
+function readValues(said: string, from: number, to: number, b: Line): Found[] {
+  const text = said.replace(NOT_A_DOSE, (x) => " ".repeat(x.length));
   // "Not more than 2 per week" and "10 tablets only" are not a schedule or an amount.
   const masked = mask(text, from, to);
   const words = tokens(masked).filter((t) => t.start >= from && t.end <= to && (isWord(t) || /^[,;]$/.test(t.c)));
