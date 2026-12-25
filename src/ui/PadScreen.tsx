@@ -356,7 +356,7 @@ export function PadScreen() {
     if (!empty) return null;
     return (
       <>
-        Ask first: <q>May I record this to write your prescription?</q>
+        One patient per page. Ask first: <q>May I record this to write your prescription?</q>
       </>
     );
   }, [

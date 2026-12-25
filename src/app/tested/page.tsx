@@ -10,6 +10,19 @@ import "@/ui/pages.css";
 
 export const metadata: Metadata = { title: "How we tested it" };
 
+/** From the testers' own reports, on the inputs they chose before looking for weak spots where they said so. */
+const BLIND_TESTS = [
+  { who: "First, 172 hard inputs", any: "52 of 172", harm: "not counted apart", serious: "not counted apart", verdict: "No" },
+  { who: "Second, a broad 94", any: "17 of 94", harm: "not counted apart", serious: "2 of 94", verdict: "No" },
+  {
+    who: "Third, 90 written before seeing any result",
+    any: "28 of 90, 19 of them minor",
+    harm: "9 of 90, the serious one included",
+    serious: "1 of 90",
+    verdict: "Yes for invented visits, no for real patients",
+  },
+];
+
 const seconds = (ms: number | null) => (ms === null ? null : `${(ms / 1000).toFixed(1)} s`);
 
 function Fact({ name, value }: { name: string; value: string | null }) {
@@ -49,6 +62,35 @@ export default function Page() {
               <Fact name="The sentences they reported, right" value={`${first.testers.right} of ${first.testers.cases}`} />
               <Fact name="With a silent mistake" value={`${first.testers.silent} of ${first.testers.cases}`} />
             </dl>
+            <h3>Each new version met a new tester</h3>
+            <p>
+              Every tester was a fresh AI agent playing a doctor. None had seen the code or the notes of the one before, and we fixed what each
+              one found. Counts differ partly because each tester was strict about different things.
+            </p>
+            <div className="wide-table" tabIndex={0} role="region" aria-label="What each tester found">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Tester</th>
+                    <th scope="col">Any silent mistake</th>
+                    <th scope="col">Could cause harm</th>
+                    <th scope="col">Serious</th>
+                    <th scope="col">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {BLIND_TESTS.map((b) => (
+                    <tr key={b.who}>
+                      <th scope="row">{b.who}</th>
+                      <td>{b.any}</td>
+                      <td>{b.harm}</td>
+                      <td>{b.serious}</td>
+                      <td>{b.verdict}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <h3>After fixing what those runs showed</h3>
             <p>
               We read every failure and fixed what we could, so the numbers below look better than a new visit will. They are here so you can

@@ -101,7 +101,7 @@ export function TypePanel({
         </p>
       )}
       <label className="label" htmlFor={id}>
-        What was said
+        What was said, for one patient
       </label>
       <textarea
         id={id}
