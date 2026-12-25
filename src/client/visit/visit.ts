@@ -328,6 +328,7 @@ const DEPENDS = "if|when|whenever|unless|in case|agar|jab|अगर|जब";
 
 /** A medicine to leave out for a while. "If giddy, stop it" is not one, because today it goes on. */
 export const isHold = (line: MedicineLine): boolean =>
+  line.hold === true ||
   line.status === "continue" &&
   saysItAll(line) &&
   Boolean(find(plain(line.asSaid!.text), STOPPING)) &&

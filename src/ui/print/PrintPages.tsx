@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { patientFact } from "@/domain/patient-fact";
+import { patientFact, readToYou } from "@/domain/patient-fact";
 import { unitForForm } from "@/domain/parse";
 import { amountAt, patientLabels, patientReview } from "@/domain/patient-text";
 import { reasonText } from "@/domain/review";
@@ -422,6 +422,9 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
 
   const blocks: Block[] = [];
   if (somethingOpen(pad)) blocks.push({ key: "t-confirm", node: <p className="t-line t-confirm">{CONFIRM_LINE[lang]}</p> });
+  // Some words stay in the doctor's English. Someone has to read them out to a patient who doesn't.
+  const helper = readToYou(pad, lang, visit.segments);
+  if (helper) blocks.push({ key: "t-helper", node: <p className="t-line">{helper}</p> });
   if (orders.length) {
     blocks.push({
       key: "t-head",
