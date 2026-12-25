@@ -2,11 +2,12 @@
 
 import type { Amount, Evidence, FactLine, Mark, MedicineLine, Timing } from "./types";
 import type { Match, Strength } from "./medicines";
-import { INGREDIENT_ALIASES, strengthChoices } from "./medicines";
+import { INGREDIENT_ALIASES, liquidChoices, strengthChoices } from "./medicines";
 import { mentionsIn } from "./orphans";
 import { find, plain } from "./text";
-import { perDay } from "./parse";
-import { ALLERGY_CLASSES, CHILD, CHILD_AGE, CHILD_WEIGHT, LIMITS, LIST_SOURCE, NAME_CLASH_SOURCE, PENICILLIN_CEPHALOSPORIN, PREGNANCY, SHORT_COURSE_DAYS, VITAMIN_D_HIGH_IU, VITAMIN_D_UPPER, WEEKLY } from "./rule-tables";
+import { onOtherDays } from "./line";
+import { perDay, timingText, timingWords } from "./parse";
+import { ALLERGY_CLASSES, CHILD, CHILD_AGE, CHILD_WEIGHT, LIMITS, LIST_SOURCE, LOADING, NAME_CLASH_SOURCE, PENICILLIN_CEPHALOSPORIN, PREGNANCY, VITAMIN_D_HIGH_IU, VITAMIN_D_UPPER, WEEKLY } from "./rule-tables";
 
 export type Working = {
   line: MedicineLine;
@@ -14,6 +15,8 @@ export type Working = {
   /** The strength used for sums. It may be one that isn't in our list. */
   strength: Strength | null;
   form: string | null;
+  /** The name came through the microphone or a recording, and nobody typed it. */
+  byEar?: boolean;
 };
 export type AllergyFact = { fact: FactLine; words: string; denied: boolean };
 export type Person = { ageYears: number | null; weightKg: number | null; pregnant: boolean; childWords: boolean };
@@ -25,7 +28,6 @@ const SYSTEMIC = new Set(["tablet", "capsule", "syrup", "drops", "sachet", "inje
 const systemic = (w: Working) => SYSTEMIC.has((w.form ?? "").replace("~", ""));
 const nice = (s: string) => s[0].toUpperCase() + s.slice(1).toLowerCase();
 const count = (n: number) => Number(n.toPrecision(4)).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const times = (n: number) => (n === 1 ? "once a day" : n === 2 ? "twice a day" : `${Number.isInteger(n) ? n : n.toFixed(1)} times a day`);
 const label = (w: Working) => w.line.name.text || "This medicine";
 
 export const isChild = (p: Person) => (p.ageYears !== null ? p.ageYears < CHILD_AGE : p.weightKg !== null ? p.weightKg < CHILD_WEIGHT : p.childWords);
@@ -60,14 +62,17 @@ function perUnit(w: Working): { ingredient: string; mg: number }[] {
 const NO_WEIGHT = /REHYDRATION|PROBIOTIC|BACILLUS|SACCHAROMYCES|VITAMIN|B COMPLEX|MINERALS|CALCIUM|CALCIFEROL|DIASTASE|PEPSIN|SIMETICONE|HYDROXIDE/;
 
 type Taken = { ingredient: string; day: number; dose: number };
-export function taken(w: Working): Taken[] | null {
+/** `later` leaves out the first schedule, for the days after a single dose. */
+export function taken(w: Working, later = false): Taken[] | null {
   const parts = perUnit(w);
   if (!parts.length) return null;
   const liquid = w.strength?.per !== null && w.strength?.per !== undefined;
   const amount = w.line.amount.value;
   if (liquid && amount?.unit !== "ml") return null;
-  const steps = (w.line.steps ?? []).map((s) => unitsTaken(s.timing ?? w.line.timing.value, s.amount ?? amount)).filter((u) => u !== null);
-  const all = [unitsTaken(w.line.timing.value, amount), ...steps].filter((u) => u !== null);
+  // "Then 75 mg" after a 300 mg tablet is a quarter of what the first line's strength would count.
+  const share = (text: string) => { const m = parts.length === 1 ? /^([\d.]+) (mg|mcg)\b/.exec(text) : null; return m ? (Number(m[1]) / (m[2] === "mcg" ? 1000 : 1)) / parts[0].mg : 1; };
+  const steps = (w.line.steps ?? []).map((s) => { const u = unitsTaken(s.timing ?? w.line.timing.value, s.amount ?? amount); return u && { day: u.day * share(s.text), dose: u.dose * share(s.text) }; }).filter((u) => u !== null);
+  const all = [later ? null : unitsTaken(w.line.timing.value, amount), ...steps].filter((u) => u !== null);
   if (!all.length) return null;
   const top = all.reduce((a, b) => (b.day > a.day ? b : a));
   return parts.map((p) => ({ ingredient: p.ingredient, day: p.mg * top.day, dose: p.mg * top.dose }));
@@ -100,8 +105,12 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
 
     // Stop 2: one name, two medicines.
     if (match.why === "clash" && line.name.state !== "doctor") put(w, { code: "two-medicines", level: "stop", message: `${match.name} is sold as different medicines. Which one?`, source: `${LIST_SOURCE}. ${NAME_CLASH_SOURCE}`, evidence: line.name.evidence });
-    else if (match.status === "unknown" && line.name.text) put(w, { code: "not-in-list", level: "amber", message: "Not in our list. Strength, dose and allergy not checked.", source: LIST_SOURCE, evidence: line.name.evidence });
-    else if (match.why === "unconfirmed" && line.name.state !== "doctor") put(w, { code: "not-checked", level: "amber", message: "We could not confirm what is in this.", source: LIST_SOURCE, evidence: line.name.evidence });
+    else if (match.status === "unknown" && line.name.text && line.name.state !== "doctor" && w.byEar) {
+      // Typed, it is what the doctor wrote. Heard, it may be another name.
+      put(w, { code: "not-in-list", level: "amber", message: "Not in our list, so not checked. Heard right?", source: LIST_SOURCE, evidence: line.name.evidence });
+      if (!line.name.question) line.name = { ...line.name, state: "check", question: `${line.name.text}?`, choices: [{ label: `Keep "${line.name.text}"`, detail: "Not in our list", value: line.name.text }] };
+    } else if (match.status === "unknown" && line.name.text) put(w, { code: "not-in-list", level: "note", message: "Not in our list. Strength, dose and allergy not checked.", source: LIST_SOURCE, evidence: line.name.evidence });
+    else if (match.why === "unconfirmed" && line.name.state !== "doctor") put(w, { code: "not-checked", level: "note", message: "We could not confirm what is in this.", source: LIST_SOURCE, evidence: line.name.evidence });
 
     // Stop 1: allergy.
     for (const a of allergies) {
@@ -114,7 +123,7 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
       if (same) put(w, { code: "allergy", level: "stop", message: `Allergy recorded. ${label(w)} contains ${same.toLowerCase()}.`, source: "Same ingredient, by the medicine list", evidence });
       else if (related) put(w, { code: "allergy", level: "stop", message: `Allergy recorded. ${label(w)} contains ${related.i.toLowerCase()}, a close relative.`, source: related.c.source, evidence });
       else if (cousin && generic(w).some((i) => ALLERGY_CLASSES[1].members.includes(i))) put(w, { code: "allergy", level: "amber", message: "Penicillin allergy recorded. This is a cephalosporin.", source: PENICILLIN_CEPHALOSPORIN, evidence });
-      else if (uncertain || !first) put(w, { code: "not-checked", level: "amber", message: "Allergy recorded, but this medicine could not be checked.", source: LIST_SOURCE, evidence });
+      else if (uncertain || !first || match.why === "unconfirmed") put(w, { code: "not-checked", level: "amber", message: "Allergy recorded, but this medicine could not be checked.", source: LIST_SOURCE, evidence });
       if (same || related) break;
     }
 
@@ -136,17 +145,11 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     else if (t && t.kind !== "once" && units >= VITAMIN_D_HIGH_IU && each > 1 / 7 + 1e-9)
       put(w, { code: "unusual", level: "amber", message: `Vitamin D ${count(units)} IU, more often than weekly.`, source: VITAMIN_D_UPPER, evidence: line.timing.evidence });
 
-    // Amber: more often, or for less time, than the label says.
-    const limit = generic(w).map((i) => LIMITS.get(i)).find((l) => l && t && ["daily", "times", "every"].includes(t.kind) && (perDay(t) ?? 0) > l.maxTimes);
-    if (limit && t && systemic(w)) {
-      put(w, { code: "unusual", level: "amber", message: `${nice(limit.ingredient)} is usually ${times(limit.maxTimes)}. Heard ${times(perDay(t)!)}.`, source: `${limit.source}: "${limit.quote}"`, evidence: line.timing.evidence });
-      if (line.timing.state === "ok") line.timing.state = "check";
-    }
-    const long = generic(w).map((i) => LIMITS.get(i)).find((l) => l?.longTerm);
-    const d = line.duration.value;
-    if (long && d && "days" in d && d.days < SHORT_COURSE_DAYS && line.status === "new" && systemic(w)) {
-      put(w, { code: "unusual", level: "amber", message: `${nice(long.ingredient)} is usually long term. Heard ${d.days} days.`, source: `${long.source}. Reviewed list in data/clinical-review.md`, evidence: line.duration.evidence });
-      if (line.duration.state === "ok") line.duration.state = "check";
+    // Amber: three or more times a day, when the label of its one ingredient says once.
+    const once = generic(w).length === 1 && match.why !== "unconfirmed" && systemic(w) ? LIMITS.get(first!) : undefined;
+    if (once?.maxTimes === 1 && t && t.kind !== "asNeeded" && each >= 3 && line.timing.state !== "doctor") {
+      put(w, { code: "unusual", level: "amber", message: `The label says once a day. Heard ${count(each)} times a day.`, source: `${once.source}: "${once.quote}"`, evidence: line.timing.evidence });
+      if (!line.timing.question) line.timing = { ...line.timing, state: "check", question: `${timingText(t)}?`, choices: [{ label: timingText(t), value: timingWords(t) }, { label: "Once a day", value: "once a day" }] };
     }
 
     // Amber: pregnancy.
@@ -158,9 +161,12 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     // Stop 5: a child's syrup with no strength, and dose by weight.
     if (child && systemic(w)) {
       const liquid = form === "syrup" || form === "drops" || line.amount.value?.unit === "ml";
-      const options = strengthChoices(match.products, liquid ? "syrup" : w.form);
-      if (liquid && !w.strength && (options.length > 1 || !match.products.length || line.name.state === "check"))
+      const options = liquid ? liquidChoices(match.products) : strengthChoices(match.products, w.form);
+      if (liquid && !w.strength && (options.length > 1 || !match.products.length || line.name.state === "check")) {
+        // A stop always comes with something to tap.
+        if (options.length && !line.strength.question && line.strength.state !== "doctor") line.strength = { ...line.strength, question: "Which strength?", choices: options };
         put(w, { code: "child-dose", level: "stop", message: "Child's syrup strength not chosen.", source: "Dose by weight needs mg in each ml", evidence: line.evidence });
+      }
       if (person.weightKg !== null) childDose(w, person.weightKg, put);
     }
 
@@ -192,8 +198,20 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
   for (const [ingredient, s] of sums) {
     const limit = LIMITS.get(ingredient);
     if (!limit) continue;
-    const over = s.total > limit.stopDay * 1.0001 ? "stop" : s.total > limit.maxDay * 1.0001 ? "amber" : null;
+    // "Clopilet 300 now" is one dose and not a day's total. The highest single dose on file still counts, and so does the stop.
+    const once = s.lines.filter((w) => w.line.timing.value?.kind === "once");
+    const loading = LOADING.get(ingredient);
+    const mg = (w: Working, later: boolean) => taken(w, later)?.find((x) => x.ingredient === ingredient)?.day ?? 0;
+    const after = s.lines.reduce((n, w) => n + mg(w, once.includes(w)), 0);
+    const given = once.reduce((n, w) => n + (unitsTaken(w.line.timing.value, w.line.amount.value)?.day ?? 0) * (perUnit(w).find((x) => x.ingredient === ingredient)?.mg ?? 0), 0);
+    const first = !!loading && given > 0 && given <= loading.mg * 1.0001 && after <= limit.maxDay * 1.0001;
+    if (first && (given <= loading!.elder || (person.ageYears ?? 0) < 75)) continue;
+    const over = s.total > limit.stopDay * 1.0001 && !first ? "stop" : s.total > limit.maxDay * 1.0001 ? "amber" : null;
     if (!over) continue;
+    if (over === "amber" && !first && once.length === s.lines.length && after === 0) {
+      for (const w of once) if (!w.line.marks.some((m) => m.code === "not-checked")) put(w, { code: "not-checked", level: "note", message: "One dose now. Daily total not checked." });
+      continue;
+    }
     const small = limit.maxDay < 1;
     const show = (mg: number) => (small ? `${count(mg * 1000)} mcg` : `${count(mg)} mg`);
     const mark: Mark = {
@@ -213,7 +231,8 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
   for (const w of present) for (const i of generic(w)) seen.set(i, [...(seen.get(i) ?? []), w]);
   const said = new Set<string>();
   for (const [ingredient, lines] of seen) {
-    if (lines.length < 2 || stopped.has(ingredient) || !lines.some((w) => isOrder(w.line)) || /VITAMIN|FOLIC|COMPLEX|MINERALS|ZINC/.test(ingredient)) continue;
+    // The same tablet on other days of the week is one course in two lines.
+    if (lines.length < 2 || lines.every((a) => lines.every((b) => a === b || onOtherDays(a.line.timing.value, b.line.timing.value))) || stopped.has(ingredient) || !lines.some((w) => isOrder(w.line)) || /VITAMIN|FOLIC|COMPLEX|MINERALS|ZINC|CALCIFEROL|COBALAMIN/.test(ingredient)) continue;
     const id = lines.map((w) => w.line.id).join("|");
     if (said.has(id)) continue;
     said.add(id);

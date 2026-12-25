@@ -2,6 +2,8 @@
 // Digits stay 1, 2, 3 and medicine names stay in English. {n} is a number, {a} and {b} are strengths.
 
 import type { Amount, MedicineLine, PatientLang, Timing } from "./types";
+import { reasonText } from "./review";
+import { parseTiming, STOPPING } from "./parse";
 import { find, plain } from "./text";
 
 type Phrases = Record<string, string>;
@@ -14,8 +16,9 @@ export const PHRASES: Record<PatientLang, Phrases> = {
     fever: "If there is fever", headache: "If there is a headache", pain: "If there is pain", vomiting: "If there is vomiting", loose: "If there are loose motions", acidity: "If there is acidity", cough: "If there is a cough", itching: "If there is itching", breathless: "If breathing is hard", sleep: "If you can't sleep", dizzy: "If you feel dizzy",
     leftEye: "Left eye", rightEye: "Right eye", bothEyes: "Both eyes", leftEar: "Left ear", rightEar: "Right ear", bothEars: "Both ears", left: "Left side", right: "Right side", both: "Both sides",
     eye: "Put in the eye", ear: "Put in the ear", nose: "For the nose", skin: "Put on the skin. Do not swallow", inhale: "Breathe it in", injection: "By injection", tongue: "Keep under the tongue", local: "Do not swallow",
-    then: "Then", stopped: "Stop taking this medicine", changed: "Before {a}, now {b}", askTiming: "Ask the doctor when to take it", checkFirst: "Check this medicine with the doctor before taking it", askAmount: "Ask the doctor how much to take",
+    then: "Then", stopped: "Stop taking this medicine", changed: "Before {a}, now {b}", askTiming: "Ask the doctor when to take it", sips: "Small sips through the day", checkFirst: "Check this medicine with the doctor before taking it", unsure: "Ask the doctor: {a}?", askAmount: "Ask the doctor how much to take",
     sunday: "On Sunday", monday: "On Monday", tuesday: "On Tuesday", wednesday: "On Wednesday", thursday: "On Thursday", friday: "On Friday", saturday: "On Saturday",
+    reviewIf: "{a}, come back on {n}", ifStays: "If {a} continues", ifWorse: "If {a} gets worse", ifWorseAny: "If it gets worse", ifNotBetter: "If you are not better", ifNeeded: "If needed", ifTold: "If what the doctor described happens", the_fever: "the fever", the_headache: "the headache", the_pain: "the pain", the_vomiting: "the vomiting", the_loose: "the loose motions", the_acidity: "the acidity", the_cough: "the cough", the_itching: "the itching", the_breathless: "the trouble breathing", the_dizzy: "the dizziness",
     titleMedicines: "Your medicines", titleStop: "Medicines to stop", titleTests: "Tests", titleAdvice: "Advice", titleReview: "Next visit", review: "Come back on {n}", titleAllergy: "Allergy",
   },
   hi: {
@@ -26,8 +29,9 @@ export const PHRASES: Record<PatientLang, Phrases> = {
     fever: "बुखार होने पर", headache: "सिर दर्द होने पर", pain: "दर्द होने पर", vomiting: "उल्टी होने पर", loose: "दस्त होने पर", acidity: "पेट या सीने में जलन होने पर", cough: "खांसी होने पर", itching: "खुजली होने पर", breathless: "सांस लेने में तकलीफ होने पर", sleep: "नींद न आने पर", dizzy: "चक्कर आने पर",
     leftEye: "बाईं आंख में", rightEye: "दाईं आंख में", bothEyes: "दोनों आंखों में", leftEar: "बाएं कान में", rightEar: "दाएं कान में", bothEars: "दोनों कानों में", left: "बाईं तरफ", right: "दाईं तरफ", both: "दोनों तरफ",
     eye: "आंख में डालें", ear: "कान में डालें", nose: "नाक के लिए", skin: "त्वचा पर लगाएं। खाएं नहीं", inhale: "सांस के साथ अंदर खींचें", injection: "इंजेक्शन से", tongue: "जीभ के नीचे रखें", local: "मुंह से न लें",
-    then: "फिर", stopped: "यह दवा अब न लें", changed: "पहले {a}, अब {b}", askTiming: "कब लेनी है, डॉक्टर से पूछें", checkFirst: "यह दवा लेने से पहले डॉक्टर से पूछ लें", askAmount: "कितनी लेनी है, डॉक्टर से पूछें",
+    then: "फिर", stopped: "यह दवा अब न लें", changed: "पहले {a}, अब {b}", askTiming: "कब लेनी है, डॉक्टर से पूछें", sips: "दिन भर थोड़ा-थोड़ा करके पिएं", checkFirst: "यह दवा लेने से पहले डॉक्टर से पूछ लें", unsure: "डॉक्टर से पूछ लें: {a}?", askAmount: "कितनी लेनी है, डॉक्टर से पूछें",
     sunday: "रविवार को", monday: "सोमवार को", tuesday: "मंगलवार को", wednesday: "बुधवार को", thursday: "गुरुवार को", friday: "शुक्रवार को", saturday: "शनिवार को",
+    reviewIf: "{a}, तो {n} को दोबारा दिखाएं", ifStays: "अगर {a} ठीक न हो", ifWorse: "अगर {a} बढ़ जाए", ifWorseAny: "अगर तकलीफ़ बढ़ जाए", ifNotBetter: "अगर आराम न हो", ifNeeded: "अगर ज़रूरत हो", ifTold: "अगर डॉक्टर की बताई हुई बात हो", the_fever: "बुखार", the_headache: "सिर दर्द", the_pain: "दर्द", the_vomiting: "उल्टी", the_loose: "दस्त", the_acidity: "जलन", the_cough: "खांसी", the_itching: "खुजली", the_breathless: "सांस की तकलीफ़", the_dizzy: "चक्कर",
     titleMedicines: "आपकी दवाइयां", titleStop: "ये दवाइयां बंद करें", titleTests: "जांच", titleAdvice: "सलाह", titleReview: "अगली बार कब आना है", review: "{n} को दोबारा दिखाएं", titleAllergy: "एलर्जी",
   },
   ta: {
@@ -38,14 +42,15 @@ export const PHRASES: Record<PatientLang, Phrases> = {
     fever: "காய்ச்சல் இருந்தால்", headache: "தலைவலி இருந்தால்", pain: "வலி இருந்தால்", vomiting: "வாந்தி இருந்தால்", loose: "வயிற்றுப்போக்கு இருந்தால்", acidity: "நெஞ்செரிச்சல் இருந்தால்", cough: "இருமல் இருந்தால்", itching: "அரிப்பு இருந்தால்", breathless: "மூச்சு விட சிரமம் இருந்தால்", sleep: "தூக்கம் வராவிட்டால்", dizzy: "தலைசுற்றல் இருந்தால்",
     leftEye: "இடது கண்ணில்", rightEye: "வலது கண்ணில்", bothEyes: "இரண்டு கண்களிலும்", leftEar: "இடது காதில்", rightEar: "வலது காதில்", bothEars: "இரண்டு காதுகளிலும்", left: "இடது பக்கம்", right: "வலது பக்கம்", both: "இரண்டு பக்கமும்",
     eye: "கண்ணில் விடவும்", ear: "காதில் விடவும்", nose: "மூக்குக்கு", skin: "தோலில் தடவவும். சாப்பிட வேண்டாம்", inhale: "மூச்சில் உள்ளே இழுக்கவும்", injection: "ஊசி மூலம்", tongue: "நாக்கின் அடியில் வைக்கவும்", local: "வாயில் போட வேண்டாம்",
-    then: "பிறகு", stopped: "இந்த மருந்தை இனி எடுக்க வேண்டாம்", changed: "முன்பு {a}, இப்போது {b}", askTiming: "எப்போது எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்", checkFirst: "இந்த மருந்தை எடுக்கும் முன் டாக்டரிடம் கேட்கவும்", askAmount: "எவ்வளவு எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்",
+    then: "பிறகு", stopped: "இந்த மருந்தை இனி எடுக்க வேண்டாம்", changed: "முன்பு {a}, இப்போது {b}", askTiming: "எப்போது எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்", sips: "நாள் முழுவதும் கொஞ்சம் கொஞ்சமாக குடிக்கவும்", checkFirst: "இந்த மருந்தை எடுக்கும் முன் டாக்டரிடம் கேட்கவும்", unsure: "மருத்துவரிடம் கேட்கவும்: {a}?", askAmount: "எவ்வளவு எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்",
     sunday: "ஞாயிறு அன்று", monday: "திங்கள் அன்று", tuesday: "செவ்வாய் அன்று", wednesday: "புதன் அன்று", thursday: "வியாழன் அன்று", friday: "வெள்ளி அன்று", saturday: "சனி அன்று",
+    reviewIf: "{a}, {n} அன்று மீண்டும் வரவும்", ifStays: "{a} குறையவில்லை என்றால்", ifWorse: "{a} அதிகமானால்", ifWorseAny: "தொந்தரவு அதிகமானால்", ifNotBetter: "சரியாகவில்லை என்றால்", ifNeeded: "தேவைப்பட்டால்", ifTold: "டாக்டர் சொன்னது நடந்தால்", the_fever: "காய்ச்சல்", the_headache: "தலைவலி", the_pain: "வலி", the_vomiting: "வாந்தி", the_loose: "வயிற்றுப்போக்கு", the_acidity: "நெஞ்செரிச்சல்", the_cough: "இருமல்", the_itching: "அரிப்பு", the_breathless: "மூச்சுத் திணறல்", the_dizzy: "தலைசுற்றல்",
     titleMedicines: "உங்கள் மருந்துகள்", titleStop: "நிறுத்த வேண்டிய மருந்துகள்", titleTests: "பரிசோதனைகள்", titleAdvice: "ஆலோசனை", titleReview: "அடுத்த முறை எப்போது வர வேண்டும்", review: "{n} அன்று மீண்டும் வரவும்", titleAllergy: "ஒவ்வாமை",
   },
 };
 export const patientLabels = (lang: PatientLang) => PHRASES[lang];
 
-const CONDITIONS: [string, string][] = [
+export const CONDITIONS: [string, string][] = [
   ["headache", "headache|sir dard|sar dard|sir me dard|सिर दर्द|सिरदर्द|thalai ?vali|தலைவலி"],
   ["fever", "fever|bukhar|bukhaar|बुखार|temperature|kaichal|kaaichal|காய்ச்சல்"],
   ["breathless", "breathless|breathlessness|breathing|wheez\\S*|saans|सांस|moochu|மூச்சு"],
@@ -96,6 +101,8 @@ function when(timing: Timing, amount: Amount | null, unit: Amount["unit"] | null
     }
     case "once":
       return [[t.once, each].filter(Boolean).join(", ")];
+    case "sips":
+      return [[t.sips, each].filter(Boolean).join(", ")];
     case "asNeeded":
       return [[t.needed, each].filter(Boolean).join(", "), ...(timing.maxPerDay ? [fill(t.most, { n: timing.maxPerDay })] : [])];
   }
@@ -103,49 +110,83 @@ function when(timing: Timing, amount: Amount | null, unit: Amount["unit"] | null
 
 const LOCAL: Record<string, string> = { eye: "eye", ear: "ear", nasal: "nose", cream: "skin", ointment: "skin", gel: "skin", skin: "skin", inhaler: "inhale", respule: "inhale", injection: "injection", local: "local" };
 
-/** True while the doctor still has a question open on what the medicine is or how to take it. */
-export const needsAsking = (line: MedicineLine): boolean => [line.name, line.strength, line.amount, line.timing, line.duration].some((f) => f.state === "check");
+/**
+ * True while the doctor still has a question open on what the medicine is, how strong it is or when to take it.
+ * An order that prints in the doctor's own words has nothing guessed in it, so it needs no such warning.
+ */
+export const needsAsking = (line: MedicineLine): boolean =>
+  [line.name, line.strength].some((f) => f.state === "check") || (line.asSaid?.state !== "check" && [line.amount, line.timing, line.duration].some((f) => f.state === "check"));
+
+const IF_WORDS =
+  "if|when|whenever|only|there|there's|is|are|a|an|the|any|some|you|your|have|has|having|get|gets|feel|feels|for|in|case|of|and|as|needed|required|sos|prn|agar|jab|sirf|bas|hi|bhi|koi|ho|hone|hota|hoga|hua|to|toh|tab|tabhi|par|pe|aane|aaye|lage|lagne|mein|me|ke|liye|zaroorat|pade|padne|again|" +
+  "अगर|जब|सिर्फ|बस|ही|भी|हो|होने|होता|होगा|तो|तब|पर|आने|आए|लगे|लगने|में|के|लिए|irundha|irundhal|irundhaal|vandha|vandhal|vandhaal|mattum|இருந்தா|இருந்தால்|வந்தா|வந்தால்|மட்டும்";
+/** The checked phrase for a condition, only when it says all of it. "Fever above 101" and "if the fever has not gone" are more than "if there is fever". */
+export function conditionPhrase(words: string): string | null {
+  const s = plain(words);
+  const hit = CONDITIONS.map(([k, w]) => ({ k, at: find(s, w) })).find((x) => x.at);
+  if (!hit?.at) return null;
+  const left = `${s.slice(0, hit.at.index)} ${s.slice(hit.at.index + hit.at[0].length)}`.split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w) && !find(` ${w} `, IF_WORDS));
+  return left.length ? null : hit.k;
+}
 
 /**
  * How to take one medicine, without its name, which the page prints in English above it.
  * A gap is never guessed: with no timing it says to ask the doctor.
- * While anything is unsettled it gives no dose and no timing at all, only the instruction to check first.
+ * While the medicine, its strength or its schedule is in doubt it gives no dose at all, only the instruction to check first.
+ * An order that code did not fully understand prints in the doctor's own words, and never as a guessed schedule.
  */
 export function patientText(line: MedicineLine, lang: PatientLang): string {
   const t = PHRASES[lang];
   const stop = lang === "hi" ? "।" : ".";
+  const end = (x: string) => (/[.।!?]$/.test(x) ? x : `${x}${stop}`);
   if (line.status === "cancelled" || line.status === "taking") return "";
   if (needsAsking(line)) return `${t.checkFirst}${stop}`;
   if (line.status === "stopped") return `${t.stopped}${stop}`;
+  const said = line.asSaid?.text ?? "";
+  const timing = line.timing.value;
+  // "Stop five days before the operation" says it all, and so does an order that prints only as it was spoken.
+  // Words the doctor confirmed as the whole order are not repeated beside a schedule read from them.
+  const whole = line.asSaid?.state === "doctor" && !!parseTiming(said).value && !!timing;
+  const alone = !timing && !line.amount.value && !line.condition.text && !line.steps?.length;
+  // "From tomorrow" and "through a spacer" don't say how often. A hold, or words the doctor confirmed, do say it all.
+  const enough = line.asSaid?.state === "doctor" || !!find(plain(said), STOPPING);
+  if (said && (whole || line.asSaid!.state === "check" || (alone && enough))) return end(said);
   const form = (line.form.value ?? "").replace("~", "");
   const amount = line.amount.value;
   const unit = amount?.unit ?? (line.amount.text === "units" ? "unit" : form === "tablet" || form === "capsule" ? form : null);
   const out: string[] = [];
-  if (line.status === "changed" && line.previously && line.strength.text) out.push(fill(t.changed, { a: line.previously, b: line.strength.text }));
-  const timing = line.timing.value;
-  const condition = line.condition.text ? CONDITIONS.find(([, words]) => find(plain(line.condition.text), words))?.[0] : undefined;
-  if (condition) out.push(t[condition]);
+  if (line.status === "changed" && line.previously && line.strength.text) out.push(fill(t.changed, { a: line.previously, b: /^\p{L}/u.test(line.previously) ? `${line.name.text} ${line.strength.text}` : line.strength.text }));
+  if (line.condition.text) {
+    // A reason such as "for knee pain" beside a fixed schedule is not an "if", so the words stay as they were.
+    const phrase = timing?.kind === "asNeeded" || !timing ? conditionPhrase(line.condition.text) : /\b(?:if|agar|when|ho to|hone par|ho toh)\b|अगर|हो तो|होने पर|இருந்|வந்/i.test(line.condition.text) ? conditionPhrase(line.condition.text) : null;
+    out.push(phrase ? t[phrase] : line.condition.text);
+  }
   if (timing) out.push(...when(timing, amount, unit, t));
   else {
     if (amount) out.push(many(amount.value, amount.unit, t));
-    out.push(t.askTiming);
+    if (!line.condition.text && !(said && enough)) out.push(t.askTiming);
   }
-  if (!amount && (form === "syrup" || form === "drops")) out.push(t.askAmount);
-  if (line.food.value) out.push(t[line.food.value]);
+  if (!amount && !said && (form === "syrup" || form === "drops")) out.push(t.askAmount);
+  // A food or a side still in question is printed as a question. The other half of the paper says "to confirm" there.
+  const sure = (x: string, f: { state: string }) => (f.state === "check" ? fill(t.unsure, { a: x }) : x);
+  if (line.food.value) out.push(sure(t[line.food.value], line.food));
   const side = line.side.value;
   const where = LOCAL[form] ?? (line.route.value === "Under the tongue" ? "tongue" : undefined);
   if (side) {
     const part = where === "eye" ? "Eye" : where === "ear" ? "Ear" : "";
-    out.push(part ? t[side === "both" ? `both${part}s` : `${side}${part}`] : t[side]);
+    out.push(sure(part ? t[side === "both" ? `both${part}s` : `${side}${part}`] : t[side], line.side));
   }
+  if (said) out.push(said);
   if (where && !(side && (where === "eye" || where === "ear"))) out.push(t[where]);
-  const length = (d: typeof line.duration.value) => (!d ? "" : "ongoing" in d ? t.ongoing : d.days === 1 ? t.day1 : fill(t.days, { n: d.days }));
+  const length = (d: typeof line.duration.value) => (!d ? "" : "ongoing" in d ? t.ongoing : d.days === 1 ? t.day1 : fill(t.days, { n: d.from ? `${d.from}-${d.days}` : d.days }));
   if (line.duration.value) out.push(length(line.duration.value));
   for (const s of line.steps ?? []) {
     const mg = /^([\d.]+ (?:mg|mcg))/.exec(s.text)?.[1];
-    out.push([t.then, [mg, s.timing ? when(s.timing, s.amount, s.amount?.unit ?? unit, t).join(", ") : s.amount ? many(s.amount.value, s.amount.unit, t) : "", length(s.duration)].filter(Boolean).join(", ")].join(" "));
+    const how = [mg, s.timing ? when(s.timing, s.amount, s.amount?.unit ?? unit, t).join(", ") : s.amount ? many(s.amount.value, s.amount.unit, t) : "", length(s.duration), s.said ?? ""].filter(Boolean).join(", ");
+    // A step that no field could hold keeps the words it was given in.
+    out.push(how ? `${t.then} ${how}` : s.text);
   }
-  return out.filter(Boolean).map((x) => (x.endsWith(stop) ? x : `${x}${stop}`)).join(" ");
+  return out.filter(Boolean).map(end).join(" ");
 }
 
 const MONTHS: Record<PatientLang, string[]> = {
@@ -154,8 +195,9 @@ const MONTHS: Record<PatientLang, string[]> = {
   ta: "ஜனவரி பிப்ரவரி மார்ச் ஏப்ரல் மே ஜூன் ஜூலை ஆகஸ்ட் செப்டம்பர் அக்டோபர் நவம்பர் டிசம்பர்".split(" "),
 };
 export const PATIENT_MONTHS = MONTHS;
-/** "Come back on 7 May 2026", in the patient's language. */
-export function patientReview(isoDate: string, lang: PatientLang): string {
+/** "Come back on 7 May 2026", or "If the fever continues, come back on 7 May 2026", in the patient's language. */
+export function patientReview(isoDate: string, lang: PatientLang, reason?: string): string {
   const [y, m, d] = isoDate.split("-").map(Number);
-  return fill(PHRASES[lang].review, { n: `${d} ${MONTHS[lang][m - 1]} ${y}` });
+  const n = `${d} ${MONTHS[lang][m - 1]} ${y}`;
+  return reason ? fill(PHRASES[lang].reviewIf, { a: reasonText(reason, lang), n }) : fill(PHRASES[lang].review, { n });
 }

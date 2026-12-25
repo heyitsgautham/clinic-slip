@@ -149,6 +149,19 @@ const HUNDRED = new Set(list("hundred sau सौ nooru நூறு noothi").map
 const THOUSAND = new Set(list("thousand hazaar hazar हजार aayiram ஆயிரம் k").map(fold));
 const LAKH = new Set(list("lakh lac lakhs लाख").map(fold));
 const TAMIL_HUNDREDS: Record<string, number> = { ainooru: 500, ainoothi: 500, arunooru: 600, arunoothi: 600, irunooru: 200, irunoothi: 200, "ஐநூறு": 500, "அறுநூறு": 600, "இருநூறு": 200 };
+/** "நூத்தி", "எண்பத்தி", "ஆயிரத்து": the form a Tamil number takes when another follows. "எண்பத்தி நாலு" is 84, and never 4. */
+const TAMIL_JOINED = new Map<string, number>();
+for (const [value, tamil, roman] of [
+  [20, "இருபத் இருவத்", "iruba iruva"], [30, "முப்பத்", "muppa mupa"], [40, "நாற்பத் நாப்பத்", "naarpa naapa naappa narpa"], [50, "ஐம்பத் அம்பத்", "aimba amba aimpa ampa"], [60, "அறுபத் அறுவத்", "aruba aruva"], [70, "எழுபத் எழுவத்", "ezhuba eluba ezhuva eluva"], [80, "எண்பத்", "enba emba enpa"], [90, "தொண்ணூத் தொண்ணூற்", "thonnoo thonnu"],
+  [100, "நூத் நூற்", "noo nu"], [200, "இருநூத் இருநூற்", "irunoo irunu"], [300, "முன்னூத் முன்னூற் முந்நூற் முந்நூத்", "munnoo munnu"], [400, "நானூத் நானூற்", "naanoo nanoo"], [500, "ஐநூத் ஐநூற் ஐந்நூற் ஐந்நூத்", "ainoo ainu"], [600, "அறுநூத் அறுநூற்", "arunoo arunu"], [700, "எழுநூத் எழுநூற்", "ezhunoo elunoo"], [800, "எண்ணூத் எண்ணூற்", "ennoo ennu"], [900, "தொள்ளாயிரத்", "thollaayira thollayira"],
+  [1000, "ஆயிரத்", "aayira ayira"], [2000, "இரண்டாயிரத் ரெண்டாயிரத்", "rendaayira irandaayira"], [5000, "ஐயாயிரத் அஞ்சாயிரத்", "anjaayira aiyaayira"],
+] as const) {
+  // "நூற்" takes "றி" after it, and "நூத்" takes "தி".
+  for (const w of list(tamil)) for (const end of w.endsWith("ற்") ? ["றி", "றின்", "று"] : ["தி", "து"]) TAMIL_JOINED.set(fold(w + end), value);
+  for (const w of list(roman)) for (const end of ["thi", "ththi", "tthi", "ti", "tti", "thu", "ththu", "tthu", "ttu", "tri"]) if (!(w === "nu" && (end.length < 3 || end === "tri"))) TAMIL_JOINED.set(fold(w + end), value);
+}
+Object.assign(TAMIL_HUNDREDS, Object.fromEntries(([[300, "munnooru முன்னூறு முந்நூறு"], [400, "naanooru நானூறு"], [500, "ஐந்நூறு"], [700, "ezhunooru elunooru எழுநூறு"], [800, "ennooru எண்ணூறு"], [900, "thollaayiram thollayiram தொள்ளாயிரம்"]] as const).flatMap(([n, words]) => list(words).map((w) => [fold(w), n]))));
+
 const PLUS_HALF = new Set(list("saadhe sadhe saade sade साढे").map(fold));
 const MINUS_QUARTER = new Set(list("paune पौने").map(fold));
 const PLUS_QUARTER = new Set(list("sawa sava सवा").map(fold));
@@ -189,12 +202,20 @@ export const blankStamps = (text: string) => text.replace(STAMP, (m) => " ".repe
 /** Takes the stamps out for good, before the words are stored. */
 export const removeStamps = (text: string) => (text.search(STAMP) < 0 ? text : blankStamps(text).replace(/[ \t]{2,}/g, " ").replace(/ +([,.?!।])/g, "$1").trim());
 
+/** One listener writes "TabletTelma" for "Tablet Telma". The capital shows where the name begins. */
+const GLUED = /^([Tt]ablets?|TABLETS?|[Tt]ab|TAB|[Cc]apsules?|CAPSULES?|[Cc]ap|CAP|[Ss]yrup|SYRUP|[Ss]yp|SYP|[Ii]njection|INJECTION|[Ii]nj|INJ)(?=\p{Lu}\p{Ll})/u;
+
 function rawTokens(text: string): Raw[] {
   const out: Raw[] = [];
   const t = blankStamps(latinDigits(text));
   // A clock time such as 8:30 is one token and never a number.
   const re = /\d{1,2}(?::\d{2}){1,2}(?!\d)|\d+(?:,\d{2,3})*(?:\.\d+)?|\.\d+|[½¼¾]|[\p{L}\p{M}]+(?:['’][\p{L}]+)?|[^\s\p{L}\p{M}\d]/gu;
-  for (let m = re.exec(t); m; m = re.exec(t)) out.push({ w: m[0], f: IN_ENGLISH.get(fold(m[0])) ?? fold(m[0]), start: m.index, end: m.index + m[0].length });
+  const add = (w: string, start: number) => out.push({ w, f: IN_ENGLISH.get(fold(w)) ?? fold(w), start, end: start + w.length });
+  for (let m = re.exec(t); m; m = re.exec(t)) {
+    const glued = GLUED.exec(m[0]);
+    if (glued) add(glued[1], m.index);
+    add(m[0].slice(glued?.[1].length ?? 0), m.index + (glued?.[1].length ?? 0));
+  }
   // "B.D." and "t. d. s" are one word.
   const joined: Raw[] = [];
   for (let i = 0; i < out.length; i++) {
@@ -248,6 +269,13 @@ function readWhole(t: Raw[], i: number): { value: number; next: number } | null 
     if (base === null) return PLUS_QUARTER.has(r.f) ? { value: 1.25, next: i + 1 } : null;
     if (t[i + 2] && HUNDRED.has(t[i + 2].f)) return { value: (base + add) * 100, next: i + 3 };
     return { value: base + add, next: i + 2 };
+  }
+  const joined = TAMIL_JOINED.get(r.f);
+  if (joined !== undefined && !WORD_VALUE.has(r.f)) {
+    const room = joined >= 1000 ? 1000 : joined >= 100 ? 100 : 10;
+    const rest = room === 10 ? { value: small(t[i + 1]) ?? 0, next: i + 2 } : readWhole(t, i + 1);
+    if (rest && rest.value >= 1 && rest.value < room && Number.isInteger(rest.value)) return { value: joined + rest.value, next: rest.next };
+    return { value: joined, next: i + 1 };
   }
   if (TAMIL_HUNDREDS[r.f]) {
     const rest = small(t[i + 1]);
@@ -345,12 +373,15 @@ export function plain(text: string): string {
     .join(" ")} `;
 }
 
+/** Folds the words of a pattern and leaves its escapes alone. Lower case turns `\\S` into `\\s`, which matches the opposite. */
+export const foldPattern = (pattern: string) => pattern.split("|").map((p) => p.split(/(\\[A-Za-z])/).map((x, i) => (i % 2 ? x : fold(x))).join("")).join("|");
+
 const cache = new Map<string, RegExp>();
 /** Finds whole words in `plain` text. Word boundaries are spaces, so it works in every script. */
 export function find(s: string, alternatives: string): RegExpExecArray | null {
   let re = cache.get(alternatives);
   if (!re) {
-    re = new RegExp(`(?<= )(?:${alternatives.split("|").map((p) => fold(p)).join("|")})(?= )`, "u");
+    re = new RegExp(`(?<= )(?:${foldPattern(alternatives)})(?= )`, "u");
     cache.set(alternatives, re);
   }
   return re.exec(s);
@@ -365,7 +396,8 @@ const edges = (text: string, start: number, end: number) => {
   const inNumber = (/\d/.test(text[start] ?? "") && before === "." && /\d/.test(text[start - 2] ?? "")) || (/\d/.test(text[end - 1] ?? "") && after === "." && /\d/.test(text[end + 1] ?? ""));
   const digitThenUnit = /\d/.test(text[end - 1] ?? "") && /[\p{L}]/u.test(after);
   const unitAfterDigit = /[\p{L}]/u.test(text[start] ?? "") && /\d/.test(before);
-  return !inNumber && (!wordChar.test(before) || !wordChar.test(text[start] ?? " ") || unitAfterDigit) && (!wordChar.test(after) || !wordChar.test(text[end - 1] ?? " ") || digitThenUnit);
+  const glued = /(?:tablets?|tab|capsules?|cap|syrup|syp|injection|inj)$/i.test(text.slice(Math.max(0, start - 9), start)) && /\p{Lu}/u.test(text[start] ?? "");
+  return !inNumber && (glued || !wordChar.test(before) || !wordChar.test(text[start] ?? " ") || unitAfterDigit) && (!wordChar.test(after) || !wordChar.test(text[end - 1] ?? " ") || digitThenUnit);
 };
 
 /** Every place the quote's words occur, ignoring case, spacing and punctuation, never ignoring a word or digit. */

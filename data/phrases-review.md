@@ -103,7 +103,9 @@ A wrong word here could harm someone.
 | stopped | Stop taking this medicine | यह दवा अब न लें | இந்த மருந்தை இனி எடுக்க வேண்டாம் |  |
 | changed | Before {a}, now {b} | पहले {a}, अब {b} | முன்பு {a}, இப்போது {b} |  |
 | askTiming | Ask the doctor when to take it | कब लेनी है, डॉक्टर से पूछें | எப்போது எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும் |  |
+| sips | Small sips through the day | दिन भर थोड़ा-थोड़ा करके पिएं | நாள் முழுவதும் கொஞ்சம் கொஞ்சமாக குடிக்கவும் |  |
 | checkFirst | Check this medicine with the doctor before taking it | यह दवा लेने से पहले डॉक्टर से पूछ लें | இந்த மருந்தை எடுக்கும் முன் டாக்டரிடம் கேட்கவும் |  |
+| unsure | Ask the doctor: {a}? | डॉक्टर से पूछ लें: {a}? | மருத்துவரிடம் கேட்கவும்: {a}? |  |
 | askAmount | Ask the doctor how much to take | कितनी लेनी है, डॉक्टर से पूछें | எவ்வளவு எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும் |  |
 | sunday | On Sunday | रविवार को | ஞாயிறு அன்று |  |
 | monday | On Monday | सोमवार को | திங்கள் அன்று |  |
@@ -112,6 +114,23 @@ A wrong word here could harm someone.
 | thursday | On Thursday | गुरुवार को | வியாழன் அன்று |  |
 | friday | On Friday | शुक्रवार को | வெள்ளி அன்று |  |
 | saturday | On Saturday | शनिवार को | சனி அன்று |  |
+| reviewIf | {a}, come back on {n} | {a}, तो {n} को दोबारा दिखाएं | {a}, {n} அன்று மீண்டும் வரவும் |  |
+| ifStays | If {a} continues | अगर {a} ठीक न हो | {a} குறையவில்லை என்றால் |  |
+| ifWorse | If {a} gets worse | अगर {a} बढ़ जाए | {a} அதிகமானால் |  |
+| ifWorseAny | If it gets worse | अगर तकलीफ़ बढ़ जाए | தொந்தரவு அதிகமானால் |  |
+| ifNotBetter | If you are not better | अगर आराम न हो | சரியாகவில்லை என்றால் |  |
+| ifNeeded | If needed | अगर ज़रूरत हो | தேவைப்பட்டால் |  |
+| ifTold | If what the doctor described happens | अगर डॉक्टर की बताई हुई बात हो | டாக்டர் சொன்னது நடந்தால் |  |
+| the_fever | the fever | बुखार | காய்ச்சல் |  |
+| the_headache | the headache | सिर दर्द | தலைவலி |  |
+| the_pain | the pain | दर्द | வலி |  |
+| the_vomiting | the vomiting | उल्टी | வாந்தி |  |
+| the_loose | the loose motions | दस्त | வயிற்றுப்போக்கு |  |
+| the_acidity | the acidity | जलन | நெஞ்செரிச்சல் |  |
+| the_cough | the cough | खांसी | இருமல் |  |
+| the_itching | the itching | खुजली | அரிப்பு |  |
+| the_breathless | the trouble breathing | सांस की तकलीफ़ | மூச்சுத் திணறல் |  |
+| the_dizzy | the dizziness | चक्कर | தலைசுற்றல் |  |
 | titleMedicines | Your medicines | आपकी दवाइयां | உங்கள் மருந்துகள் |  |
 | titleStop | Medicines to stop | ये दवाइयां बंद करें | நிறுத்த வேண்டிய மருந்துகள் |  |
 | titleTests | Tests | जांच | பரிசோதனைகள் |  |
@@ -133,3 +152,50 @@ A wrong word here could harm someone.
 | month | December | दिसंबर | டிசம்பர் |  |
 
 <!-- phrases:end -->
+
+## Advice and tests
+
+A line of advice gets one of these only when the phrase says all of it.
+Anything else prints in the doctor's own words, or in English.
+
+<!-- advice:start -->
+
+| Key | English | Hindi | Tamil | Checked by |
+|---|---|---|---|---|
+| fluids | Drink plenty of water and fluids | पानी और तरल चीज़ें ज़्यादा पिएं | தண்ணீர், நீர் ஆகாரம் அதிகம் குடிக்கவும் |  |
+| rest | Rest | आराम करें | ஓய்வு எடுக்கவும் |  |
+| outside | Avoid outside food | बाहर का खाना न खाएं | வெளி உணவு சாப்பிட வேண்டாம் |  |
+| alcohol | No alcohol | शराब न पिएं | மது அருந்த வேண்டாம் |  |
+| smoking | No smoking | बीड़ी-सिगरेट न पिएं | புகை பிடிக்க வேண்டாம் |  |
+| course | Finish the full course | दवा का पूरा कोर्स करें, बीच में न छोड़ें | மருந்தை முழு நாட்களும் எடுக்கவும், நடுவில் நிறுத்த வேண்டாம் |  |
+| worse | Come back sooner if it gets worse | तकलीफ़ बढ़े तो जल्दी दिखाएं | தொந்தரவு அதிகமானால் உடனே வரவும் |  |
+| light | Eat light food | हल्का खाना खाएं | எளிதில் செரிக்கும் உணவு சாப்பிடவும் |  |
+| spicyoily | Avoid oily and spicy food | तला हुआ और मसालेदार खाना न खाएं | எண்ணெயில் பொரித்த, காரமான உணவு சாப்பிட வேண்டாம் |  |
+| spicy | Avoid spicy food | मसालेदार खाना न खाएं | காரமான உணவு சாப்பிட வேண்டாம் |  |
+| oily | Avoid oily food | तला हुआ खाना न खाएं | எண்ணெயில் பொரித்த உணவு சாப்பிட வேண்டாம் |  |
+| cold | Avoid cold food and drinks | ठंडी चीज़ें न खाएं, न पिएं | குளிர்ந்த உணவும் பானமும் வேண்டாம் |  |
+| saltgargle | Gargle with warm salt water | गुनगुने नमक के पानी से गरारे करें | வெதுவெதுப்பான உப்பு நீரில் தொண்டை கொப்பளிக்கவும் |  |
+| gargle | Gargle with warm water | गुनगुने पानी से गरारे करें | வெதுவெதுப்பான நீரில் தொண்டை கொப்பளிக்கவும் |  |
+| steam | Steam inhalation | भाप लें | ஆவி பிடிக்கவும் |  |
+| salt | Eat less salt | नमक कम खाएं | உப்பைக் குறைக்கவும் |  |
+| sugar | Eat fewer sweets | मीठा कम खाएं | இனிப்பைக் குறைக்கவும் |  |
+| walkfor | Walk {n} minutes every day | रोज़ {n} मिनट पैदल चलें | தினமும் {n} நிமிடம் நடக்கவும் |  |
+| walk | Walk every day | रोज़ पैदल चलें | தினமும் நடக்கவும் |  |
+| hands | Wash your hands often | हाथ बार-बार धोएं | கைகளை அடிக்கடி கழுவவும் |  |
+| eyes | Do not touch or rub the eyes | आंखों को न छुएं, न मलें | கண்களைத் தொடவோ தேய்க்கவோ வேண்டாம் |  |
+| eardry | Keep the ear dry | कान में पानी न जाने दें | காதில் தண்ணீர் படாமல் பார்த்துக்கொள்ளவும் |  |
+| wounddry | Keep the wound clean and dry | घाव साफ़ और सूखा रखें | காயத்தைச் சுத்தமாகவும் ஈரம் இல்லாமலும் வைக்கவும் |  |
+| hot | Hot fomentation | गरम सिकाई करें | சூடான ஒத்தடம் கொடுக்கவும் |  |
+| ice | Ice pack | बर्फ़ की सिकाई करें | ஐஸ் ஒத்தடம் கொடுக்கவும் |  |
+| sleep | Sleep early | रात को जल्दी सोएं | இரவில் சீக்கிரம் தூங்கவும் |  |
+| lift | Do not lift heavy weights | भारी सामान न उठाएं | கனமான பொருட்களைத் தூக்க வேண்டாம் |  |
+| empty | Do not take the medicine on an empty stomach | दवा खाली पेट न लें | மருந்தை வெறும் வயிற்றில் எடுக்க வேண்டாம் |  |
+| stop | Do not stop the medicines on your own | अपने आप दवा बंद न करें | நீங்களாக மருந்தை நிறுத்த வேண்டாம் |  |
+| ors | ORS after every loose motion | हर दस्त के बाद ORS पिएं | ஒவ்வொரு பேதிக்குப் பிறகும் ORS குடிக்கவும் |  |
+| boiled | Drink boiled water | उबला हुआ पानी पिएं | காய்ச்சி ஆறிய தண்ணீர் குடிக்கவும் |  |
+| rinse | Rinse the mouth after the inhaler | पफ लेने के बाद कुल्ला करें | பஃப் எடுத்த பிறகு வாய் கொப்பளிக்கவும் |  |
+| later, day | {a}, after {n} days | {a}, {n} दिन बाद | {a}, {n} நாள் கழித்து |  |
+| later, week | {a}, after {n} weeks | {a}, {n} हफ्ते बाद | {a}, {n} வாரம் கழித்து |  |
+| later, month | {a}, after {n} months | {a}, {n} महीने बाद | {a}, {n} மாதம் கழித்து |  |
+
+<!-- advice:end -->

@@ -149,11 +149,11 @@ describe("the wrong medicine", () => {
     expect(marks(pad)).toEqual([]);
     expect(line(pad, "Dolo").name.state).toBe("ok");
   });
-  test("E34, F9 an unknown brand stays as heard and says so", () => {
+  test("E34, F9 an unknown brand stays as heard, with a note and no question", () => {
     const pad = build({ words: "Tab Zorvexin 500 BD for 5 days.", p: { medicines: [med("Zorvexin 500 BD for 5 days", { name: "Zorvexin", strength: "500", timing: "BD", duration: "5 days" })] } });
     const l = line(pad, "Zorvexin");
-    expect([l.name.state, l.generic, l.strength.text, l.timing.text]).toEqual(["check", "", "500", "Twice a day"]);
-    expect(ambers(pad)).toEqual(["not-in-list"]);
+    expect([l.name.state, l.generic, l.strength.text, l.timing.text]).toEqual(["ok", "", "500", "Twice a day"]);
+    expect([ambers(pad), l.marks.map((m) => [m.code, m.level])]).toEqual([[], [["not-in-list", "note"]]]);
     expect(pad.canPrint).toBe(true);
   });
   test("'tell me 40' becomes a question, never Telma in black", () => {
@@ -190,7 +190,8 @@ describe("strength and unit", () => {
     const pad = one("Paracetamol 625 mg TDS", "Paracetamol", "625 mg", { timing: "TDS" });
     expect(stops(pad)).toEqual([]);
     expect(line(pad, "Paracetamol").strength.choices?.map((c) => c.label)).toEqual(expect.arrayContaining(["500 mg", "650 mg"]));
-    expect(line(pad, "Paracetamol").strength.text).toBe("");
+    // What was heard stays in sight, in amber.
+    expect([line(pad, "Paracetamol").strength.text, line(pad, "Paracetamol").strength.state]).toEqual(["625 mg", "check"]);
   });
   test("F6 Thyronorm 50 mg stops, because it comes in micrograms", () => {
     const pad = one("Thyronorm 50 mg subah khali pet", "Thyronorm", "50 mg", { timing: "subah", food: "khali pet" });
@@ -400,7 +401,8 @@ describe("timing traps", () => {
     const words = "Moxifloxacin drops OD, four times a day";
     const l = line(build({ words, p: { medicines: [med(words, { name: "Moxifloxacin", form: "drops", timing: "OD, four times a day" })] } }), "Moxifloxacin");
     expect([l.side.text, l.timing.text, l.form.value]).toEqual(["RIGHT EYE", "4 times a day", "eye"]);
-    expect(l.side.state).toBe("check");
+    // Four times a day is how often, so OD can only be the eye. Alone, it could be either.
+    expect(l.side.state).toBe("ok");
   });
   test("A16 OD alone on eye drops asks both questions", () => {
     const words = "Moxifloxacin eye drops OD";
@@ -454,19 +456,27 @@ describe("timing traps", () => {
     expect(f("daily")).toEqual(["dose-too-high"]);
     expect(f("hafte mein ek baar")).toEqual([]);
   });
-  test("E3 thyroxine three times a day is amber, not a stop", () => {
+  test("E3 thyroxine three times a day is pointed out, with the label as the source", () => {
     const words = "Take thyroxine 25 mcg tablet thrice a day";
     const pad = build({ words, p: { medicines: [med("thyroxine 25 mcg tablet thrice a day", { name: "thyroxine", strength: "25 mcg", form: "tablet", timing: "thrice a day" })] } });
     expect(stops(pad)).toEqual([]);
-    expect(ambers(pad)).toEqual(["unusual"]);
+    expect(pad.medicines[0].marks.filter((m) => m.level === "amber")).toEqual([expect.objectContaining({ code: "unusual", message: "The label says once a day. Heard 3 times a day.", source: expect.stringContaining("levothyroxine") })]);
     expect(pad.medicines[0].strength.state).toBe("ok");
-    expect(pad.medicines[0].timing.state).toBe("check");
+    expect(pad.medicines[0].timing).toMatchObject({ text: "3 times a day", state: "check", question: "3 times a day?" });
+    // The doctor's own answer settles it.
+    const said = build({ words, p: { medicines: [med("thyroxine 25 mcg tablet thrice a day", { name: "thyroxine", strength: "25 mcg", form: "tablet", timing: "thrice a day" })] }, edits: [{ kind: "field", lineId: pad.medicines[0].id, field: "timing", text: "3 times a day" }] });
+    expect([ambers(said), said.medicines[0].timing.state]).toEqual([[], "doctor"]);
   });
-  test("E8 Telma three times a day for five days turns timing and length amber", () => {
+  test("once-a-day labels say nothing about twice a day, a combination or 'only if needed'", () => {
+    for (const [words, name, strength, timing] of [["Telma 40 twice a day", "Telma", "40", "twice a day"], ["Glycomet GP 1 three times a day", "Glycomet GP", "1", "three times a day"], ["Cetzine 10 SOS", "Cetzine", "10", "SOS"], ["Dolo 650 three times a day", "Dolo", "650", "three times a day"]] as const)
+      expect(build({ words, p: { medicines: [med(words, { name, strength, timing })] } }).medicines[0].marks.filter((m) => /label says/.test(m.message)), words).toEqual([]);
+  });
+  test("E8 Telma three times a day for five days is above the usual most in a day, and above once a day", () => {
     const words = "Telma 40, three times a day for five days";
     const pad = build({ words, p: { medicines: [med(words, { name: "Telma", strength: "40", timing: "three times a day", duration: "five days" })] } });
     const l = line(pad, "Telma");
-    expect([l.name.state, l.strength.state, l.timing.state, l.duration.state]).toEqual(["ok", "ok", "check", "check"]);
+    expect([l.name.state, l.strength.state, l.timing.state, l.duration.state]).toEqual(["ok", "ok", "check", "ok"]);
+    expect(l.marks.filter((m) => m.level === "amber").map((m) => m.message)).toEqual(["The label says once a day. Heard 3 times a day.", "Telmisartan totals 120 mg a day. Usual maximum 80 mg."]);
   });
   test("A15 the course and the review stay apart", () => {
     const words = "Azithral 500 one zero one for five days, review in ten days";
@@ -524,7 +534,7 @@ describe("real orders", () => {
     const pad = build({ words, p: { medicines: [med(words, { name: "Omnacortil", strength: "20", duration: "for five days", steps: [{ amount: "10", timing: null, duration: "five days", quote: q("10 for five days") }, { amount: "5", timing: null, duration: "five days", quote: q("5 for five days") }] })] } });
     const l = line(pad, "Omnacortil");
     expect(l.strength.text).toBe("20 mg");
-    expect(l.steps?.map((s) => s.text)).toEqual(["10 mg, 5 days", "5 mg, 5 days"]);
+    expect(l.steps?.map((s) => s.text)).toEqual(["10 mg, 5 days", "5 mg, 5 days, and stop"]);
     expect(pad.tray).toEqual([]);
   });
   test("E19 two spoons asks how many ml", () => {
@@ -874,7 +884,9 @@ describe("words of an order that the model leaves out", () => {
     const words = "Same medicines, Telma 80, one month";
     for (const quote of ["Telma 80", words]) for (const repeat of [true, false]) {
       const pad = build({ words, p: { medicines: [med(quote, { name: "Telma", strength: "80", action: "change" })], ...(repeat ? { repeatPrevious: { quotes: [q("Same medicines")], exceptNames: [] } } : {}) } });
-      const shown = [pad.medicines[0].duration.question ?? "", ...pad.tray.map((t) => t.text)].join(" ");
+      const shown = [pad.medicines[0].duration.question ?? pad.medicines[0].duration.text, ...pad.tray.map((t) => t.text)].join(" ");
+      // Quoted for this medicine, it is read. Outside its quote, it is asked.
+      expect(pad.medicines[0].duration.state, `${quote}, ${repeat}`).toBe(quote === words ? "ok" : pad.medicines[0].duration.state);
       expect(shown, `${quote}, ${repeat}`).toMatch(/one month|30 days/);
     }
   });
@@ -893,25 +905,28 @@ describe("words of an order that the model leaves out", () => {
     const all = { name: "Dolo", strength: "650", amount: "do goli", timing: "teen baar", food: "khane ke baad", duration: "paanch din" };
     for (const [field, text] of [["amount", "2 tablets"], ["food", "After food"], ["duration", "5 days"], ["timing", "3 times a day"]] as const) {
       const f = line(one(full, { ...all, [field]: null }), "Dolo")[field];
-      expect([f.text, f.state, f.question], field).toEqual([text, "check", `${text}?`]);
+      // The model quoted the words for this medicine and only missed the field.
+      expect([f.text, f.state, f.question], field).toEqual([text, "ok", undefined]);
     }
-    // Even when the model quotes only the name.
+    // When it quotes only the name, the words are outside its quote, and each is asked about.
     const l = line(build({ words: full, p: { medicines: [med("Dolo", { name: "Dolo" })] } }), "Dolo");
     expect([l.strength.question, l.amount.question, l.food.question, l.duration.question]).toEqual(["Dolo 650?", "2 tablets?", "After food?", "5 days?"]);
   });
-  test("'only if' turns a daily order into a question", () => {
+  test("a reason beside a count is a reason, and never turns the order into 'only if needed'", () => {
     const l = line(one("Dolo 650 twice a day if pain", { name: "Dolo", strength: "650", timing: "twice a day" }), "Dolo");
-    expect([l.condition.text, l.timing.state, l.timing.choices?.map((c) => c.label)]).toEqual(["if pain", "check", ["Only if needed, up to 2 a day", "Twice a day"]]);
-    expect(line(one("Dolo 650 raat ko, bukhar ho toh", { name: "Dolo", strength: "650", timing: "raat ko" }), "Dolo").condition.question).toBe('Only for "bukhar ho toh"?');
+    expect([l.condition.text, l.timing.state, l.timing.choices?.map((c) => c.label)]).toEqual(["if pain", "ok", undefined]);
+    expect(l.timing.text).toBe("Twice a day");
+    expect(line(one("Dolo 650 raat ko, bukhar ho toh", { name: "Dolo", strength: "650", timing: "raat ko" }), "Dolo").condition).toMatchObject({ text: "bukhar ho toh", state: "ok" });
     // The next medicine's reason stays with the next medicine.
     for (const two of ["Shelcal 500 roz, dard ho to Dolo 650", "Shelcal 500 subah dard ho to Dolo 650"])
       expect(line(build({ words: two, p: { medicines: [med("Shelcal 500", { name: "Shelcal", strength: "500" }), med("dard ho to Dolo 650", { name: "Dolo", strength: "650", condition: "dard ho to" })] } }), "Shelcal").condition.text, two).toBe("");
   });
   test("the left eye, and the later steps of a taper", () => {
-    expect(line(one("Moxicip eye drops baayi aankh mein teen baar", { name: "Moxicip", form: "eye drops", timing: "teen baar" }), "Moxicip").side).toMatchObject({ text: "LEFT", state: "check" });
+    expect(line(one("Moxicip eye drops baayi aankh mein teen baar", { name: "Moxicip", form: "eye drops", timing: "teen baar" }), "Moxicip").side).toMatchObject({ text: "LEFT EYE", state: "ok" });
     const taper = "Wysolone 10 do goli teen din, phir ek goli teen din, phir band";
     const pad = one(taper, { name: "Wysolone", strength: "10", amount: "do goli", duration: "teen din" });
-    expect(pad.tray.map((t) => [t.reason, t.important])).toEqual([["Later steps heard for Wysolone, not used", true]]);
+    const said = line(pad, "Wysolone").asSaid!;
+    expect([said.state, said.text]).toEqual(["check", "10 do goli teen din, phir ek goli teen din, phir band"]);
     expect([line(pad, "Wysolone").amount.question, line(pad, "Wysolone").duration.question]).toEqual([undefined, undefined]);
   });
   test("a second dose in the same breath, whether it was dropped or filed as a later step", () => {
@@ -919,7 +934,7 @@ describe("words of an order that the model leaves out", () => {
     const m = { name: "Mixtard thirty seventy", amount: "twenty units", timing: "subah" };
     for (const steps of [undefined, [{ amount: "twelve units", timing: "raat ko", duration: null, quote: q("twelve units raat ko") }]]) {
       const l = one(words, { ...m, steps }).medicines[0];
-      expect([l.timing.question, l.steps]).toEqual(["20-0-12 or 20-0-0?", undefined]);
+      expect([l.timing.text, l.timing.state, l.steps]).toEqual(["20-0-12", "ok", undefined]);
     }
   });
   test("two orders that swap their times", () => {
@@ -976,10 +991,11 @@ describe("both listeners wrote the same words", () => {
     const ours = "Haan dikhao. Clopitab 75 dopahar ko, Atorva 40 raat ko. Yeh chhoti Metolar 25 subah shaam";
     const pad = build({ words: [mic(ours, ours.replace("Haan dikhao", "Han dekho").replace("Yeh chhoti", "Ye choti wali"))], p: { medicines: [med(ours, { name: "Metolar", strength: "25", timing: "subah shaam" }), med(ours, { name: "Atorva", strength: "40", timing: "raat ko" }), med(ours, { name: "Clopitab", strength: "75", timing: "dopahar ko" })] } });
     expect([ambers(pad), pad.medicines.map((l) => l.timing.question).filter(Boolean)]).toEqual([[], []]);
-    // Spoken numbers run into the next word, and a dose time the model left out is asked about once, not as a difference.
+    // Spoken numbers run into the next word, and a dose time the model left out is read from its own quote.
     const spoken = "ठीक है, tablet Dolo six fifty दिन में तीन बार";
     const dolo = build({ words: [mic(spoken, spoken.replace("ठीक है", "ठीक हैं जी"))], p: { medicines: [med("Dolo six fifty दिन में तीन बार", { name: "Dolo", strength: "six fifty" })] } });
-    expect([ambers(dolo), line(dolo, "Dolo").strength.question, line(dolo, "Dolo").timing.question]).toEqual([[], undefined, "3 times a day?"]);
+    expect([ambers(dolo), line(dolo, "Dolo").strength.question, line(dolo, "Dolo").timing.question]).toEqual([[], undefined, undefined]);
+    expect(line(dolo, "Dolo").timing.text).toBe("3 times a day");
   });
   test("near miss: a real difference is still shown", () => {
     const pad = build({ words: [mic("Dolo 650 TDS paanch din", "Dolo 650 BD paanch din")], p: { medicines: [med("Dolo 650 TDS paanch din", { name: "Dolo", strength: "650", timing: "TDS", duration: "paanch din" })] } });
@@ -991,9 +1007,9 @@ test("nose drops for a baby never ask for a syrup strength", () => {
   const words = "Nasoclear drops, do do boond dono naak mein, din mein teen baar";
   const pad = build({ words, patient: child(0.7, 8), p: { medicines: [med(words, { name: "Nasoclear", form: "drops", amount: "do do boond", timing: "din mein teen baar" })] } });
   expect([pad.canPrint, line(pad, "Nasoclear").form.text, line(pad, "Nasoclear").amount.text]).toEqual([true, "for the nose", "2 drops"]);
-  // Drops by mouth still stop.
-  const calpol = "Calpol drops teen baar";
-  expect(stops(build({ words: calpol, patient: child(0.7, 8), p: { medicines: [med(calpol, { name: "Calpol", form: "drops", timing: "teen baar" })] } }))).toEqual(["child-dose"]);
+  // Drops by mouth still stop, when the brand has more than one strength of them.
+  const crocin = "Crocin drops teen baar";
+  expect(stops(build({ words: crocin, patient: child(0.7, 8), p: { medicines: [med(crocin, { name: "Crocin", form: "drops", timing: "teen baar" })] } }))).toEqual(["child-dose"]);
 });
 
 test("slow-release and mouth-dissolving packs the makers list are known", () => {
@@ -1013,7 +1029,9 @@ describe("facts the model drops or turns round", () => {
     expect(reasons("Khansi hai", { complaints: [fact("Khansi hai", "Cough")] })).toEqual([]);
   });
   test("near miss: a question, an 'if', and a test nobody wants", () => {
-    for (const words of ["Bukhar hai?", "Call me if you get a fever", "Ultrasound nahi chahiye", "Padosan ko khansi hai"]) expect(reasons(words), words).toEqual([]);
+    for (const words of ["Bukhar hai?", "Ultrasound nahi chahiye", "Padosan ko khansi hai"]) expect(reasons(words), words).toEqual([]);
+    // An "if" that says when to come back is not a complaint. It is a sign the patient must know.
+    expect(reasons("Call me if you get a fever")).toEqual([["Return sign heard, not on the page", true]]);
   });
   test("a lost 'no', and an added one, turn the fact amber", () => {
     const state = (words: string, quote: string, text: string, present: boolean) => build({ words, p: { complaints: [fact(quote, text, { present })] } }).complaints[0].state;
@@ -1105,28 +1123,31 @@ describe("words that nearly say it", () => {
   });
   test("a time of day only half understood is asked, never black", () => {
     const words = "Telma 40 subah aur phlorp";
-    const t = line(build({ words, p: { medicines: [med(words, { name: "Telma", strength: "40", timing: "subah aur phlorp" })] } }), "Telma").timing;
-    expect([t.state, !!t.question]).toEqual(["check", true]);
+    const l = line(build({ words, p: { medicines: [med(words, { name: "Telma", strength: "40", timing: "subah aur phlorp" })] } }), "Telma");
+    expect([l.timing.state, l.asSaid?.state, l.asSaid?.text]).toEqual(["check", "check", "40 subah aur phlorp"]);
+    expect(patientText(l, "hi")).toBe("40 subah aur phlorp।");
   });
 });
 
 describe("a strength our list lacks", () => {
   const strip = "Concor\nBisoprolol Fumarate Tablets IP\n2.5 mg\nSchedule H prescription drug\nEXP 08/2028";
-  test("Concor 2.5 is a question, never a stop, and says what the list has", () => {
+  test("Concor 2.5 is sold by others, so it prints with a note and never stops", () => {
     for (const words of [[seg("Concor 2.5 mg subah")], [seg("Concor 2.5 mg subah", "s1", "photo")]]) {
       const pad = build({ words, p: { medicines: [med("Concor 2.5 mg subah", { name: "Concor", strength: "2.5 mg", timing: "subah" })] } });
       const l = line(pad, "Concor");
-      expect([stops(pad), pad.canPrint, l.strength.state, l.form.text]).toEqual([[], true, "check", "tablet"]);
-      expect([l.strength.question ?? l.strength.text, l.strength.choices?.map((c) => c.label)].flat().join(" ")).toMatch(/2\.5 mg/);
+      expect([stops(pad), pad.canPrint, l.strength.state, l.form.text]).toEqual([[], true, "ok", "tablet"]);
+      expect(l.strength.text).toBe("2.5 mg");
+      if (words[0].source !== "photo") expect(l.marks.map((m) => [m.level, m.message])).toContainEqual(["note", "2.5 mg isn't in our list for Concor."]);
     }
   });
   test("the doctor can keep a strength our list misses", () => {
-    const words = "Concor 2.5 mg subah";
-    const p = { medicines: [med(words, { name: "Concor", strength: "2.5 mg", timing: "subah" })] };
+    // Nobody sells 7 mg of it.
+    const words = "Concor 7 mg subah";
+    const p = { medicines: [med(words, { name: "Concor", strength: "7 mg", timing: "subah" })] };
     const choice = line(build({ words, p }), "Concor").strength.choices!.at(-1)!;
-    expect(choice).toEqual({ label: "2.5 mg", detail: "As heard, not in our list", value: "2.5 mg" });
+    expect(choice).toEqual({ label: "7 mg", detail: "As heard, not in our list", value: "7 mg" });
     const kept = line(build({ words, p, edits: [{ kind: "field", lineId: "m-concor", field: "strength", text: choice.value }] }), "Concor").strength;
-    expect([kept.text, kept.state, kept.question]).toEqual(["2.5 mg", "doctor", undefined]);
+    expect([kept.text, kept.state, kept.question]).toEqual(["7 mg", "doctor", undefined]);
   });
   test("the words read from a strip stay in sight", () => {
     for (const [name, quotes] of [["Concor", [q("2.5 mg")]], ["Concor 2.5 mg", [q("2.5 mg")]], ["Concor", [q("Concor"), q("2.5 mg")]]] as [string, Quote[]][]) {
@@ -1168,8 +1189,11 @@ describe("numbers that are only a clock", () => {
 describe("said, but on no part of the pad", () => {
   const reasons = (pad: Pad) => pad.tray.map((t) => t.reason);
   test("a dropped return date reaches the tray", () => {
-    for (const words of ["Paanch din baad dikhana", "Teen din mein theek na ho to aana", "Review after 7 days", "Ek mahine baad.", "Come after three days", "5 दिन बाद आइए", "ஐந்து நாள் கழிச்சு வாங்க", "Kal report leke aao"])
+    for (const words of ["Paanch din baad dikhana", "Teen din mein theek na ho to aana", "Ek mahine baad.", "Come after three days", "5 दिन बाद आइए", "ஐந்து நாள் கழிச்சு வாங்க", "Kal report leke aao"])
       expect(reasons(build({ words, p: {} })), words).toEqual(["Return visit heard, not on the pad"]);
+    // "Review after 7 days" can only be the return visit, so it is read from the words.
+    const read = build({ words: "Review after 7 days", p: {} });
+    expect([read.review.value?.days, read.tray]).toEqual([7, []]);
   });
   test("dropped advice reaches the tray", () => {
     for (const words of ["Namak kam khaiye", "Garam paani ke garare kijiye", "Avoid oily food", "Drink plenty of water", "नमक कम करो", "Beedi band karo"])
@@ -1265,8 +1289,8 @@ describe("stop: dose too high", () => {
   test("a published adult dose above the usual one is amber, never a stop", () => {
     const f = (words: string, m: M) => { const pad = many([[words, m]]); return [stops(pad).length > 0, ambers(pad).length > 0]; };
     expect(f("Cefixime 400 mg teen baar", { name: "Cefixime", strength: "400 mg", timing: "teen baar" }), "1,200 mg, enteric fever").toEqual([false, true]);
-    expect(f("Cefixime 400 mg chaar baar", { name: "Cefixime", strength: "400 mg", timing: "chaar baar" })).toEqual([true, true]);
-    expect(f("Azithromycin 500 mg chaar goli stat", { name: "Azithromycin", strength: "500 mg", amount: "chaar goli", timing: "stat" }), "2 g once").toEqual([false, true]);
+    expect(f("Cefixime 400 mg chaar baar", { name: "Cefixime", strength: "400 mg", timing: "chaar baar" })).toEqual([true, false]);
+    expect(f("Azithromycin 500 mg chaar goli stat", { name: "Azithromycin", strength: "500 mg", amount: "chaar goli", timing: "stat" }), "2 g once, which is no daily total").toEqual([false, false]);
     expect(f("Cetirizine 10 mg do goli BD", { name: "Cetirizine", strength: "10 mg", amount: "do goli", timing: "BD" }), "40 mg, urticaria guideline").toEqual([false, true]);
     expect(f("Meftal 500 TDS", { name: "Meftal", strength: "500", timing: "TDS" }), "1,500 mg, UK label").toEqual([false, false]);
   });

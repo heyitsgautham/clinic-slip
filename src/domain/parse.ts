@@ -3,7 +3,7 @@
 // Anything with two readings comes back without a value and with a question.
 
 import type { Amount, Choice, Duration, Timing } from "./types";
-import { blankStamps, find, fold, plain, tokens } from "./text";
+import { blankStamps, find, fold, foldPattern, plain, tokens } from "./text";
 
 export type Parsed<T> = {
   value: T | null;
@@ -27,13 +27,23 @@ const WEEKDAY_EN: Record<string, string> = {
   wednesday: "wednesday budhwar budhvar बुधवार budhan புதன்", thursday: "thursday guruwar guruvar गुरुवार viyazhan வியாழன்", friday: "friday shukrawar shukravar शुक्रवार velli வெள்ளி", saturday: "saturday shaniwar shanivar शनिवार sani சனி",
 };
 const SLOTS = {
-  morning: "subah|subha|subeh|savere|sawere|morning|mornings|breakfast|nashta|nashte|naashta|naashte|nasta|सुबह|सवेरे|नाश्ते|kaalai|kalai|kaalaiyil|kaalaila|kalaila|காலை|காலையில்|காலைல|qam",
-  noon: "dopahar|dopeher|dupahar|dophar|afternoon|noon|lunch|दोपहर|दुपहर|madhiyam|mathiyam|madhyanam|mathyanam|மதியம்|மத்தியானம்|மதியானம்",
-  evening: "shaam|sham|shyam|evening|evenings|शाम|saayangalam|sayangalam|saayandhiram|sayanthiram|maalai|மாலை|மாலையில்|சாயங்காலம்|சாயந்திரம்",
-  night: "raat|raath|night|nights|bedtime|bed|dinner|hs|sone|sote|sleep|sleeping|रात|सोने|सोते|iravu|raathiri|rathiri|raatri|nightu|இரவு|இரவில்|ராத்திரி|தூங்கும்|qhs",
+  morning: "subah|subha|subeh|savere|sawere|morning|mornings|breakfast|nashta|nashte|naashta|naashte|nasta|सुबह|सवेरे|नाश्ते|kaalai|kalai|kaalaiyil|kaalaila|kalaila|காலை|காலையில்|காலையில|காலையிலே|காலைல|காலேல|qam",
+  noon: "dopahar|dopeher|dupahar|dophar|afternoon|noon|lunch|दोपहर|दुपहर|madhiyam|mathiyam|madhyanam|mathyanam|மதியம்|மத்தியானம்|மதியானம்|மதியத்துக்கு",
+  evening: "shaam|sham|shyam|evening|evenings|शाम|saayangalam|sayangalam|saayandhiram|sayanthiram|maalai|மாலை|மாலையில்|மாலையில|சாயங்காலம்|சாயந்திரம்|சாயந்தரம்",
+  night: "raat|raath|night|nights|bedtime|bed|dinner|hs|sone|sote|sleep|sleeping|रात|सोने|सोते|iravu|raathiri|rathiri|raatri|nightu|இரவு|இரவில்|ராத்திரி|ராத்திரில|ராத்திரியில|இரவுல|இரவுக்கு|நைட்டு|தூங்கும்|thoonga|thoongum|thoongurathukku|thoongarathukku|thoongarthukku|padukkum|padukka|தூங்க|தூங்கறதுக்கு|தூங்குவதற்கு|படுக்கும்|படுக்க|படுக்கறதுக்கு|qhs",
 } as const;
 type Slot = keyof typeof SLOTS;
 const SLOT_ORDER: Slot[] = ["morning", "noon", "evening", "night"];
+
+/** What an "only if" is usually about. */
+export const ILL = "dard|bukhar|bukhaar|pain|fever|temperature|ulti|vomiting|vomit|nausea|khujli|itching|khansi|khaansi|cough|saans|breathless|breathlessness|wheezing|jalan|burning|acidity|gas|chakkar|dizziness|headache|migraine|sar dard|sir dard|loose motion|loose motions|दर्द|बुखार|फीवर|उल्टी|खुजली|खांसी|जलन|चक्कर|सिरदर्द|पेन|vali|kaichal|kaaichal|vaanthi|arippu|irumal|வலி|காய்ச்சல்|வாந்தி|அரிப்பு|இருமல்|தலைவலி";
+const MOTION = "motion|motions|stool|stools|dast|मोशन|दस्त";
+/** Said outright: take it only when needed. */
+export const AS_NEEDED = `sos|prn|as needed|as required|if needed|if required|when needed|when required|only if needed|(?:zaroorat|zarurat|jarurat|jaroorat|zarurath) (?:ho|pade|padne|hone|par|lage)[a-z]*(?: .{0,6})?|जरूरत (?:हो|पडने|पडे|लगे|होने).{0,8}|thevai ?pattaal|theva ?patta|தேவைப்பட்டால்|தேவை பட்டால்`;
+/** "If there is pain", "bukhar ho to". Without a count this is as needed. With one, the count stands and this is only the reason. */
+const WHENEVER = `(?:hone par|ho to|ho tab|ho toh|hua to|hone pe|होने पर|हो तो|हुआ तो|irundhal|irundha|iruntha|irundhaa|vandhal|vandha|இருந்தால்|இருந்தா|வந்தால்|வந்தா|if there is .{2,12})|(?:if|when|whenever|agar|अगर) (?:there's |you have |you get |he has |she has |he gets |she gets |has |having |koi )?(?:a )?(?:${ILL})|(?:jab|जब) (?:bhi |भी )?(?:${ILL}) (?:ho|hota|hoga|lage|aaye|हो|लगे|आए)|(?:${ILL}) (?:aane|lagne|आने|लगने) (?:par|pe|पर)|(?:${ILL}) (?:lage|aaye|लगे|आए) (?:to|toh|tab|tabhi|तो|तभी|तब)|(?:after|every|each|har|हर|आफ्टर) (?:every |each |एवरी )?(?:loose )?(?:${MOTION})(?: ke baad| के बाद)?`;
+/** Rehydration drinks are sipped, so "din bhar thoda thoda" is an answer and not a riddle. */
+const SIPS = "din bhar|dinbhar|दिन भर|throughout the day|through the day|all day|thoda thoda|thodi thodi|थोड़ा थोड़ा|थोडा थोडा|little by little|small sips|sips|sipping|every few minutes|frequently|peete rahiye|peete raho|pite rahiye|pite raho|keep drinking|keep sipping|पीते रहिए|पीते रहो|naal muzhukka|konjam konjama|konjam konjamaaga|நாள் முழுக்க|நாள் முழுவதும்|கொஞ்சம் கொஞ்சமா|கொஞ்சம் கொஞ்சமாக";
 
 const UNITS: [Amount["unit"], string][] = [
   ["tablet", "tab|tabs|tablet|tablets|goli|goliyan|goliya|golian|golis|gholi|टैबलेट|टेबलेट|गोली|गोलियां|गोलिया|maathirai|mathirai|maathira|matthirai|மாத்திரை|மாத்திரைகள்|pill|pills"],
@@ -42,7 +52,7 @@ const UNITS: [Amount["unit"], string][] = [
   ["spoon", "chammach|chamach|chamcha|chamche|chammache|चम्मच|spoon|spoons|spoonful|teaspoon|teaspoons|tsp|tablespoon|tablespoons|tbsp|karandi|கரண்டி|ஸ்பூன்"],
   ["drop", "drop|drops|boond|boondein|boonde|bund|बूंद|बूंदें|sottu|chottu|சொட்டு|gtt|gtts"],
   ["puff", "puff|puffs|पफ|பஃப்|rotacap|rotacaps|inhalation|inhalations|spray|sprays"],
-  ["unit", "unit|units|iu|यूनिट|யூனிட்"],
+  ["unit", "unit|units|iu|u|यूनिट|யூனிட்"],
   ["sachet", "sachet|sachets|packet|packets|pudiya|पैकेट|पुड़िया|பாக்கெட்"],
 ];
 const UNIT_WORDS = UNITS.map(([, w]) => w).join("|");
@@ -73,6 +83,8 @@ export function perDay(t: Timing | null): number | null {
       return t.maxPerDay ?? null;
     case "once":
       return 1;
+    case "sips":
+      return null;
     case "spaced":
       return t.times / t.days;
   }
@@ -98,7 +110,7 @@ function pattern(whole: string): Timing | null {
 /** More than this many tablets at one time is a strength that strayed in, not a count. Insulin is counted in units. */
 const MOST_AT_ONCE = 4;
 
-function slotCounts(s: string, amount: number | null, units: boolean): { t: Timing; count: number } | null {
+function slotCounts(s: string, amount: number | null, units: boolean): { t: Timing; count: number; or?: Timing; unsaid?: boolean } | null {
   const most = units || find(s, "units?|iu|यूनिट|யூனிட்|ml|drops?|boond|puffs?") ? 200 : MOST_AT_ONCE;
   const words = s.trim().split(" ").filter((w) => !/^\d/.test(w) || Number(w) <= most);
   const slotOf = (w: string) => SLOT_ORDER.find((k) => find(` ${w} `, SLOTS[k]));
@@ -109,13 +121,15 @@ function slotCounts(s: string, amount: number | null, units: boolean): { t: Timi
   words.forEach((w, i) => {
     const slot = slotOf(w);
     if (!slot) return;
+    // "20 units in the morning and 10 at night": the 20 is five words back, and the 10 belongs to the night.
+    const link = (x: string) => !!find(` ${x} `, "and|aur|और|மற்றும்");
     let b: number | null = null;
-    for (let j = i - 1; j >= 0 && j >= i - 3; j--) {
+    for (let j = i - 1; j >= 0 && j >= i - 5; j--) {
       if (/^\d/.test(words[j])) {
         if (!blocked(words[j + 1])) b = Number(words[j]);
         break;
       }
-      if (!skip(words[j]) || slotOf(words[j])) break;
+      if (!skip(words[j]) || slotOf(words[j]) || link(words[j])) break;
     }
     let a: number | null = null;
     for (let j = i + 1; j < words.length && j <= i + 3; j++) {
@@ -123,18 +137,28 @@ function slotCounts(s: string, amount: number | null, units: boolean): { t: Timi
         if (!blocked(words[j + 1])) a = Number(words[j]);
         break;
       }
-      if (!skip(words[j]) || slotOf(words[j])) break;
+      if (!skip(words[j]) || slotOf(words[j]) || link(words[j])) break;
     }
     at.push({ slot, before: b, after: a });
   });
   if (!at.length) return null;
-  const useBefore = at[0].before !== null;
+  // Every count stands on the same side of its time of day. The side that explains more of them wins.
+  const [before, after] = [at.filter((x) => x.before !== null).length, at.filter((x) => x.after !== null).length];
+  const useBefore = before === after ? at[0].before !== null : before > after;
   const out: Record<Slot, number> = { morning: 0, noon: 0, evening: 0, night: 0 };
   let last: number | null = amount;
   for (const x of at) {
     const said = useBefore ? x.before : x.after;
     if (said !== null) last = said;
     out[x.slot] = said ?? (useBefore ? last : amount) ?? 1;
+  }
+  // "Subah 10U raat" with no number for the night: insulin is never one unit by default.
+  if (units && amount === null && at.length > 1 && at.some((x) => x.before !== null || x.after !== null) && at.some((x) => (useBefore ? x.before : x.after) === null)) return { t: { kind: "daily", ...out }, count: at.length, unsaid: true };
+  // "Subah 10 raat" with 20 said just before it: the 10 may be the morning's or the night's, and guessing could swap two doses of insulin.
+  const lone = at.length === 2 && at[0].after !== null && at[0].after === at[1].before && at[0].before === null && at[1].after === null && amount !== null && amount !== at[0].after;
+  if (lone) {
+    const either = (x: number, y: number): Timing => ({ kind: "daily", ...{ morning: 0, noon: 0, evening: 0, night: 0 }, [at[0].slot]: x, [at[1].slot]: y });
+    return { t: either(amount!, at[0].after!), or: either(at[0].after!, amount!), count: 2 };
   }
   return { t: { kind: "daily", ...out }, count: new Set(at.map((x) => x.slot)).size };
 }
@@ -151,7 +175,7 @@ const made = new Map<string, RegExp>();
 const re = (body: string) => {
   const old = made.get(body);
   if (old) return old;
-  const next = new RegExp(`(?<= )(?:${body.split("|").map(fold).join("|")})(?= )`, "u");
+  const next = new RegExp(`(?<= )(?:${foldPattern(body)})(?= )`, "u");
   made.set(body, next);
   return next;
 };
@@ -175,8 +199,8 @@ const GAPS = ([[1, DAYS_LONG, undefined], [7, WEEKS, "week"], [30, MONTHS_LONG, 
     re(`${ONCE} (?:har|हर|every) (${N}) (?:${words})`),
   ],
 }));
-const PER_WEEK = `weekly|${ONCE} (?:a |per |in a |every |har )?(?:${WEEKS})|1 (?:a )?week|(?:${EVERY}) (?:${WEEKS})|(?:${WEEKS}) (?:me |mein |में )?${ONCE}|qweek|qwk`;
-const PER_MONTH = `monthly|(?:${EVERY}) (?:${MONTHS_LONG})|(?:${MONTHS_LONG}) ${ONCE}|${ONCE} (?:a |per |in a |every |har )?(?:${MONTHS_LONG})`;
+const PER_WEEK = `weekly|(?:${WEEKS}) (?:me|mein|में) 1(?= $)|${ONCE} (?:a |per |in a |every |har )?(?:${WEEKS})|1 (?:a|per) week|(?:${EVERY}) (?:${WEEKS})|(?:${WEEKS}) (?:me |mein |में )?${ONCE}|qweek|qwk`;
+const PER_MONTH = `monthly|(?:${MONTHS_LONG}) (?:me|mein|में) 1(?= $)|(?:${EVERY}) (?:${MONTHS_LONG})|(?:${MONTHS_LONG}) ${ONCE}|${ONCE} (?:a |per |in a |every |har )?(?:${MONTHS_LONG})`;
 const spelled = (s: string) => s.replace(/ twice /g, " 2 times ").replace(/ thrice /g, " 3 times ").replace(/ once /g, " 1 times ");
 /** Takes out how often, so that "3 times a week" is never read as a one-week course. */
 function withoutRhythm(plainText: string): string {
@@ -214,13 +238,32 @@ function spacing(plainText: string): Timing | "unclear" | null {
   if (find(s, `fortnightly|(?:${EVERY}|${ONCE} a|${ONCE} in a) fortnight`)) return neat(1, 14, "week");
   if (find(s, PER_MONTH)) return neat(1, 30, "month");
   const on = weekdaysIn(s);
-  if (on.length > 1) return neat(on.length, 7, "week", on);
+  if (on.length > 1) return on.length === 7 ? { kind: "times", perDay: 1 } : neat(on.length, 7, "week", on);
   if (find(s, PER_WEEK)) return neat(1, 7, "week", on);
   if (on.length === 1 && find(s, `(?:${EVERY}|on|only) (?:${WEEKDAYS})|(?:${WEEKDAYS}) (?:ko|को|only|andru|அன்று|கிழமை)`)) return neat(1, 7, "week", on);
   return null;
 }
+/** "Mon", "Sat" and "Sun" are only days beside another day, because "sat" is also a word. */
+const SHORT_DAY: Record<string, string> = { sun: "sunday", mon: "monday", tue: "tuesday", tues: "tuesday", wed: "wednesday", thu: "thursday", thur: "thursday", thurs: "thursday", fri: "friday", sat: "saturday" };
+const EXCEPT = "except|excluding|but not|other than|chhod|chhodkar|chhodke|chod|chodkar|chhor|ke alawa|alawa|sivay|sivaay|छोड़|छोडकर|छोड़कर|छोड|अलावा|सिवाय|thavira|thavirthu|தவிர|தவிர்த்து|vittu|விட்டு";
 const weekdaysIn = (s: string): string[] => {
-  const seen = s.trim().split(" ").flatMap((w) => Object.keys(WEEKDAY_EN).filter((d) => find(` ${w} `, WEEKDAY_EN[d].split(" ").join("|"))));
+  // "Sat" beside other days is Saturday, though alone it is also the Hindi seven.
+  const words = s.trim().split(" ").map((w, i, all) => (w === "7" && all.some((x) => SHORT_DAY[x]) && !find(` ${all[i + 1] ?? ""} `, `${DAY}|days|baje|${UNIT_WORDS}`) ? "sat" : w));
+  const short = words.filter((w) => SHORT_DAY[w]).length > 1;
+  const at = words.map((w) => (short && SHORT_DAY[w] ? SHORT_DAY[w] : Object.keys(WEEKDAY_EN).find((d) => find(` ${w} `, WEEKDAY_EN[d].split(" ").join("|")))));
+  const week = Object.keys(WEEKDAY_EN);
+  const seen: string[] = [];
+  at.forEach((day, i) => {
+    if (!day) return;
+    seen.push(day);
+    // "Monday to Friday", "Monday se Saturday", "Mon-Fri": every day between them too.
+    const next = at.findIndex((d, j) => d && j > i);
+    const between = next < 0 ? "" : ` ${words.slice(i + 1, next).join(" ")} `;
+    if (next > 0 && find(between, "to|till|until|through|thru|se|tak|say|-|से|तक|mudhal|muthal|varai|முதல்|வரை") && !find(between, "and|aur|और|,"))
+      for (let d = (week.indexOf(day) + 1) % 7; week[d] !== at[next]; d = (d + 1) % 7) seen.push(week[d]);
+  });
+  // "Daily except Sunday" is the other six.
+  if (seen.length && seen.length < 7 && find(s, EXCEPT)) seen.splice(0, seen.length, ...week.filter((d) => !seen.includes(d)));
   return Object.keys(WEEKDAY_EN).slice(1).concat("sunday").filter((d) => seen.includes(d)).map((d) => d[0].toUpperCase() + d.slice(1));
 };
 /** Once a week and every other day keep their own kinds, so one order has one shape. */
@@ -236,20 +279,25 @@ const CHOICE_ONCE: Choice[] = [
   { label: "Only once", value: "stat" },
 ];
 
+const IN_A = `(?: (?:${TIMES}))?(?: (?:in|per|a|every|each|har|har ek|me|mein|में))* (?:${DAY}|${WEEK})`;
+export const LIMIT = `(?:(?:${DAY}|${WEEK}) (?:me |mein |में )?)?(${N}) (?:(?:${TIMES}) )?(?:se|say|से) (?:zyada|jyada|jada|zyaada|adhik|ज्यादा|अधिक) (?:nahi|nahin|mat|na|नहीं|मत)|(?:not more than|no more than|maximum|max|at most|up to|upto|(?:zyada|jyada|ज्यादा) (?:se|से) (?:zyada|jyada|ज्यादा)|adhikapatcham|அதிகபட்சம்) (${N})(?! (?:mg|mcg|days|din))(?: (?:tab|tabs|tablet|tablets|goli))?(?:${IN_A})?|(?:${DAY}|${WEEK}) (?:me|mein|में) (${N}) (?:(?:${TIMES}) )?(?:tak|तक)`;
+const BOTH_TIMES = "time|times|waqt|vakt|samay|baar|टाइम|वक्त|समय|बार";
 /** `eye` is true for eye medicines, where OD means the right eye. */
-export function parseTiming(text: string, opts: { eye?: boolean; amount?: number | null; insulin?: boolean } = {}): Parsed<Timing> {
+export function parseTiming(text: string, opts: { eye?: boolean; amount?: number | null; insulin?: boolean; sips?: boolean } = {}): Parsed<Timing> {
   if (!text.trim()) return none();
-  const s = plain(text);
+  const whole = plain(text);
+  if (opts.sips && find(whole, SIPS)) return { value: { kind: "sips" } };
   const amount = opts.amount ?? null;
   const got: { t: Timing; from: "pattern" | "slots" | "count" | "every" | "week" | "other" }[] = [];
 
   const p = pattern(text);
   if (p) got.push({ t: p, from: "pattern" });
 
-  // "Teen se zyada nahi" and "not more than 3 times" set a limit, not a schedule.
-  const limit = find(s, `(${N}) (?:(?:${TIMES}) )?(?:se|say|से) (?:zyada|jyada|jada|zyaada|adhik|ज्यादा|अधिक) (?:nahi|nahin|mat|na|नहीं|मत)|(?:not more than|no more than|maximum|max|at most|up to|upto|zyada se zyada|jyada se jyada|ज्यादा से ज्यादा|adhikapatcham|அதிகபட்சம்) (${N})(?! (?:mg|mcg|tablet|tablets|goli|days|din))`);
-  const cap = Number(limit?.[1] ?? limit?.[2] ?? 0);
-  if (cap >= 1 && cap <= 8 && Number.isInteger(cap) && !p) return { value: { kind: "asNeeded", maxPerDay: cap } };
+  // "Teen se zyada nahi" and "not more than 3 times" set a limit, not a schedule. "Max 2 per week" is a limit on the week.
+  const limit = find(whole, LIMIT);
+  const most = Number(limit?.slice(1).find(Boolean) ?? 0);
+  const s = limit ? `${whole.slice(0, limit.index)} | ${whole.slice(limit.index + limit[0].length).trim()} ` : whole;
+  const cap = most >= 1 && most <= 8 && Number.isInteger(most) && !p && !find(` ${limit![0]} `, WEEK) ? most : null;
 
   // Slower than daily comes first, because "2 times a week" must never read as twice a day.
   const slow = spacing(s);
@@ -268,8 +316,8 @@ export function parseTiming(text: string, opts: { eye?: boolean; amount?: number
 
   if (!week && !hours) {
     const counts = [
-      ...(find(s, "bd|bid|bds|twice|2 time") ? [2] : []),
-      ...(find(s, "tds|tid|thrice") ? [3] : []),
+      ...(find(s, `bd|bid|bds|twice|2 time|(?:dono|donon|दोनों) (?:${BOTH_TIMES})`) ? [2] : []),
+      ...(find(s, `tds|tid|thrice|(?:teeno|teenon|तीनों) (?:${BOTH_TIMES})`) ? [3] : []),
       ...(find(s, "qid|qds") ? [4] : []),
       ...[...s.matchAll(TIMES_COUNT)].map((m) => Number(m[1])),
     ].filter((n, i, all) => all.indexOf(n) === i);
@@ -290,19 +338,27 @@ export function parseTiming(text: string, opts: { eye?: boolean; amount?: number
 
   // Meals are slots only when the words name the meal.
   const slots = slotCounts(s, amount, !!opts.insulin);
+  if (slots?.unsaid && !p) return { value: null, question: "How many units each time?" };
+  if (slots?.or && !p) return { value: null, question: `${timingText(slots.t)} or ${timingText(slots.or)}?`, choices: [slots.t, slots.or].map((t) => ({ label: timingText(t), value: timingWords(t) })) };
   if (slots && !p) got.push({ t: slots.t, from: "slots" });
 
   if (find(s, "bbf|abf") && !slots && !p) got.push({ t: daily(1), from: "slots" });
-  if (find(s, "stat|abhi|turant|immediately|right now|single dose|अभी|तुरंत|ippo|ippove|இப்போது|இப்போ|உடனே")) got.push({ t: { kind: "once" }, from: "other" });
-  const needed = find(s, "sos|prn|as needed|as required|if needed|if required|when needed|when required|only if needed|(?:hone par|ho to|ho tab|ho toh|hua to|होने पर|हो तो|हुआ तो|irundhal|irundha|vandhal|இருந்தால்|வந்தால்|if there is .{2,12})|(?:zaroorat|zarurat|jarurat|jaroorat|zarurath) (?:ho|pade|padne|hone|par|lage)[a-z]*(?: .{0,6})?|जरूरत (?:हो|पडने|पडे|लगे|होने).{0,8}|thevai ?pattaal|theva ?patta|தேவைப்பட்டால்|தேவை பட்டால்");
+  // "Abhi 50 le rahi hain" is what they take now, and "kal se" is when to begin. Neither says how often.
+  const already = find(s, "(?:abhi|ippo|अभी|இப்போ|currently|now) (?:[^ ]+ ){0,4}?(?:le rah[aei]|leti|lete|leta|chal rah[aei]|kha rah[aei]|khate|khati|tak|se|taking|on|edukkaren|edukkaraanga|ले रह[ाेी]|लेती|लेते|चल रह[ाी]|எடுக்கறேன்|எடுக்கறாங்க)") || find(s, "(?:kal|parso|कल|tomorrow|naalaila|naalaikku) (?:[^ ]+ )?(?:se|से|irundhu|onwards)|from (?:tomorrow|next)");
+  if (!already && find(s, "stat|abhi|turant|immediately|right now|single dose|अभी|तुरंत|ippo|ippove|இப்போது|இப்போ|உடனே")) got.push({ t: { kind: "once" }, from: "other" });
+  // "Ecosprin 325 chew now". Beside a schedule, "now" is only when to begin.
+  else if (!got.length && find(s, "now") && !find(s, "from now|not now|till now|until now|by now")) got.push({ t: { kind: "once" }, from: "other" });
+  const sos = find(s, AS_NEEDED);
 
   const distinct = got.filter((g, i) => got.findIndex((h) => JSON.stringify(h.t) === JSON.stringify(g.t)) === i);
+  const needed = sos ?? (distinct.length ? null : find(s, WHENEVER));
   // A plain "daily" beside something more exact adds nothing.
-  if (!distinct.length && !needed && find(s, "daily|roz|rozana|roj|everyday|every day|har din|हर दिन|रोज|रोजाना|thinamum|dhinamum|dinamum|தினமும்|nightly")) distinct.push({ t: { kind: "times", perDay: 1 }, from: "count" });
+  if (!distinct.length && !needed && !cap && find(s, "daily|roz|rozana|roj|everyday|every day|har din|हर दिन|रोज|रोजाना|thinamum|dhinamum|dinamum|தினமும்|nightly")) distinct.push({ t: { kind: "times", perDay: 1 }, from: "count" });
 
-  if (needed) {
-    const most = distinct.map((d) => perDay(d.t)).find((x) => x !== null && x >= 1);
-    return { value: most ? { kind: "asNeeded", maxPerDay: Math.floor(most) } : { kind: "asNeeded" } };
+  if (needed || (cap && !distinct.length)) {
+    const top = cap ?? distinct.map((d) => perDay(d.t)).find((x) => x !== null && x >= 1);
+    // "At night SOS" is not "up to one a day". Only a count that was said is a limit.
+    return { value: top && (cap || distinct.some((d) => d.from === "count" || d.from === "pattern")) ? { kind: "asNeeded", maxPerDay: Math.floor(top) } : { kind: "asNeeded" } };
   }
   if (!distinct.length) {
     if (opts.eye && find(s, "od")) return { value: null, question: "OD: right eye, or once a day?", choices: [{ label: "Right eye", value: "right eye" }, { label: "Once a day", value: "once a day" }] };
@@ -320,6 +376,13 @@ export function parseTiming(text: string, opts: { eye?: boolean; amount?: number
   return { value: null, question: `${timingText(exact.t)} or ${timingText(clash[0].t).toLowerCase()}?`, choices: [exact, clash[0]].map((d) => ({ label: timingText(d.t), value: timingWords(d.t) })) };
 }
 
+const WEEK_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+/** "Monday to Friday" for days in a row, and the names one by one otherwise. */
+export function daysText(on: string[]): string {
+  const at = on.map((d) => WEEK_ORDER.indexOf(d)).sort((a, b) => a - b);
+  const row = at.length > 2 && at.every((d, i) => !i || d === at[i - 1] + 1);
+  return row ? `${WEEK_ORDER[at[0]]} to ${WEEK_ORDER[at[at.length - 1]]}` : at.map((d) => WEEK_ORDER[d]).join(", ");
+}
 const COUNT = ["", "Once", "Twice", "3 times", "4 times", "5 times", "6 times", "7 times", "8 times"];
 const half = (n: number) => (n === 0.5 ? "½" : Number.isInteger(n) ? String(n) : String(n).replace(/\.5$/, "½"));
 
@@ -340,11 +403,13 @@ export function timingText(t: Timing): string {
     case "spaced": {
       const often = COUNT[t.times] ?? `${t.times} times`;
       const size = t.per === "week" ? 7 : t.per === "month" ? 30 : 1;
-      if (t.per && t.days === size) return `${often} a ${t.per}${t.on?.length ? `, ${t.on.join(", ")}` : ""}`;
+      if (t.per && t.days === size) return `${often} a ${t.per}${t.on?.length ? `, ${daysText(t.on)}` : ""}`;
       return `${t.times === 1 ? "" : `${often} `}${t.times === 1 ? "Every" : "every"} ${t.days / size} ${t.per ?? "day"}s`;
     }
     case "once":
       return "Once only, now";
+    case "sips":
+      return "Small sips through the day";
     case "asNeeded":
       return t.maxPerDay ? `Only if needed, up to ${t.maxPerDay} a day` : "Only if needed";
   }
@@ -359,11 +424,14 @@ export function timingWords(t: Timing): string {
 
 // ---------- Amount ----------
 
+/** "10 tablets only" is how many to buy, and nobody takes them at one time. */
+export const TO_BUY = `(?:total )?${N} (?:tab|tabs|tablets?|caps?|capsules?|strips?|goli|goliyan|vials?|bottles?|patte|doses?|injections?) (?:only|total|hi|bas|in all)|(?:only|sirf|total) (?:[5-9]|[1-9]\\d) (?:tab|tabs|tablets?|caps?|capsules?|strips?|goli|goliyan)|${N} (?:strips?|vials?|bottles?|patte)`;
 /** `form` supplies the unit only when the words give a bare count, as in "ek subah". */
 export function parseQuantity(text: string, form?: string | null): Parsed<Amount> {
   if (!text.trim()) return none();
   const s = plain(text);
-  if (find(s, `${N} (?:-|to|se|or|ya) ${N} (?:${UNIT_WORDS})`) && !/\d\s*-\s*\d\s*-\s*\d/.test(text)) return { value: null, question: "Two amounts heard. Which one?" };
+  // "1-2 tabs" has no single value, so the words print as they were said.
+  if (find(s, TO_BUY) || (find(s, `${N} (?:-|to|se|or|ya) ${N} (?:${UNIT_WORDS})`) && !/\d\s*-\s*\d\s*-\s*\d/.test(text))) return none();
   // A dose pattern or a gap in hours is timing, not an amount.
   if (/\d\s*[-–+]\s*\d/.test(text) && !find(s, UNIT_WORDS)) return none();
   const apply = find(s, "lagana|lagao|lagaana|lagaye|lagayein|laga|apply|application|thin layer|लगाना|लगाएं|लगाए|लगाओ|thadavunga|போடவும்|தடவவும்");
@@ -409,14 +477,29 @@ export function amountText(a: Amount): string {
 // ---------- Food ----------
 
 export type Food = "before" | "after" | "with" | "empty";
+const FOOD_NO = "nahi|nahin|na|mat|no|not|never|don't|dont|avoid|नहीं|नही|मत|न|vendam|venda|koodadhu|kudadhu|வேண்டாம்|கூடாது";
+const TAKE = "take|taking|have|eat|lena|leni|le|lo|lijiye|khana|khani|bilkul|kabhi|hi|bhi|it|this|them|on|an|the|a|be|to|do|लेना|लेनी|खाना|खानी|बिल्कुल|कभी|saapida|saapada|edukka|சாப்பிட|எடுக்க";
 export function parseFood(text: string): Parsed<Food> {
+  // "Do not take on empty stomach" and "khane ke saath mat lena" turn the words round, so each clause is read on its own.
+  const clauses = text.split(/[,;.।\n]|\b(?:but|lekin|par|instead|balki)\b/i).filter((x) => x.trim());
+  if (clauses.length > 1 && find(plain(text), FOOD_NO)) {
+    const read = clauses.map((c) => parseFood(c)).filter((r) => r.value || r.question);
+    // "Khali pet nahi, khane ke baad": what is asked for beats what is refused.
+    const wanted = clauses.filter((c) => !find(plain(c), FOOD_NO)).map((c) => parseFood(c)).find((r) => r.value);
+    return wanted ?? read[0] ?? none();
+  }
   const s = plain(text);
-  const meal = "food|meal|meals|breakfast|lunch|dinner|khana|khane|khaane|khaana|nashta|nashte|naashta|naashte|nasta|खाना|खाने|भोजन|नाश्ते|saapadu|sapadu|saapaadu|saapittu|உணவு|உணவுக்கு|சாப்பாடு|சாப்பாட்டுக்கு";
+  const meal = "food|meal|meals|breakfast|lunch|dinner|khana|khane|khaane|khaana|nashta|nashte|naashta|naashte|nasta|खाना|खाने|भोजन|नाश्ते|saapadu|sapadu|saapaadu|saapittu|உணவு|உணவுக்கு|சாப்பாடு|சாப்பாட்டுக்கு|saapaattukku|saapaattuku|sapaattukku|saapattukku|sapattukku|saapaatuku|tiffin|tiffinukku|டிபன்|டிபனுக்கு|டிஃபன்|டிஃபனுக்கு";
   const hits = new Set<Food>();
-  if (find(s, "khali pet|khaali pet|खाली पेट|empty stomach|verum vayi(?:r|tr|tt)(?:u|il|hil|ula)?|verum vayithula|வெறும் வயிற்றில்|வெறும் வயிறு|வெறும் வயித்துல|empty")) hits.add("empty");
+  if (find(s, "khali pet|khaali pet|pet khali|pet khaali|खाली पेट|empty stomach|verum vayi(?:r|tr|tt)(?:u|il|hil|ula)?|verum vayithula|வெறும் வயிற்றில்|வெறும் வயிறு|வெறும் வயித்துல|empty")) hits.add("empty");
   if (find(s, `ac|bbf|before (?:any |the |your )?(?:${meal})|(?:${meal}) (?:se|ke|से|के) (?:${N} |karib )?(?:ghante|ghanta|minute|minutes|min|घंटे|घंटा|मिनट) (?:pehle|pahle|पहले)|(?:${meal}) (?:se|ke|से|के|ku|kku)? ?(?:pehle|pahle|phle|pehele|पहले|munnadi|munnaadi|mun|munbu|முன்|முன்பு|முன்னாடி)|(?:saapidu|sapidu|saapida|sapida|saapidara|saapadara)[a-z]* (?:munnadi|munnaadi|mun|munbu)|சாப்பிடும் முன்|சாப்பிடுவதற்கு முன்|சாப்பிடறதுக்கு முன்னாடி|pre ?meal`)) hits.add("before");
   if (find(s, `pc|abf|after (?:any |the |your )?(?:${meal})|(?:${meal}) (?:ke|के) (?:${N} )?(?:ghante|ghanta|minute|minutes|min|घंटे|घंटा|मिनट) (?:baad|बाद)|(?:${meal}) (?:ke|के|ku|kku)? ?(?:baad|bad|baadh|बाद|piragu|piragu|apram|appuram|பிறகு|பின்|அப்புறம்)|(?:saapitta|sapitta|saapta|sapta|saapittu|sapittu|saaptu)[a-z]* (?:piragu|piragu|apram|appuram|apparam)|சாப்பிட்ட பிறகு|சாப்பிட்ட பின்|சாப்பிட்டு|சாப்பிட்ட அப்புறம்|post ?meal`)) hits.add("after");
   if (find(s, `with (?:${meal})|(?:${meal}) (?:ke|के) (?:saath|sath|साथ)|along with food|cc food|saapadu kooda|உணவுடன்|சாப்பாட்டுடன்`)) hits.add("with");
+  // Hindi and Tamil put the "no" after what it refuses, and English puts it before.
+  const refused = [...hits].filter((f) => find(s, `(?:not|no|never|don't|dont|avoid) (?:(?:${TAKE}) )*(?:${FOOD_PLACE[f]})|(?:${FOOD_PLACE[f]})(?: (?:${TAKE}|ke|se|me|mein|के|से|में))* (?:nahi|nahin|na|mat|नहीं|नही|मत|न|vendam|venda|koodadhu|kudadhu|வேண்டாம்|கூடாது)`));
+  for (const f of refused) hits.delete(f);
+  // Not on an empty stomach and not before food both leave after food. "Not with food" leaves two answers, so the words stay as said.
+  if (!hits.size) return refused.some((f) => f === "empty" || f === "before") && !refused.includes("after") ? { value: "after" } : none();
   if (hits.size === 1) return { value: [...hits][0] };
   if (hits.size > 1) {
     const all = [...hits];
@@ -424,6 +507,12 @@ export function parseFood(text: string): Parsed<Food> {
   }
   return none();
 }
+const FOOD_PLACE: Record<Food, string> = {
+  empty: "khali pet|khaali pet|pet khali|pet khaali|खाली पेट|empty stomach|verum vayithula|வெறும் வயிற்றில்|வெறும் வயித்துல",
+  before: "before (?:any |the |your )?(?:food|meals?|breakfast|lunch|dinner)|(?:khane|khaane|nashte|naashte|खाने|नाश्ते) (?:se|ke|से|के) (?:pehle|pahle|पहले)|saapadu munnadi|சாப்பிடும் முன்",
+  after: "after (?:any |the |your )?(?:food|meals?|breakfast|lunch|dinner)|(?:khane|khaane|nashte|naashte|खाने|नाश्ते) (?:ke|के) (?:baad|बाद)",
+  with: "with (?:food|meals?|breakfast)|(?:khane|khaane|nashte|naashte|खाने|नाश्ते) (?:ke|के) (?:saath|sath|साथ)",
+};
 export const foodText = (f: Food) => ({ before: "Before food", after: "After food", with: "With food", empty: "Empty stomach" })[f];
 
 // ---------- Duration ----------
@@ -437,23 +526,36 @@ const SPAN: [number, string][] = [
 /** Days said as a length of treatment. "5 din baad" and "5 din se" are not lengths. */
 export function parseDuration(text: string): Parsed<Duration> {
   if (!text.trim()) return none();
-  const s = withoutRhythm(plain(text)).replace(/ an? (?=week|month|year)/g, " 1 ");
+  // "x 1/12" is one month, "2/52" two weeks and "5/7" five days.
+  const short = /(?:^|[\sx×])(\d{1,2})\s*\/\s*(7|52|12)(?![\d/])/i.exec(text);
+  if (short && /^\s*(?:x|×|for)?\s*\d{1,2}\s*\/\s*\d{1,2}\s*$/i.test(text)) return { value: { days: Number(short[1]) * { 7: 1, 52: 7, 12: 30 }[short[2] as "7" | "52" | "12"] } };
+  const s = withoutRhythm(plain(text)).replace(/ an? (?=week|month|year)/g, " 1 ").replace(/(?<= \d+) (?:more|aur|और|extra)(?= )/g, "").replace(/ (?:aur|और|another) (?=\d+ )/g, " ");
+  // "10 to 14 days", "3-5 days", "paanch se saat din". The longer one is what gets bought.
+  for (const [size, words] of SPAN) {
+    const m = new RegExp(`(?<= )(${N}) (?:-|–|to|se|or|ya|से|या) (${N}) (?:${words})(?= )(?! (?:baad|later|ago|pehle|back|बाद|पहले))`, "u").exec(s);
+    if (m && Number(m[1]) < Number(m[2]) && Number(m[2]) * size <= 365 && !/ (?:every|har|हर|alternate) $/.test(s.slice(0, m.index))) return { value: { days: Math.round(Number(m[2]) * size), from: Math.round(Number(m[1]) * size) } };
+  }
   const found: number[] = [];
   for (const [days, words] of SPAN) {
-    const re = new RegExp(`(?<= )(${N}) (?:${words})(?= )(?! (?:baad|bad|later|ago|pehle|se|back|बाद|से|पहले|kazhichu|kalichu|piragu|apram|appuram|munnadi|aa|கழித்து|பிறகு|முன்|chhod|chod|chhodkar|vittu|chhor|old|ka |ki |me |mein |में |a week|per week|in a week))(?! (?:me |mein |में )?(?:${N}) (?:${TIMES}))`, "gu");
+    const re = new RegExp(`(?<= )(${N}) (?:${words})(?= )(?! (?:baad|bad|later|ago|pehle|se|back|बाद|से|पहले|kazhichu|kalichu|piragu|apram|appuram|munnadi|aa|கழித்து|பிறகு|முன்|chhod|chod|chhodkar|vittu|chhor|old|(?:ka|ki) (?!likh|de |dawa|dawai|goli|medicine)\\S|me |mein |में |a week|per week|in a week))(?! (?:me |mein |में )?(?:${N}) (?:${TIMES}))`, "gu");
     for (let m = re.exec(s); m; m = re.exec(s)) {
       if (/(?<= )(?:after|in|every|har|har|alternate|since|for the last|last|past|pichhle|pichle|हर|review|r w|rw|follow up|followup|recheck|repeat after|(?:week|hafte|hafta|हफ्ते|vaarathula) (?:me|mein|में)|week) $/.test(s.slice(0, m.index))) continue;
       const v = Number(m[1]);
       if (v > 0 && v <= 365) found.push(Math.round(v * days));
     }
   }
+  // "Aaj aur kal" is two days of it, unless it says when to come.
+  if (!found.length && find(s, "(?:aaj|today|आज|innaikku|இன்னைக்கு) (?:aur |and |और |, )?(?:kal|tomorrow|कल|naalaikku|நாளைக்கு)(?! (?:aana|aaiye|aao|dikhana|come|आना|आइए|vaanga|வாங்க))")) found.push(2);
+  // "1-0-0 x3" gives its length as a bare number.
+  const bare = /^\s*[x×]\s*(\d{1,2})\s*$/i.exec(text);
+  if (bare) found.push(Number(bare[1]));
   const distinct = [...new Set(found)];
   if (distinct.length === 1) return { value: { days: distinct[0] } };
   if (distinct.length > 1) return { value: null, question: `${distinct[0]} days or ${distinct[1]} days?`, choices: distinct.slice(0, 3).map((d) => ({ label: `${d} days`, value: `${d} days` })) };
   if (find(s, "ongoing|continue|continued|lifelong|life long|long term|chalu|chalti|chalne|chalta|jaari|jari|hamesha|always|regular|regularly|चालू|हमेशा|जारी|thodarndhu|தொடர்ந்து|cst")) return { value: { ongoing: true } };
   return none();
 }
-export const durationText = (d: Duration) => ("ongoing" in d ? "Ongoing" : `${d.days} ${d.days === 1 ? "day" : "days"}`);
+export const durationText = (d: Duration) => ("ongoing" in d ? "Ongoing" : `${d.from ? `${d.from} to ` : ""}${d.days} ${d.days === 1 ? "day" : "days"}`);
 
 // ---------- Strength ----------
 
@@ -498,7 +600,7 @@ export function parseStrength(text: string): SaidStrength | null {
 // ---------- Form, route, side ----------
 
 const FORMS: [string, string][] = [
-  ["eye", "eye ?drops?|eyedrops?|aankh (?:ki|me|mein) (?:dawa|boond|drops?)|आंख की दवा|kan sottu|கண் சொட்டு|ophthalmic|eye ointment"],
+  ["eye", "e / d|ed drops|eye ?drops?|eyedrops?|aankh (?:ki|me|mein) (?:dawa|boond|drops?)|आंख की दवा|kan sottu|கண் சொட்டு|ophthalmic|eye ointment"],
   ["ear", "ear ?drops?|kaan (?:ki|me|mein) (?:dawa|boond|drops?)|कान की दवा|kaadhu sottu|காது சொட்டு|otic"],
   ["nasal", "nasal|nasal spray|nose drops?|nasal drops?|naak (?:ki|me|mein) (?:dawa|spray|drops?|boond)|नाक (?:की|में) (?:दवा|स्प्रे|ड्रॉप्स|बूंद)|மூக்கு சொட்டு"],
   ["respule", "respules?|nebuli[sz]ations?|nebuli[sz]er|nebule|neb"],
@@ -539,9 +641,9 @@ export function parseRoute(text: string): string | null {
 
 export function parseSide(text: string, eye = false): "left" | "right" | "both" | null {
   const s = plain(text);
-  if (find(s, "both|dono|donon|दोनों|rendu pakkam|bilateral|ou|b l|இரண்டு")) return "both";
-  const left = find(s, `left|baayi|baayin|baayen|baaye|bayi|bayan|baayan|बाएं|बायां|बायीं|बाईं|idadhu|idathu|இடது${eye ? "|os" : ""}`);
-  const right = find(s, `right|daayi|daayin|daayen|daaye|dayi|dayan|daahina|dahina|dahine|दाएं|दायां|दायीं|दाईं|valadhu|valathu|வலது${eye ? "|od" : ""}`);
+  if (find(s, `both|dono|donon|दोनों|rendu pakkam|bilateral|ou|b l|இரண்டு${eye ? "|be|b e|each eye" : ""}`)) return "both";
+  const left = find(s, `left|baayi|baayin|baayen|baaye|bayi|bayan|baayan|बाएं|बायां|बायीं|बाईं|idadhu|idathu|இடது${eye ? "|os|le|l e" : ""}`);
+  const right = find(s, `right|daayi|daayin|daayen|daaye|dayi|dayan|daahina|dahina|dahine|दाएं|दायां|दायीं|दाईं|valadhu|valathu|வலது${eye ? "|od|re|r e" : ""}`);
   if (left && right) return null;
   return left ? "left" : right ? "right" : null;
 }
@@ -559,6 +661,12 @@ export function parseReview(text: string, today: string): Parsed<{ days: number;
   if (tail) {
     const later = parseReview(tail, today);
     if (later.value) return later;
+  }
+  // "RV 3/12" is three months, "3/52" three weeks and "3/7" three days. A date such as 3/12/2026 is not.
+  const short = /(?<![\d/])(\d{1,2})\s*\/\s*(7|52|12)(?![\d/])/.exec(text);
+  if (short) {
+    const days = Number(short[1]) * { 7: 1, 52: 7, 12: 30 }[short[2] as "7" | "52" | "12"];
+    return { value: { days, date: addDays(today, days) } };
   }
   const s = plain(text.replace(/(\d+)(?:st|nd|rd|th)\b/gi, "$1")).replace(/ an? (?=week|month|year)/g, " 1 ");
   const out = (days: number) => ({ value: { days, date: addDays(today, days) } });
@@ -581,6 +689,9 @@ export function parseReview(text: string, today: string): Parsed<{ days: number;
   if (last && last.days <= 730) return out(last.days);
   if (find(s, "tomorrow|kal|कल|naalaikku|nalaikku|நாளை|நாளைக்கு")) return out(1);
   if (find(s, "parso|parson|परसों|day after tomorrow")) return out(2);
+  // "Hafte baad" with no number is one week.
+  if (find(s, "(?:hafte|hafta|week|saptah|हफ्ते|हफ्ता|सप्ताह|vaaram|வாரம்) (?:ke |के )?(?:baad|bad|later|बाद|kazhichu|kalichu|kazhithu|கழிச்சு|கழித்து)")) return out(7);
+  if (find(s, "(?:mahine|mahina|month|महीने|महीना|maasam|masam|மாசம்|மாதம்) (?:ke |के )?(?:baad|bad|later|बाद|kazhichu|kalichu|kazhithu|கழிச்சு|கழித்து)")) return out(30);
   if (find(s, "next week|agle hafte|अगले हफ्ते|adutha vaaram|அடுத்த வாரம்")) return out(7);
   if (find(s, "next month|agle mahine|अगले महीने|adutha maasam|அடுத்த மாதம்")) return out(30);
   const wd = find(s, WEEKDAYS)?.[0];
@@ -597,6 +708,8 @@ export function parseReview(text: string, today: string): Parsed<{ days: number;
 // ---------- Small word lists other modules share ----------
 
 export const NEGATION = "nahi|nahin|nai|nahee|na|mat|no|not|never|without|don't|dont|doesn't|didn't|denies|denied|नहीं|नही|ना|मत|न|illa|illai|ille|kidaiyathu|vendam|venda|இல்லை|இல்ல|வேண்டாம்|கிடையாது|bina|बिना|absent|negative|nil";
+/** "Stop" and "don't take", in every way the pad has met. Said with a condition, a date or a restart, it is not a stop for today. */
+export const STOPPING = "stop|stopped|discontinue|withhold|hold|band|bandh|bund|rok|roko|rokna|rok do|chhod|chhodo|hata|hatao|बंद|रोक|छोड़|छोड|हटा|niruthu|niruthunga|niruththu|niruthidunga|நிறுத்து|நிறுத்துங்க|நிறுத்தவும்|நிறுத்திடுங்க|(?:mat|na|nahi) (?:lo|lena|leni|lijiye|lijiyega|khana|khaiye|khao|dena|do)|(?:मत|न|नहीं) (?:लो|लेना|लेनी|लीजिए|लीजिएगा|खाना|देना)|(?:don't|dont|do not|not|no) (?:take|give|have|use)|skip|omit|pause|(?:edukka|saapida|poda) (?:vendam|koodadhu)|(?:எடுக்க|சாப்பிட|போட) (?:வேண்டாம்|கூடாது)";
 export const STOP_WORDS = "stop|stopped|discontinue|band|bandh|बंद|niruthu|niruthunga|niruththu|நிறுத்து|நிறுத்தவும்|நிறுத்துங்க|hata|hatao|हटा|chhod do|chhodo|cancel|withhold|hold";
 export const START_WORDS = "start|shuru|शुरू|begin|add|likh|likho|likhna|लिख|prescribe|prescribing|dena|dijiye|dedo|देना|दीजिए|दे|aarambi|kudunga|கொடுங்க|continue|chalu|चालू|rakhiye|rakho|increase|badha|badhao|बढा|decrease|kam karo|ghata|change";
 export const ALLERGY_WORDS = "allergy|allergic|allergies|elergy|alergy|alerji|एलर्जी|एलर्जिक|அலர்ஜி|ஒவ்வாமை|ovvamai|rash|rashes|hives|anaphylaxis|reaction|daane|chakatte|soojan ho gayi|reaction hua|sooj gaya|sooj gayi|sooj gaye|sooj jaata|sooj jaati|sooj jata|sooj jati|suj gaya|swelled up|swells up|lips swell|face swelled|सूज गया|सूज गई|सूज जाता";
@@ -607,8 +720,8 @@ export function unknownTimingWords(words: string): string[] {
     .filter((t) => t.n === undefined && /[\p{L}]/u.test(t.c) && !find(` ${t.c} `, `${WHEN_WORDS}|${UNIT_WORDS}|${FORM_WORDS}|${FILLERS}|${EVERY}|${MEALS}|${LATER}`))
     .map((t) => words.slice(t.start, t.end));
 }
-const MEALS = "meal|meals|lunch|dinner|breakfast|khaane|khaana|खाली|पेट|pet|stomach|empty|saapadu|sapadu|saapitta|sapitta|saapittu|unavu|உணவு|உணவுக்கு|சாப்பிட்ட|சாப்பாட்டுக்கு|சாப்பாடு|सोने|सोते|bedtime|bed|hours|ghante";
-const LATER = "monthly|weekly|fortnightly|fortnight|alternate|other|chhod|chod|chhodkar|chodkar|छोड़|छोड़कर|छोडकर|छोड|vittu|விட்டு|eod|qod|dusre|doosre|teesre|दूसरे|तीसरे|month|months|mahine|mahina|महीने|maasam|maasathukku|மாதத்துக்கு|week|weeks|hafte|naalaikku|naal|nerathukku|neram|நேரத்துக்கு|முறை|தடவை|stat|abhi|turant|now|immediately|single|dose|prn|zaroorat|zarurat|jarurat|जरूरत|पडने|padne|pade|par|पर|hone|होने|third|fourth|rd|th|st|nd|hourly|hrly|qd|qid|qds|hs|qhs|bbf|abf|nightly|everyday|roj|rozaana";
+const MEALS = "tiffin|tiffinukku|saapaattukku|saapaattuku|sapaattukku|saapattukku|டிபன்|டிபனுக்கு|verum|vayithula|vayitril|வெறும்|வயிற்றில்|வயித்துல|minute|minutes|half|meal|meals|lunch|dinner|breakfast|khaane|khaana|खाली|पेट|pet|stomach|empty|saapadu|sapadu|saapitta|sapitta|saapittu|unavu|உணவு|உணவுக்கு|சாப்பிட்ட|சாப்பாட்டுக்கு|சாப்பாடு|सोने|सोते|bedtime|bed|hours|ghante";
+const LATER = "as|dono|donon|teeno|teenon|हो|पहले|बाद|liye|लिए|munnadi|munnaadi|mun|munbu|piragu|apram|appuram|முன்|முன்பு|முன்னாடி|பிறகு|பின்|அப்புறம்|monthly|weekly|fortnightly|fortnight|alternate|other|chhod|chod|chhodkar|chodkar|छोड़|छोड़कर|छोडकर|छोड|vittu|விட்டு|eod|qod|dusre|doosre|teesre|दूसरे|तीसरे|month|months|mahine|mahina|महीने|maasam|maasathukku|மாதத்துக்கு|week|weeks|hafte|naalaikku|naal|nerathukku|neram|நேரத்துக்கு|முறை|தடவை|stat|abhi|turant|now|immediately|single|dose|prn|zaroorat|zarurat|jarurat|जरूरत|पडने|padne|pade|par|पर|hone|होने|third|fourth|rd|th|st|nd|hourly|hrly|qd|qid|qds|hs|qhs|bbf|abf|nightly|everyday|roj|rozaana";
 
 /** Words that say when or how long, so they are never a misheard strength. */
 export const WHEN_WORDS = `${Object.values(SLOTS).join("|")}|${WEEKDAYS}|${DAY}|${TIMES}|${WEEK}|${HOUR}|od|bd|bid|tds|tid|qid|sos|stat|ac|pc|once|twice|thrice|daily|before|after|with|food|khana|khane|khali|baad|pehle|for|x`;

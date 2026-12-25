@@ -19,6 +19,12 @@ export const LIMITS = new Map(
   }),
 );
 
+/** A first dose that its label gives above the usual day's most. */
+export const LOADING = new Map([
+  // `elder` is the most the label gives without a word of caution at 75 or over.
+  ["CLOPIDOGREL", { mg: 600, elder: 300, source: "EU product information, Plavix, section 4.2, https://www.ema.europa.eu/en/documents/product-information/plavix-epar-product-information_en.pdf", quote: "Clopidogrel should be initiated at a loading dose of 600 mg in patients undergoing primary PCI" }],
+]);
+
 type Fact = { kind: string; name: string; source: string; quote: string };
 const FACTS = factRows as Fact[];
 const source = (kind: string, name: string) => {
@@ -93,8 +99,5 @@ export const CHILD: ChildLimit[] = [
 export const CHILD_AGE = 12;
 /** With no age recorded, a body weight under this means a child. */
 export const CHILD_WEIGHT = 35;
-/** Blood pressure, sugar, thyroid and cholesterol medicines ordered for less than this get an amber mark. */
-export const SHORT_COURSE_DAYS = 14;
-
 export const LIST_SOURCE = "Common Drug Codes for India, C-DAC, 15 Dec 2026, and makers' own lists";
 export const NAME_CLASH_SOURCE = "National Human Rights Commission notice, 2024, on one brand name for different medicines, https://nhrc.nic.in";

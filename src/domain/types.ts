@@ -159,7 +159,8 @@ export type Timing =
 
 export type Amount = { value: number; unit: "tablet" | "capsule" | "ml" | "drop" | "puff" | "unit" | "sachet" | "application" | "spoon" };
 
-export type Duration = { days: number } | { ongoing: true };
+/** `from` is set for a range, so "10 to 14 days" is { days: 14, from: 10 }. */
+export type Duration = { days: number; from?: number } | { ongoing: true };
 
 export type MarkCode =
   // The five that stop a print.
@@ -209,7 +210,8 @@ export type MedicineLine = {
   condition: Field<string>;
   route: Field<string>;
   side: Field<"left" | "right" | "both">;
-  steps?: { amount: Amount | null; timing: Timing | null; duration: Duration | null; text: string; evidence: Evidence[] }[];
+  /** `said` holds a step's own words that fit no field, such as "if tolerated". `text` already ends with them. */
+  steps?: { amount: Amount | null; timing: Timing | null; duration: Duration | null; text: string; said?: string; evidence: Evidence[] }[];
   /** "40 mg" on a line that changed to 80 mg. */
   previously?: string;
   /**
@@ -229,6 +231,8 @@ export type FactLine = {
   state: FieldState;
   /** "said by husband". */
   note?: string;
+  /** ISO date of the visit it was first recorded in, when that wasn't this one. Shown as "from 25 Dec". */
+  since?: string;
   evidence: Evidence[];
 };
 
@@ -287,7 +291,8 @@ export type Edit =
   | { kind: "add-fact"; section: FactSection; id: string; text: string }
   | { kind: "add-medicine"; id: string; text: string }
   | { kind: "remove"; lineId: string }
-  | { kind: "keep"; lineId: string; code: MarkCode; reason: string }
+  /** `message` says which mark was kept, because one line can have two with the same code. */
+  | { kind: "keep"; lineId: string; code: MarkCode; reason: string; message?: string }
   | { kind: "review"; text: string }
   | { kind: "dismiss-tray"; id: string };
 
@@ -310,6 +315,8 @@ export type PadInput = {
   habits: Habits;
   /** ISO date, passed in so builds are repeatable. */
   today: string;
+  /** The doctor said nobody else sat down, so nothing said later is held back. */
+  samePatient?: boolean;
 };
 
 export type ExtractRequest = {

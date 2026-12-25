@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { needsAsking, patientReview, patientText, PATIENT_MONTHS, PHRASES } from "./patient-text";
 import type { Amount, Duration, Field, MedicineLine, Timing } from "./types";
+import { ADVICE, TEST_LATER } from "./patient-fact";
 import { CHILD, LIMITS } from "./rule-tables";
 
 const f = <T>(value: T | null, text = String(value ?? "")): Field<T> => ({ value, text, state: value === null ? "blank" : "ok", evidence: [] });
@@ -68,13 +69,18 @@ describe("review documents match the code", () => {
     const months = PATIENT_MONTHS.en.map((m, i) => `| month | ${m} | ${PATIENT_MONTHS.hi[i]} | ${PATIENT_MONTHS.ta[i]} |  |`);
     check("data/phrases-review.md", "<!-- phrases:start -->", "<!-- phrases:end -->", ["", "| Key | English | Hindi | Tamil | Checked by |", "|---|---|---|---|---|", ...rows, ...months, ""].join("\n"));
   });
+  test("advice phrases", () => {
+    const rows = ADVICE.map((a) => `| ${a.id} | ${a.en} | ${a.hi} | ${a.ta} |  |`);
+    const later = Object.keys(TEST_LATER.hi).map((k) => `| later, ${k} | {a}, after {n} ${k}s | ${TEST_LATER.hi[k]} | ${TEST_LATER.ta[k]} |  |`);
+    check("data/phrases-review.md", "<!-- advice:start -->", "<!-- advice:end -->", ["", "| Key | English | Hindi | Tamil | Checked by |", "|---|---|---|---|---|", ...rows, ...later, ""].join("\n"));
+  });
   test("children", () => {
     const rows = CHILD.map((c) => `| ${c.ingredient} | ${c.dose ? `${c.dose} mg/kg a dose, ` : ""}${c.day} mg/kg a day | ${c.stopDose ? `${c.stopDose} mg/kg a dose, ` : ""}${c.stopDay} mg/kg a day | ${c.source.replace(/\|/g, "/").replace(/\s+/g, " ")} |  |`);
     check("data/clinical-review.md", "<!-- child:start -->", "<!-- child:end -->", ["", "| Ingredient | Amber above | Stop above | Source | OK? |", "|---|---|---|---|---|", ...rows, ""].join("\n"));
   });
   test("limits", () => {
     const show = (mg: number) => (mg < 1 ? `${mg * 1000} mcg` : `${mg} mg`);
-    const rows = [...LIMITS.values()].map((l) => `| ${l.ingredient} | ${show(l.maxDay)} | ${show(l.stopDay)} | ${l.maxTimes} | ${l.longTerm ? "yes" : ""} | ${l.quote.replace(/\|/g, "/").replace(/\s+/g, " ").slice(-150)} | ${l.source.replace("DailyMed set id ", "")}${l.highest ? `. Highest published: ${show(l.highest.mg)}, ${l.highest.source}` : ""} |  |`);
-    check("data/clinical-review.md", "<!-- limits:start -->", "<!-- limits:end -->", ["", "| Ingredient | Amber above, a day | Stop above, a day | Amber above, doses a day | Long term | Label words | Source and DailyMed set id | OK? |", "|---|---|---|---|---|---|---|---|", ...rows, ""].join("\n"));
+    const rows = [...LIMITS.values()].map((l) => `| ${l.ingredient} | ${show(l.maxDay)} | ${show(l.stopDay)} | ${l.quote.replace(/\|/g, "/").replace(/\s+/g, " ").slice(-150)} | ${l.source.replace("DailyMed set id ", "")}${l.highest ? `. Highest published: ${show(l.highest.mg)}, ${l.highest.source}` : ""} |  |`);
+    check("data/clinical-review.md", "<!-- limits:start -->", "<!-- limits:end -->", ["", "| Ingredient | Amber above, a day | Stop above, a day | Label words | Source and DailyMed set id | OK? |", "|---|---|---|---|---|---|", ...rows, ""].join("\n"));
   });
 });

@@ -64,6 +64,7 @@ const ALIASES: Record<string, string> = {
   thyroxine: "LEVOTHYROXINE", levothyroxine: "LEVOTHYROXINE", "l thyroxine": "LEVOTHYROXINE", acyclovir: "ACICLOVIR", cephalexin: "CEFALEXIN", rifampin: "RIFAMPICIN", frusemide: "FUROSEMIDE", glyburide: "GLIBENCLAMIDE", chlorthalidone: "CHLORTALIDONE",
   albuterol: "SALBUTAMOL", methylcobalamin: "MECOBALAMIN", "vitamin b12": "MECOBALAMIN", "vitamin d3": "CHOLECALCIFEROL", "vitamin d": "CHOLECALCIFEROL", "vit d3": "CHOLECALCIFEROL", "vit d": "CHOLECALCIFEROL", "vitamin c": "VITAMIN C", "ascorbic acid": "VITAMIN C",
   metformin: "METFORMIN", mtx: "METHOTREXATE", methotrexate: "METHOTREXATE", alendronate: "ALENDRONIC ACID", hctz: "HYDROCHLOROTHIAZIDE", dicycloverine: "DICYCLOMINE", valproate: "VALPROATE", "sodium valproate": "VALPROATE", "valproic acid": "VALPROATE", adrenaline: "ADRENALINE", epinephrine: "ADRENALINE",
+  racecadotril: "RACECADOTRIL", "रेसकाडोट्रिल": "RACECADOTRIL", "रेसिकाडोट्रिल": "RACECADOTRIL", tt: "TETANUS TOXOID", tetanus: "TETANUS TOXOID", "tetanus toxoid": "TETANUS TOXOID", "tetanus injection": "TETANUS TOXOID", arv: "RABIES VACCINE", "rabies vaccine": "RABIES VACCINE", zinc: "ZINC SULPHATE", "zinc sulphate": "ZINC SULPHATE", "zinc sulfate": "ZINC SULPHATE", "ओआरएस": "ORAL REHYDRATION SALTS", "ओ आर एस": "ORAL REHYDRATION SALTS", "ஓஆர்எஸ்": "ORAL REHYDRATION SALTS",
   lignocaine: "LIGNOCAINE", lidocaine: "LIGNOCAINE", ors: "ORAL REHYDRATION SALTS", iron: "FERROUS FUMARATE", penicillin: "BENZYLPENICILLIN", insulin: "INSULIN", budesonide: "BUDESONIDE", morphine: "MORPHINE", "cefpodoxime proxetil": "CEFPODOXIME",
 };
 export const INGREDIENT_ALIASES = ALIASES;
@@ -290,6 +291,8 @@ export function fits(s: Strength, said: SaidStrength): "yes" | "unit" | "no" {
   const mg = s.parts.every((p) => p.unit === "mg") ? s.parts.reduce((sum, p) => sum + p.value, 0) : NaN;
   if (said.amounts.length === 1) {
     const n = said.amounts[0];
+    // 0.5% is 5 mg in each ml, and either way of writing it may be the one on the pack.
+    if (s.per !== null && s.parts.length === 1 && s.parts[0].unit === "mg" && (said.unit === "%" || (said.unit === "" && n < 5)) && close(s.parts[0].value / s.per, n * 10)) return "yes";
     if (s.parts.some((p) => partFits(p, n)) || (said.unit !== "mcg" && close(mg, n)) || (s.label && Number(s.label) === n)) return "yes";
     if (said.unit === "mg" || said.unit === "mcg") if (s.parts.some((p) => massy(p.unit) && (close(p.value * 1000, n) || close(p.value, n)))) return "unit";
     return "no";
@@ -302,7 +305,7 @@ const LIQUID = new Set(["syrup", "drops"]);
 export const sameForm = (a: string, b: string) => {
   const x = a.replace("~", "");
   const y = b.replace("~", "");
-  return x === y || !x || !y || (LIQUID.has(x) && LIQUID.has(y)) || (["tablet", "capsule"].includes(x) && ["tablet", "capsule"].includes(y)) || (["inhaler", "respule"].includes(x) && ["inhaler", "respule"].includes(y)) || (["cream", "ointment", "gel", "skin"].includes(x) && ["cream", "ointment", "gel", "skin"].includes(y));
+  return x === y || !x || !y || (LIQUID.has(x) && LIQUID.has(y)) || (["tablet", "capsule"].includes(x) && ["tablet", "capsule"].includes(y)) || (["inhaler", "respule"].includes(x) && ["inhaler", "respule"].includes(y)) || (["eye", "ear"].includes(x) && ["eye", "ear"].includes(y)) || (["cream", "ointment", "gel", "skin"].includes(x) && ["cream", "ointment", "gel", "skin"].includes(y));
 };
 
 // ---------- Matching ----------
@@ -352,7 +355,7 @@ export function sameByEar(words: string, name: string, ingredients: string[], li
 }
 
 /** Everyday words that also sound like a brand. They always ask. */
-const EVERYDAY = "tell|me|time|times|the|and|for|doctor|pain|fever|cold|cough|one|two|day|days|night|food|tablet|please|okay|ok|all|also|with|will|can|you|pan|happy|alex|remo|act|sun|met|same|then|take|give|see|come|call|sugar|water|milk|main|hai|haan|nahi|aur|lena|dena|kal|aaj|raat|subah|shaam|din|baar|goli|dawa|dawai|theek|accha|bas|pet|sar|dard";
+export const EVERYDAY = "tell|me|time|times|the|and|for|doctor|pain|fever|cold|cough|one|two|day|days|night|food|tablet|please|okay|ok|all|also|with|will|can|you|pan|happy|alex|remo|act|sun|met|same|then|take|give|see|come|call|sugar|water|milk|main|hai|haan|nahi|aur|lena|dena|kal|aaj|raat|subah|shaam|din|baar|goli|dawa|dawai|theek|accha|bas|pet|sar|dard";
 
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s+(-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
 const generics = (p: string[]) => p.join(" + ");
@@ -396,6 +399,8 @@ export function matchMedicine(heard: string, opts: MatchOptions = {}): Match {
   const name = isIndic(heard) ? spellOut(cleanName(heard, list)) : cleanName(heard, list);
   const strengthOk = (p: Product) => !opts.strength || !p.strengths.length || p.strengths.some((s) => fits(s, opts.strength!) !== "no");
   const formOk = (p: Product) => !opts.form || sameForm(p.form, opts.form);
+  // "Tablet" with no name after it is not the brand Rablet.
+  if (tokens(name).every((t) => find(` ${t.c} `, `${FORM_WORDS}|medicine|medicines|dawa|dawai|goli|marundhu|maathirai`))) return { ...unknown, name: name || heard.trim() };
   // Hindi and Tamil spellings only narrow the sound down, so they never count as an exact name.
   const exact = isIndic(name) ? [] : list.exact(name);
   if (exact.length) return settle(exact, name, opts, strengthOk, formOk, list);
@@ -432,8 +437,13 @@ export function matchMedicine(heard: string, opts: MatchOptions = {}): Match {
   const best = ranked[0];
   if (!best || s.length < 3) return { ...unknown, name: name || heard.trim() };
 
+  // A lookalike is only offered when it could be the medicine: close in sound, in the form that was said, and sold in the strength that was said.
+  const could = (r: { product: Product; heardAs: number }) => r.heardAs >= 0.8 && formOk(r.product) && (r.heardAs >= 0.9 || strengthOk(r.product));
+  if (!ranked.some(could)) return { ...unknown, name: name || heard.trim() };
   const rival = ranked.find((r) => r !== best && !sameSet(r.product.ingredients, best.product.ingredients) && r.score > best.score - 0.1);
-  const scriptOnly = isIndic(name) && best.heardAs >= 0.85;
+  // Hindi and Tamil write the English letter A as ए and ஏ, so "एटोरवा" is Atorva.
+  const letterA = /^[एஏஎ]/.test(name) ? alike(`a${s.slice(1)}`, sound(best.product.name)) : 0;
+  const scriptOnly = isIndic(name) && Math.max(best.heardAs, letterA) >= 0.85;
   if (!rival && !everyday && (best.heardAs === 1 || scriptOnly) && strengthOk(best.product)) {
     const settled = settle(list.exact(best.product.name), best.product.name, opts, strengthOk, formOk, list);
     return settled;
@@ -441,7 +451,7 @@ export function matchMedicine(heard: string, opts: MatchOptions = {}): Match {
   const seen = new Set<string>();
   const top = ranked.filter((r) => {
     const k = key(r.product.name);
-    if (seen.has(k) || r.score < best.score - 0.25) return false;
+    if (seen.has(k) || !could(r) || r.score < best.score - 0.25) return false;
     seen.add(k);
     return true;
   }).slice(0, 3);
@@ -485,16 +495,29 @@ function settle(all: Product[], name: string, opts: MatchOptions, strengthOk: (p
     if (other && !sameSet(other.ingredients, first.ingredients))
       return { ...match, status: "ask", why: "family", question: `${first.name} or ${other.name}, as last time?`, choices: [nameChoice(first), nameChoice(other)] };
   }
-  if ((opts.form ? products.filter((p) => sameForm(p.form, opts.form!)) : products).every((p) => p.status === "u")) return { ...match, status: "ask", why: "unconfirmed", question: `Is ${first.name} ${titleCase(generics(first.ingredients))}?`, choices: [{ label: "Yes", detail: generics(first.ingredients), value: nameChoice(first).value }, { label: "No, keep as heard", value: `"${name}"` }] };
+  // The brand is real, though no source we may use says what is in it. The line says so quietly, and an allergy still asks.
+  if ((opts.form ? products.filter((p) => sameForm(p.form, opts.form!)) : products).every((p) => p.status === "u")) return { ...match, why: "unconfirmed" };
   return match;
 }
+
+/** 0.25 mg and 250 mcg are one strength, and so are 0.3% and 3 mg in each ml. Offering both looks like a choice and isn't one. */
+export function sameMass(a: Strength, b: Strength): boolean {
+  if (a.parts.length !== b.parts.length || (a.label && b.label && a.label !== b.label)) return false;
+  const mg = (s: Strength, i: number) => (s.parts[i].unit === "%" ? s.parts[i].value * 10 : ["mg", "mcg"].includes(s.parts[i].unit) ? s.parts[i].value / (s.per ?? 1) : null);
+  return a.parts.every((p, i) => { const [x, y] = [mg(a, i), mg(b, i)]; return x === null || y === null ? p.unit === b.parts[i].unit && p.value === b.parts[i].value && a.per === b.per : Math.abs(x - y) < 1e-9 && ((a.per === null) === (b.per === null) || p.unit === "%" || b.parts[i].unit === "%"); });
+}
+
+/** Every strength of a brand's liquids. T-Minic drops are five times as strong as T-Minic syrup, so for a child both are offered. */
+export const liquidChoices = (products: Product[]): Choice[] => [...new Set(["syrup", "drops"].flatMap((f) => (products.some((p) => p.form === f) ? strengthChoices(products, f).map((c) => c.label) : [])))].map((label) => ({ label, value: label }));
 
 /** Strengths to offer: this brand's own, or the ones most brands of this ingredient have. */
 export function strengthChoices(products: Product[], form?: string | null, near?: number): Choice[] {
   const seen = new Map<string, Strength>();
   // An injection is offered only when somebody said injection.
   if (!form && products.some((p) => p.form !== "injection")) products = products.filter((p) => p.form !== "injection");
-  for (const p of products) if (!form || sameForm(p.form, form)) for (const s of p.strengths) if (![...seen.values()].some((x) => sameStrength(x, s))) seen.set(strengthText(s), s);
+  // "Cap Pan D" is the capsule, though a tablet of the same name exists.
+  if (form && products.some((p) => p.form.replace("~", "") === form.replace("~", ""))) products = products.filter((p) => p.form.replace("~", "") === form.replace("~", ""));
+  for (const p of products) if (!form || sameForm(p.form, form)) for (const s of p.strengths) if (![...seen.values()].some((x) => sameStrength(x, s) || sameMass(x, s))) seen.set(strengthText(s), s);
   let all = [...seen.entries()];
   if (near !== undefined && all.length > 6) all = all.sort((a, b) => Math.abs(Math.log((a[1].parts[0].value || 1) / near)) - Math.abs(Math.log((b[1].parts[0].value || 1) / near))).slice(0, 5);
   return all.sort((a, b) => a[1].parts[0].value - b[1].parts[0].value).slice(0, 12).map(([label]) => ({ label, value: label }));

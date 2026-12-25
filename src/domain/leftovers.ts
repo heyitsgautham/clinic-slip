@@ -8,13 +8,14 @@ import { couldBeMedicine, fits, matchMedicine, strengthsByEar, strengthText, typ
 import { mentionsIn, type Mention } from "./orphans";
 import { saysKeepGoing } from "./compare";
 import {
-  amountText, durationText, foodText, numbersIn, parseDuration, parseFood, parseQuantity, parseSide, parseStrength, parseTiming, START_WORDS, timingText, timingWords, unitForForm, unknownTimingWords, type Food, type SaidStrength,
+  amountText, durationText, foodText, ILL, LIMIT, TO_BUY, numbersIn, parseDuration, parseFood, parseQuantity, parseSide, parseStrength, parseTiming, START_WORDS, timingText, timingWords, unitForForm, unknownTimingWords, type Food, type SaidStrength,
 } from "./parse";
 import { find, isIndic, key, locate, plain, tokens, type Token } from "./text";
 import { COUNTED, isOrder, type Working } from "./rules";
+import { addSaid, hasStrings } from "./whole";
 
 /** What this file needs to know of a line while the pad is being built. */
-export type Line = Working & { said: SaidStrength | null; body: Evidence[]; from?: "previous"; carried: Set<string> };
+export type Line = Working & { said: SaidStrength | null; body: Evidence[]; from?: "previous"; carried: Set<string>; unread: Set<string>; /** A stop with a condition or a date, which prints only as it was said. */ held?: boolean; /** Exact words the reader had no field for. */ instructions?: string[] };
 
 type Name = "strength" | "amount" | "timing" | "food" | "duration";
 const VALUES: Name[] = ["strength", "amount", "timing", "food", "duration"];
@@ -48,16 +49,18 @@ function isPast(words: string): boolean {
   const hit = find(words, FIRST);
   return !!hit && !find(words.slice(0, hit.index), FOOD_BEFORE);
 }
-const TAKING = "leta|leti|lete|le raha|le rahi|le rahe|khata|khati|khate|kha raha|kha rahi|chal raha|chal rahi|chal rahe|chalta|chalti|chalu hai|taking|takes|is on|am on|are on|currently|been|already|regularly|regular|se le|li hai|liya|लेता|लेती|लेते|ले रहा|ले रही|ले रहे|खाता|खाती|खाते|चल रही|चल रहा|चलती|edukkaren|edukkuren|edukuren|edukkaraanga|saapduren|saapidaren|saapidren|saapidaraanga|எடுக்கறேன்|எடுக்கிறேன்|எடுக்கறாங்க|சாப்பிடறேன்|சாப்பிடுறேன்|சாப்பிடறாங்க";
+const TAKING = "leta|leti|lete|le raha|le rahi|le rahe|khata|khati|khate|kha raha|kha rahi|chal raha|chal rahi|chal rahe|chalta|chalti|chalu hai|taking|takes|is on|am on|are on|currently|been|already|se le|li hai|liya|लेता|लेती|लेते|ले रहा|ले रही|ले रहे|खाता|खाती|खाते|चल रही|चल रहा|चलती|edukkaren|edukkuren|edukuren|edukkaraanga|saapduren|saapidaren|saapidren|saapidaraanga|எடுக்கறேன்|எடுக்கிறேன்|எடுக்கறாங்க|சாப்பிடறேன்|சாப்பிடுறேன்|சாப்பிடறாங்க";
 const ASKING = "kya|kyun|kyon|kitna|kitne|kitni|kab|kaunsi|kaunsa|kaun|which|what|how|why|should i|can i|do i|क्या|क्यों|कितना|कितने|कितनी|कब|कौनसी|कौन|enna|evlo|eppo|எவ்வளவு|என்ன|எப்போ|எப்ப";
 /** "Dolo teen baar, samjhe?" is still an order. */
 const TAIL = "samjhe|samjhi|samajh gaye|theek hai|theek|thik hai|ok|okay|right|na|understood|got it|clear|समझे|ठीक है|ठीक|purinjudha|புரிஞ்சுதா|sariya|சரியா";
 const COMING_BACK = "aana|aaiye|aao|dikhana|dikhaiye|dikhao|batana|bataiye|call|phone|hospital|come|visit|review|vaanga|आना|आइए|दिखाना|दिखाइए|बताना|வாங்க|test|cbc|x - ray|xray|jaanch|जांच";
 
-const ILL = "dard|bukhar|pain|fever|ulti|vomiting|khujli|itching|khansi|khaansi|cough|saans|jalan|chakkar|headache|sar dard|sir dard|दर्द|बुखार|उल्टी|खुजली|खांसी|फीवर|पेन|vali|kaichal|வலி|காய்ச்சல்";
 const CONDITION = `(?:${ILL}) (?:mein|me|में|pe|par|पर)|(?:after|आफ्टर) (?:every|each|एवरी) (?:loose )?(?:motion|stool|मोशन)|(?:har|हर) (?:dast|motion|loose motion|दस्त) (?:ke|के) (?:baad|बाद)|(?:if|whenever|only if|only when) (?:[^ ]+ ){0,4}(?:pain|fever|needed|required|vomiting|temperature|headache|cough|itching|burning|acidity|swelling|breathless|breathlessness|cramps|wheeze|wheezing|vomits|vomit|again|hurts|unbearable|severe|[0-9.]+)(?: again)?|as needed|when needed|when required|sos|prn|(?:jab|जब) (?:bhi |भी )?(?:[^ ]+ ){1,3}(?:ho|hoga|lage|aaye|हो|लगे|आए)|(?:[^ ]+ ){1,2}(?:ho|hone|aaye|aane|lage|lagne|हो|होने|आए|आने|लगे) (?:to|toh|tab|tabhi|par|pe|तो|तब|तभी|पर)|(?:zaroorat|zarurat|jarurat|ज़रूरत|जरूरत) (?:ho|pade|padne|हो|पड़े|पड़ने)(?: (?:to|toh|par|तो|पर))?|(?:[^ ]+ ){1,2}(?:irundha|iruntha|vandha|irundhaa|இருந்தா|இருந்தால்|வந்தா|வந்தால்)`;
 
-const SINCE = "(?:\\d+ )?(?:saal|sal|year|years|mahine|months|month|din|days|hafte|weeks|साल|महीने|दिन|varusham|maasam|naal|வருஷம்|மாசம்|நாள்)(?: ho gaye)? (?:se|से|now|aa|ah|ஆ)|for (?:the last |the past |about )?(?:many|several|\\d+) (?:years|months)|since";
+/** The reason after an "as needed", as in "for fever" and "dard ke liye". */
+const REASON = `for (?:the |a |any |your )?(?:${ILL})|(?:${ILL}) (?:ke liye|के लिए|ke waste)`;
+const NEED = "sos|prn|as needed|as required|if needed|when needed|when required|zaroorat|zarurat|jarurat|ज़रूरत|जरूरत";
+const SINCE = "(?:\\d+ )?(?:saal|sal|year|years|mahine|months|month|din|days|hafte|weeks|साल|महीने|दिन|varusham|maasam|naal|வருஷம்|மாசம்|நாள்)(?: ho gaye)? (?:se|से|now|aa|ah|ஆ)|for (?:the last |the past |about )(?:many|several|\\d+) (?:years|months)|for (?:many|several|\\d+) years|since";
 const UP_OR_DOWN = "badha|badhao|badhana|badhani|increase|double|kam|ghata|ghatao|reduce|decrease|lower|aadhi|0.5|half|बढ़ा|बढ़ाओ|कम|घटा|adhigam|kuraikka|அதிகம்|குறைக்க";
 const KEEP = "chalu|continue|chalne do|chalne dijiye|chalti rahegi|chalani|chalni|chalegi|chalao|wahi|same|rakho|rakhiye|rakhna|jaari|carry on|lete rahiye|lete raho|lete rahein|चालू|चलने दो|चलने दीजिए|वही|रखिए|जारी|लेते रहिए|thodarndhu|தொடர்ந்து|adhe|அதே|keep taking|keep on";
 /** Only somebody writing the order talks like this. */
@@ -83,8 +86,17 @@ const sameAmount = (a: Amount | null, b: Amount | null) => !!a && !!b && a.value
 const isPart = (a: Timing, b: Timing | null) => !!b && a.kind === "daily" && b.kind === "daily" && SLOTS.every((s) => a[s] === 0 || b[s] > 0);
 
 /** Every dose, time, food, length and strength in the words, read against one line. `text` is the whole segment. */
+/** Blanks out limits and the number of tablets to buy, keeping every position. */
+function mask(text: string, from: number, to: number): string {
+  const words = tokens(text).filter((t) => t.start >= from && t.end <= to && isWord(t));
+  let out = text;
+  for (const [x, y] of places(words, `${LIMIT}|${TO_BUY}`)) out = out.slice(0, words[x].start) + " ".repeat(words[y].end - words[x].start) + out.slice(words[y].end);
+  return out;
+}
 function readValues(text: string, from: number, to: number, b: Line): Found[] {
-  const words = tokens(text).filter((t) => t.start >= from && t.end <= to && (isWord(t) || /^[,;]$/.test(t.c)));
+  // "Not more than 2 per week" and "10 tablets only" are not a schedule or an amount.
+  const masked = mask(text, from, to);
+  const words = tokens(masked).filter((t) => t.start >= from && t.end <= to && (isWord(t) || /^[,;]$/.test(t.c)));
   const spoken = words.filter(isWord);
   // Cut at commas and at words that say no. The value beside the "no" is the one refused.
   const cuts: { start: number; end: number; no?: "before" | "after" }[] = [];
@@ -101,7 +113,7 @@ function readValues(text: string, from: number, to: number, b: Line): Found[] {
   });
   pieces.push({ start, end: to, prev: cuts.at(-1) });
   for (const [i, p] of pieces.entries()) {
-    const found = readPiece(text, p.start, p.end, b);
+    const found = readPiece(masked, p.start, p.end, b);
     // "500, nahi, 1000": the comma changes nothing.
     const next = p.next && !p.next.no && pieces[i + 1] && !text.slice(pieces[i + 1].start, pieces[i + 1].end).trim() ? pieces[i + 1].next : p.next;
     if (next?.no === "before" && found.length) {
@@ -228,11 +240,12 @@ export function readLeftovers(c: Leftover): void {
       const own = s.mentions.filter((m) => m.lines.length);
       last = own.length && own.at(-1) === s.mentions.at(-1) ? { lines: [...own].reverse().flatMap((m) => m.lines), ago: 0 } : null;
     } else if (!s.question) unnamed(s);
-    if (last && !s.mentions.length) last.ago++;
+    // "Tablet Cetzine. 10. At night. For 5 days." is still about Cetzine.
+    if (last && !s.mentions.length && !last.lines.some((b) => VALUES.some((f) => b.line[f].evidence.some((e) => e.segmentId === s.seg.id && s.start <= e.start && e.end <= s.end)))) last.ago++;
     before = s;
   }
-  for (const b of orders) gaps(b, said.get(b) ?? []);
-  for (const b of c.lines) if (b.from !== "previous") action(b, said.get(b) ?? []);
+  for (const b of orders) if (!b.held) gaps(b, said.get(b) ?? []);
+  for (const b of c.lines) if (b.from !== "previous" && !b.held) action(b, said.get(b) ?? []);
 
   /** Where a field was read, so only what came later can correct it. */
   function readAt(b: Line, f: Name): number {
@@ -255,10 +268,18 @@ export function readLeftovers(c: Leftover): void {
   /** The medicine is named again. */
   function named(b: Line, s: Sentence, k: number) {
     if (s.seg.source === "photo" || (s.question && !s.past)) return;
+    // "If your gums bleed, stop Ecosprin" is already on its line. "Don't take Ecosprin", said later, is new.
+    if (b.held && b.line.evidence.some((e) => e.segmentId === s.seg.id && e.start < s.end && s.start < e.end)) return;
     const { start, end } = clause(s, k);
     const found = readValues(s.seg.text, start, end, b);
     const inside = s.words.filter((w) => isWord(w) && w.start >= start && w.end <= end);
     const cue = found.some((x) => x.refused) || !!find(joined(inside), `${CHANGE}|${NO_AFTER}|${NO_BEFORE}`);
+    // "Stop Glycomet if vomiting" stands beside the order and does not end it.
+    if (isOrder(b.line) && hasStrings(s.text, s.seg.text.slice(s.mentions[k].start, s.mentions[k].end), c.list)) {
+      const at = { segmentId: s.seg.id, start: s.start, end: s.end };
+      if (b.line.condition.evidence.some((e) => e.segmentId === at.segmentId && at.start <= e.start && e.end <= at.end)) b.line.condition = { value: null, text: "", state: "blank", evidence: [] };
+      return addSaid(b, s.text.trim().replace(/[.।]$/, ""), [at]);
+    }
     const stop = places(inside, STOP_THAT)[0];
     if (stop && !saysKeepGoing(joined(inside.slice(stop[0])))) return takeBack(b, s, { start: inside[stop[0]].start, end: inside[stop[1]].end });
     if (s.past || (s.taking && !cue)) return;
@@ -314,10 +335,13 @@ export function readLeftovers(c: Leftover): void {
     const lead = s.words.filter((w) => isWord(w) && w.end <= m.start && w.start >= (s.mentions[k - 1]?.end ?? s.start));
     const ahead = joined(lead.slice(-5));
     if (find(ahead, `(?:${TAKE_BACK_BEFORE})(?= $)`) && !find(ahead, "(?:don't|dont|do not|never|mat|na) (?:stop|cancel|skip)")) return true;
-    const small = inside.findIndex((w) => !find(` ${w.c} `, "ko|ka|ki|wali|wala|abhi|ab|toh|to|bhi|aaj|se|today|turant|please|now|goli|tablet|tab|को|अभी|अब|तो|भी|आज|से|inimel|ini|இனி"));
+    // "Mixtard thirty seventy nahi dena": the numbers are part of the name.
+    const name = plain(s.mentions[k].lines[0]?.line.name.text ?? "");
+    const small = inside.findIndex((w) => !(w.n !== undefined && name.includes(` ${w.c} `)) && !find(` ${w.c} `, "ko|ka|ki|wali|wala|abhi|ab|toh|to|bhi|aaj|se|today|turant|please|now|goli|tablet|tab|को|अभी|अब|तो|भी|आज|से|inimel|ini|இனி"));
     const tail = inside.slice(small < 0 ? 0 : small);
     if (!tail.length || saysKeepGoing(joined(tail.slice(0, 5)))) return false;
-    if (tail.length === 1 && find(joined(tail), "nahi|nahin|no|नहीं|vendam|வேண்டாம்|cancel|stop")) return true;
+    // "Theek hai, Brufen band."
+    if (tail.length === 1 && find(joined(tail), "nahi|nahin|no|नहीं|vendam|வேண்டாம்|cancel|stop|band|bandh|बंद")) return true;
     const hit = places(tail, TAKE_BACK)[0];
     return !!hit && hit[0] === 0;
   }
@@ -328,15 +352,27 @@ export function readLeftovers(c: Leftover): void {
     const spans: Evidence[] = [];
     for (const f of VALUES) {
       const field = b.line[f] as Field<unknown>;
+      // "Not after lunch, make it before food", when the reader never filed the food: the later word is the one to ask about.
+      const late = f === "food" && cue && field.state !== "doctor" && !field.text && !field.question ? found.find((x) => x.field === f && !x.refused) : undefined;
+      if (late && found.some((x) => x.refused)) {
+        const at = [{ segmentId: s.seg.id, start: late.start, end: late.end }];
+        (b.line[f] as Field<unknown>) = ask<unknown>({ value: valueOf(late), text: late.label, state: "check", evidence: at }, `${late.label}?`, [{ label: late.label, value: late.edit }]);
+        hit = true;
+        spans.push(...at);
+        continue;
+      }
       if (field.state === "doctor" || (!field.text && !field.question)) continue;
-      const mine = found.filter((x) => x.field === f);
+      // A later step of a course is not a second opinion on the first.
+      const twins = c.lines.filter((o) => o !== b && key(o.line.name.text) === key(b.line.name.text));
+      const theirs = (x: Found) => twins.some((o) => VALUES.some((v) => o.line[v].evidence.some((e) => e.segmentId === s.seg.id && x.start < e.end && e.start < x.end && !b.line[v].evidence.some((m) => m.segmentId === e.segmentId && m.start === e.start))));
+      const mine = found.filter((x) => x.field === f && !theirs(x) && !b.line.steps?.some((y) => y.evidence.some((e) => e.segmentId === s.seg.id && x.start < e.end && e.start < x.end)));
       const swapped = elsewhere(b, f, s, from);
       // One breath with two values and no word of correction is a taper, such as "20 for five days, then 10".
       const oneBreath = !cue && !swapped && b.from !== "previous" && field.evidence.some((e) => e.segmentId === s.seg.id && e.start >= s.start && e.end <= s.end);
       if (oneBreath || (b.line.steps?.length && !cue)) continue;
       const later = mine.filter((x) => swapped || s.order + x.start >= readAt(b, f));
       // "OD nahi, raat ko": the same count said another way still changes the paper when it corrects something.
-      const other = later.filter((x) => !x.refused && (!x.same || (x.respelled && cue)) && !(x.part && !cue) && !(x.loose && !cue && !swapped) && (cue || x.label !== b.line.previously));
+      const other = later.filter((x) => !x.refused && (!x.same || (x.respelled && cue)) && !(x.part && !cue && !swapped) && !(x.loose && !cue && !swapped) && (cue || x.label !== b.line.previously));
       const old = later.some((x) => x.refused && (x.same || x.part));
       if (!other.length && !old) continue;
       if (!isOrder(b.line)) {
@@ -381,16 +417,35 @@ export function readLeftovers(c: Leftover): void {
   /** Parts of the order that were said beside the name and are on no field. A guess with a question, never in black. */
   function gaps(b: Line, sentences: Sentence[]) {
     const { line } = b;
+    /** The model quoted these words for this medicine, so it only missed the field. Anything outside its quotes is asked about. */
+    const quoted = (at: Evidence[]) => at.every((e) => b.body.some((q) => q.segmentId === e.segmentId && q.start <= e.start && e.end <= q.end));
+    const settle = <T>(field: Field<T>, question: string, choices: Choice[]): Field<T> => (quoted(field.evidence) ? { ...field, state: "ok" } : ask(field, question, choices));
     const seen = new Set<string>();
+    const join = (both: Timing, shown: Timing, at: Evidence[]): Field<Timing> =>
+      settle({ value: quoted(at) ? both : shown, text: timingText(quoted(at) ? both : shown), state: "check", evidence: [...line.timing.evidence, ...at] }, `${timingText(both)} or ${timingText(shown)}?`, [both, shown].map((v) => ({ label: timingText(v), value: timingWords(v) })));
+    /** "Aadhi goli subah shaam": the count at each time of day follows the amount. */
+    const rescale = (n: number) => {
+      const t = line.timing.value;
+      if (t?.kind !== "daily" || line.timing.state === "doctor" || new Set([t.morning, t.noon, t.evening, t.night].filter(Boolean)).size > 1) return;
+      const next: Timing = { kind: "daily", morning: t.morning && n, noon: t.noon && n, evening: t.evening && n, night: t.night && n };
+      line.timing = { ...line.timing, value: next, text: timingText(next) };
+    };
     // "Twenty units subah, twelve units raat ko" is one day, not a first step and a second.
-    const shownFirst = line.timing.value;
     const same = line.steps?.filter((x) => x.timing?.kind === "daily" && !x.duration && x.evidence.every((e) => sentences.some((s) => s.seg.id === e.segmentId && s.start <= e.start && e.end <= s.end && !find(joined(s.words.filter(isWord)), THEN)))) ?? [];
-    const next = same[0]?.timing;
-    if (shownFirst?.kind === "daily" && next?.kind === "daily" && line.timing.state === "ok" && SLOTS.every((k) => !shownFirst[k] || !next[k])) {
-      const count = same[0].amount?.value;
+    // "16 units morning and 10 units night", read whole and then again as two steps.
+    if (line.steps && line.timing.value?.kind === "daily") {
+      line.steps = line.steps.filter((x) => x.duration || x.said || x.timing?.kind !== "daily" || !isPart(x.timing, line.timing.value));
+      if (!line.steps.length) line.steps = undefined;
+    }
+    // "Subah ek, dopahar aadhi, raat ko dedh" is one day in three parts.
+    for (const part of same) {
+      const shownFirst = line.timing.value;
+      const next = part.timing;
+      if (!(shownFirst?.kind === "daily" && next?.kind === "daily" && line.timing.state === "ok" && SLOTS.every((k) => !shownFirst[k] || !next[k]))) break;
+      const count = part.amount?.value;
       const both: Timing = { kind: "daily", morning: shownFirst.morning + (next.morning && (count ?? next.morning)), noon: shownFirst.noon + (next.noon && (count ?? next.noon)), evening: shownFirst.evening + (next.evening && (count ?? next.evening)), night: shownFirst.night + (next.night && (count ?? next.night)) };
-      line.timing = { ...ask(line.timing, `${timingText(both)} or ${timingText(shownFirst)}?`, [both, shownFirst].map((v) => ({ label: timingText(v), value: timingWords(v) }))), evidence: [...line.timing.evidence, ...same[0].evidence] };
-      line.steps = line.steps!.filter((x) => x !== same[0]);
+      line.timing = join(both, shownFirst, part.evidence);
+      line.steps = line.steps!.filter((x) => x !== part);
       if (!line.steps.length) line.steps = undefined;
     }
     const spans: { s: Sentence; start: number; end: number }[] = [];
@@ -409,51 +464,75 @@ export function readLeftovers(c: Leftover): void {
         spans.push({ s, start: Math.max(s.start, e.start), end: Math.min(s.end, e.end, s.mentions[0]?.start ?? Infinity) });
       }
     for (const { s, start, end } of spans) {
-      const found = readValues(s.seg.text, start, end, b).filter((x) => !x.refused && !x.loose);
+      const inStep = (x: { start: number; end: number }) => !!line.steps?.some((y) => y.evidence.some((e) => e.segmentId === s.seg.id && x.start < e.end && e.start < x.end));
+      const found = readValues(s.seg.text, start, end, b).filter((x) => !x.refused && !x.loose && !inStep(x));
       // A timing the model left out points at the whole clause, which doesn't mean every word of it was read.
       const guessed = line.timing.question === `${line.timing.text}?`;
-      const taken = [...FIELDS.flatMap((f) => (f === "timing" && guessed ? [] : line[f].evidence)), ...line.name.evidence, ...(line.steps ?? []).flatMap((x) => x.evidence)].filter((e) => e.segmentId === s.seg.id);
+      const taken = [...c.lines.filter((o) => o !== b && key(o.line.name.text) === key(line.name.text)).flatMap((o) => FIELDS.flatMap((f) => o.line[f].evidence)), ...FIELDS.flatMap((f) => (f === "timing" && guessed ? [] : line[f].evidence)), ...line.name.evidence, ...(line.asSaid?.evidence ?? []), ...(line.steps ?? []).flatMap((x) => x.evidence)].filter((e) => e.segmentId === s.seg.id);
       const open = (x: { start: number; end: number }) => !taken.some((e) => e.start < x.end && x.start < e.end);
       const cite = (x: { start: number; end: number }): Evidence[] => [{ segmentId: s.seg.id, start: x.start, end: x.end }];
+      const inside = s.words.filter((w) => isWord(w) && w.start >= start && w.end <= end);
+      const plainly = !find(joined(inside), `${NO_AFTER}|${NO_BEFORE}|${CHANGE}`);
       for (const x of found) {
         const field = line[x.field] as Field<unknown>;
         // "Before breakfast" is a time and a food at once.
-        const shared = x.field === "food" && line.timing.evidence.some((e) => e.segmentId === s.seg.id && e.start <= x.start && x.end <= e.end);
+        const shared = x.field === "food" && line.timing.evidence.some((e) => e.segmentId === s.seg.id && e.start < x.end && x.start < e.end);
         if ((!open(x) && !shared) || x.same || x.label === "Ongoing") continue;
         if (field.text || field.state === "doctor" || seen.has(x.field) || (field.question && !/^Which strength|^How (?:often|many)/.test(field.question))) continue;
         seen.add(x.field);
         const others = (field.choices ?? []).filter((d) => d.label !== x.label);
-        (line[x.field] as Field<unknown>) = ask({ value: valueOf(x), text: x.label, state: "check", evidence: cite(x) }, `${x.label}?`, [{ label: x.label, value: x.edit }, ...others]);
+        const choices = [{ label: x.label, value: x.edit }, ...others];
+        // "After food" first and "before food" two lines on: the words hold both, so neither is black.
+        const said = b.body.flatMap((e) => readValues(c.segments[at.get(e.segmentId)!].text, e.start, e.end, b)).find((y) => y.field === x.field && !y.refused && y.label !== x.label && !line.steps?.some((z) => z.evidence.some((e) => e.segmentId === s.seg.id && y.start < e.end && e.start < y.end)));
+        if (said && !choices.some((d) => d.label === said.label)) choices.splice(1, 0, { label: said.label, value: said.edit });
+        // The model named another value that isn't in its own quotes, so it may know of words we were not given.
+        const one = plainly && !said && !b.unread.has(x.field) && found.every((y) => y.field !== x.field || y.label === x.label);
+        const next: Field<unknown> = { value: valueOf(x), text: x.label, state: "check", evidence: cite(x) };
+        (line[x.field] as Field<unknown>) = one ? settle(next, `${x.label}?`, choices) : ask(next, said ? `${x.label} or ${said.label}?` : `${x.label}?`, choices);
+        if (x.field === "strength" && line.strength.state === "ok") b.strength = strengthsFor(b, parseStrength(x.label)!)[0] ?? b.strength;
         // The count at each time of day changes with it.
-        if (x.field === "amount" && line.timing.state === "ok" && line.timing.value?.kind === "daily") line.timing = { ...line.timing, state: "check" };
+        const n = parseQuantity(x.edit).value;
+        if (x.field === "amount" && n && COUNTED.has(n.unit) && line.timing.value?.kind === "daily") {
+          if (line.amount.state === "ok") rescale(n.value);
+          else line.timing = { ...line.timing, state: "check" };
+        }
+        // "Ek goli subah", then "aadhi goli": the time comes from the first and the count from the amount.
+        if (x.field === "timing" && line.amount.state === "ok" && line.amount.value && COUNTED.has(line.amount.value.unit)) rescale(line.amount.value.value);
       }
-      const inside = s.words.filter((w) => isWord(w) && w.start >= start && w.end <= end);
       // "Twenty units subah, twelve units raat ko" with only the morning on the pad.
       const shown = line.timing.value;
       // "Ek subah ek raat" with only the morning read.
       const whole = readValues(s.seg.text, start, end, b).find((x) => x.field === "timing" && !x.refused && !x.loose);
       const full = whole ? parseTiming(whole.edit).value : null;
       if (full?.kind === "daily" && shown?.kind === "daily" && line.timing.state === "ok" && isPart(shown, full) && !sameRate(shown, full) && line.timing.evidence.some((e) => e.segmentId === s.seg.id && e.start >= whole!.start && e.end <= whole!.end))
-        line.timing = { ...ask(line.timing, `${timingText(full)} or ${timingText(shown)}?`, [full, shown].map((v) => ({ label: timingText(v), value: timingWords(v) }))), evidence: [...line.timing.evidence, ...cite(whole!)] };
+        line.timing = join(full, shown, cite(whole!));
       const more = found.find((x) => x.field === "timing" && open(x) && !line.steps?.length && shown?.kind === "daily" && line.timing.state === "ok" && line.timing.evidence.some((e) => e.segmentId === s.seg.id && e.start >= s.start && e.end <= s.end));
       const extra = more ? parseTiming(more.edit).value : null;
-      if (more && shown?.kind === "daily" && extra?.kind === "daily" && SLOTS.every((k) => !shown[k] || !extra[k]) && !find(joined(inside), `${THEN}|${NO_AFTER}|${NO_BEFORE}|${CHANGE}`)) {
+      if (more && shown?.kind === "daily" && extra?.kind === "daily" && SLOTS.every((k) => !shown[k] || !extra[k]) && plainly && !find(joined(inside), THEN)) {
         const both: Timing = { kind: "daily", morning: shown.morning + extra.morning, noon: shown.noon + extra.noon, evening: shown.evening + extra.evening, night: shown.night + extra.night };
-        line.timing = { ...ask(line.timing, `${timingText(both)} or ${timingText(shown)}?`, [both, shown].map((v) => ({ label: timingText(v), value: timingWords(v) }))), evidence: [...line.timing.evidence, ...cite(more)] };
+        line.timing = join(both, shown, cite(more));
       }
       // "Subah aadhi goli": the time gives one tablet, and the words give half.
-      const half = found.find((x) => x.field === "amount" && !x.same && open(x));
+      // "8 units raat ko, do hafte baad 10 units": the 10 is for later, so it never takes the place of the 8.
+      const half = isInsulin(b) || line.amount.value?.unit === "unit" ? undefined : found.find((x) => x.field === "amount" && !x.same && open(x));
       if (half && line.amount.text && line.amount.state === "ok" && line.amount.evidence.every((e) => line.timing.evidence.some((t) => t.segmentId === e.segmentId && t.start === e.start)) && !line.steps?.length) {
-        const [mine, theirs] = [{ label: line.amount.text, value: line.amount.text }, { label: half.label, value: half.edit }];
-        line.amount = { ...ask(line.amount, `${theirs.label} or ${mine.label}?`, [theirs, mine]), evidence: [...line.amount.evidence, ...cite(half)] };
+        const n = parseQuantity(half.edit).value;
+        if (plainly && n && quoted(cite(half))) {
+          line.amount = { value: n, text: half.label, state: "ok", evidence: cite(half) };
+          rescale(n.value);
+        } else {
+          const [mine, theirs] = [{ label: line.amount.text, value: line.amount.text }, { label: half.label, value: half.edit }];
+          line.amount = { ...ask(line.amount, `${theirs.label} or ${mine.label}?`, [theirs, mine]), evidence: [...line.amount.evidence, ...cite(half)] };
+        }
       }
       // "Telma 40 do raat ko": two of whatever it comes as. One is what a blank already means.
       const unit = unitForForm(b.form ?? "") ?? "tablet";
-      const lone = inside.find((w, i) => w.n !== undefined && w.n !== 1 && w.n > 0 && w.n <= 3 && w.spoken && open(w) && COUNTED.has(unit) && !isInsulin(b) && numbersIn(s.seg.text.slice(w.start, inside[i + 1]?.end ?? w.end))[0]?.kind === "bare" && (!inside[i + 1] || !unknownTimingWords(s.seg.text.slice(inside[i + 1].start, inside[i + 1].end)).length));
+      const capped = mask(s.seg.text, start, end);
+      const lone = inside.find((w, i) => capped.slice(w.start, w.end).trim() && w.n !== undefined && w.n !== 1 && w.n > 0 && w.n <= 3 && w.spoken && open(w) && COUNTED.has(unit) && !isInsulin(b) && numbersIn(s.seg.text.slice(w.start, inside[i + 1]?.end ?? w.end))[0]?.kind === "bare" && (!inside[i + 1] || !unknownTimingWords(s.seg.text.slice(inside[i + 1].start, inside[i + 1].end)).length));
       if (lone && !line.amount.text && !line.amount.question && !seen.has("amount") && line.timing.value?.kind !== "daily") {
         seen.add("amount");
         const label = amountText({ value: lone.n!, unit });
-        line.amount = ask({ value: { value: lone.n!, unit }, text: label, state: "check", evidence: cite(lone) }, `${label}?`, [{ label, value: label }]);
+        line.amount = (plainly && !b.unread.has("amount") ? settle<Amount> : ask<Amount>)({ value: { value: lone.n!, unit }, text: label, state: "check", evidence: cite(lone) }, `${label}?`, [{ label, value: label }]);
       }
       // A taper whose later steps the reader left out.
       const then = inside.findIndex((w) => !!find(` ${w.c} `, THEN));
@@ -469,29 +548,35 @@ export function readLeftovers(c: Leftover): void {
         const name = s.mentions.findIndex((m) => m.end === start);
         const lead = name < 0 ? [] : s.words.filter((w) => isWord(w) && w.end <= s.mentions[name].start && w.start >= (s.mentions[name - 1]?.end ?? s.start));
         const after = !!s.mentions[name + 1];
-        const [among, hit] = [inside, lead].map((w) => [w, places(w, CONDITION)[0]] as const).find(([w, h]) => h && (w === lead ? h[1] === lead.length - 1 : !(after && h[1] === inside.length - 1 && h[0] > 0))) ?? [];
+        // "As needed for fever" and "SOS dard ke liye": the reason stands inside words the timing already used.
+        const needed = line.timing.value?.kind === "asNeeded";
+        const besides = taken.filter((e) => !line.timing.evidence.includes(e));
+        const free = (x: { start: number; end: number }) => open(x) || (needed && !besides.some((e) => e.start < x.end && x.start < e.end));
+        const phrase = (w: Word[], [x, y]: [number, number]) => plain(s.seg.text.slice(w[x].start, w[y].end));
+        const reason = (w: Word[]) => places(w, needed ? `${CONDITION}|${REASON}` : CONDITION).find((h) => !needed || !find(phrase(w, h), NEED) || find(phrase(w, h), ILL));
+        const [among, hit] = [inside, lead].map((w) => [w, reason(w)] as const).find(([w, h]) => h && (w === lead ? h[1] === lead.length - 1 : !(after && h[1] === inside.length - 1 && h[0] > 0))) ?? [];
         let first = hit?.[0] ?? 0;
-        while (among && hit && first < hit[1] && (!open(among[first]) || find(` ${among[first].c} `, "aur|and|toh|phir|then|और|फिर|bas|sirf|only"))) first++;
+        while (among && hit && first < hit[1] && (!free(among[first]) || find(` ${among[first].c} `, "aur|and|toh|phir|then|और|फिर|bas|sirf|only|sos|prn"))) first++;
         const words = among && hit && { start: among[first].start, end: among[hit[1]].end };
-        const plainNeed = !!words && line.timing.value?.kind === "asNeeded" && !!find(plain(s.seg.text.slice(words.start, words.end)), "sos|prn|as needed|when needed|when required|zaroorat|zarurat|jarurat|ज़रूरत|जरूरत");
-        if (words && !plainNeed && open(words) && !find(joined(among.slice(first)), COMING_BACK)) {
+        // "Labetalol 100 BD, add a third dose if BP stays above 150": the "if" is about the third dose, and not about the order.
+        const kept = !!words && (b.instructions ?? []).some((x) => locate(s.seg.text, x).some((h) => h.start < words.end && words.start < h.end));
+        const leadIn = words ? /[^,;.।\n]*$/.exec(s.seg.text.slice(start, words.start))![0] : "";
+        const another = find(plain(leadIn), "add|extra|increase|double|reduce|skip|stop|raise|third|second|another|repeat|badha|badhao|ghata|aur 1|ek aur|बढ़ा|घटा");
+        if (words && !kept && !another && free(words) && !find(joined(among.slice(first)), COMING_BACK)) {
           const text = s.seg.text.slice(words.start, words.end);
           const field: Field<string> = { value: text, text, state: "check", evidence: cite(words) };
-          // One question is enough when the timing already asks "Only if needed?".
+          // "For the fever, you can take Paracetamol": one medicine in the sentence, so nobody else owns the reason.
+          const alone = s.mentions.length === 1;
+          // One question is enough when the timing already asks "Only if needed?". A count beside the reason stands as it was said.
           const now = line.timing.value;
-          if (now?.kind === "times" && line.timing.state === "ok") {
-            // "Twice a day" may only be the most to take, so the time asks and the reason stands beside it.
-            const need: Timing = { kind: "asNeeded", maxPerDay: now.perDay };
-            line.timing = ask(line.timing, `${timingText(need)}, or ${timingText(now).toLowerCase()} every day?`, [need, now].map((v) => ({ label: timingText(v), value: timingWords(v) })));
-            line.condition = field;
-          } else line.condition = now?.kind === "asNeeded" && line.timing.question ? field : ask(field, `Only for "${text}"?`, [{ label: "Yes", value: text }]);
+          line.condition = now?.kind === "asNeeded" && line.timing.question ? field : (alone && !find(joined(among), `${NO_AFTER}|${NO_BEFORE}`) ? (f: Field<string>): Field<string> => ({ ...f, state: "ok" }) : plainly && !b.unread.has("condition") ? settle<string> : ask<string>)(field, `Only for "${text}"?`, [{ label: "Yes", value: text }]);
         }
       }
       if (!line.side.text && !line.side.question && ["eye", "ear", "drops", "cream", "ointment", "gel", "skin", "nasal"].includes((b.form ?? "").replace("~", ""))) {
-        const mark = isEye(b) ? inside.find((w) => /^(?:od|os|ou)$/.test(w.c) && open(w)) : undefined;
-        const coded = mark ? ({ od: "right", os: "left", ou: "both" } as const)[mark.c as "od" | "os" | "ou"] : null;
+        const mark = isEye(b) ? inside.find((w) => /^(?:od|os|ou|le|re|be)$/.test(w.c) && open(w)) : undefined;
+        const coded = mark ? ({ od: "right", re: "right", os: "left", le: "left", ou: "both", be: "both" } as const)[mark.c as "od" | "os" | "ou" | "le" | "re" | "be"] : null;
         const side = mark && coded ? { value: coded, start: mark.start - start, end: mark.end - start } : pin(s.seg.text.slice(start, end), (w) => parseSide(w), (a, d) => a === d);
-        if (side && open({ start: start + side.start, end: start + side.end })) line.side = ask({ value: side.value, text: side.value === "both" ? "BOTH" : side.value.toUpperCase(), state: "check", evidence: cite({ start: start + side.start, end: start + side.end }) }, `${side.value === "both" ? "Both sides" : `The ${side.value} side`}?`, [{ label: side.value === "both" ? "Both" : side.value === "left" ? "Left" : "Right", value: side.value }]);
+        if (side && open({ start: start + side.start, end: start + side.end })) line.side = (plainly && !b.unread.has("side") ? settle<"left" | "right" | "both"> : ask<"left" | "right" | "both">)({ value: side.value, text: `${side.value.toUpperCase()}${isEye(b) ? (side.value === "both" ? " EYES" : " EYE") : ""}`, state: "check", evidence: cite({ start: start + side.start, end: start + side.end }) }, `${side.value === "both" ? "Both sides" : `The ${side.value} side`}?`, [{ label: side.value === "both" ? "Both" : side.value === "left" ? "Left" : "Right", value: side.value }]);
       }
     }
   }

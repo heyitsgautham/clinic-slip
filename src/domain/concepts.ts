@@ -75,13 +75,114 @@ export const conceptsIn = (text: string): { concept: Concept; at: RegExpExecArra
   });
 };
 
-/** Somebody says she is pregnant. A question, an "if" or a "no" doesn't count. */
-export function saysPregnant(text: string): boolean {
-  return text.split(/(?<=[.?!।\n])\s/).some((s) => {
-    const words = plain(s);
-    return !/[?？]\s*$/.test(s) && !!find(words, CONCEPTS.find((c) => c.id === "pregnancy")!.words) && !find(words, `${NEG}|agar|if|kya|koi|planning|plan|अगर|क्या|avoid in|not in`);
-  });
+const PREGNANT = CONCEPTS.find((c) => c.id === "pregnancy")!.words;
+const FEEDING = CONCEPTS.find((c) => c.id === "breastfeeding")!.words;
+/** Somebody else's pregnancy, a question, an "if" or a "no" is not this patient's. */
+const NOT_HERS = `${NEG}|agar|if|kya|koi|planning|plan|अगर|क्या|avoid in|not in|meri (?:biwi|beti|bahu|behen|bahan|bhabhi)|my (?:wife|daughter|sister)|padosan`;
+function stated(text: string, words: string): { start: number; end: number; plain: string } | null {
+  let from = 0;
+  for (const s of text.split(/(?<=[.?!।\n])(?=\s)|\n/)) {
+    const start = text.indexOf(s, from);
+    from = start + s.length;
+    const p = plain(s);
+    if (/[?？]\s*$/.test(s) || !find(p, words) || find(p, NOT_HERS)) continue;
+    const lead = s.length - s.trimStart().length;
+    return { start: start + lead, end: start + s.trimEnd().length, plain: p };
+  }
+  return null;
 }
+export const saysPregnant = (text: string) => stated(text, PREGNANT) !== null;
+const MONTH = "months?|mahine|mahina|month's|महीने|महीना|maasam|masam|maasa|மாசம்|மாதம்";
+const WEEKS = "weeks?|hafte|हफ्ते|vaaram|வாரம்";
+/** "Pregnant, 5 months", with where it was said. */
+export function pregnancyIn(text: string): { start: number; end: number; text: string } | null {
+  const at = stated(text, PREGNANT);
+  if (!at) return null;
+  // The number must stand beside the word, so "5 months pregnant, fever for 2 days" gives 5 months.
+  const near = (unit: string) => find(at.plain, `(\\d+) (?:${unit}) (?:[^ ]+ ){0,2}(?:${PREGNANT})`) ?? find(at.plain, `(?:${PREGNANT}) (?:[^ ]+ ){0,2}(\\d+) (?:${unit})`);
+  const pet = find(at.plain, `(\\d+) (?:mahine|महीने) (?:ka|ki|का|की) (?:pet|pregnant|pregnancy|पेट)`);
+  const months = pet ?? near(MONTH);
+  const weeks = months ? null : near(WEEKS);
+  const n = Number(months?.[1] ?? weeks?.[1] ?? 0);
+  return { start: at.start, end: at.end, text: `Pregnant${months && n <= 10 ? `, ${n} ${n === 1 ? "month" : "months"}` : weeks && n <= 43 ? `, ${n} weeks` : ""}` };
+}
+export function breastfeedingIn(text: string): { start: number; end: number; text: string } | null {
+  const at = stated(text, FEEDING);
+  return at && { start: at.start, end: at.end, text: "Breastfeeding" };
+}
+
+const SOMEONE = "papa|pitaji|father|dad|mother|maa|mummy|mom|bhai|brother|sister|behen|bahan|wife|husband|pati|patni|dada|dadi|nana|nani|uncle|aunty|पापा|पिताजी|मां|माँ|मम्मी|भाई|बहन|पति|पत्नी|appa|amma|அப்பா|அம்மா";
+const BEFORE_NOW = "tha|thi|the|was|were|pehle|earlier|before|last|lost|gained|kam ho|kam hua|kam hui|ghat gaya|ghata|badh gaya|badha|था|थी|थे|पहले";
+const YEAR = "saal|sal|साल|वर्ष";
+const YEARS = "years?|yrs?|y|yo|y o";
+/** "Main 45 saal ka hoon", and never "sugar 10 saal ki hai". */
+const WHO = "main|mai|mein|bachcha|bachchi|baccha|bacchi|beta|beti|ladka|ladki|yeh|ye|woh|wo|patient|he|she|मैं|बच्चा|बच्ची|बेटा|बेटी|यह|ये|वह|वो";
+const LITTLE = "baby|child|infant|newborn|kid|boy|girl|bachcha|bachchi|baccha|bacchi|beta|beti|बच्चा|बच्ची|kuzhandhai|குழந்தை";
+const AGE = [
+  `(\\d+) (?:-)? ?(?:year|years|yr|yrs) (?:-)? ?old`, `(?:age|aged|umar|umr|उम्र|vayasu|வயது) (?:is |hai |है |: )?(\\d+)(?! (?:months?|weeks?|days?|mahine))`,
+  `(?:(?<=^ )|(?:${WHO}) )(\\d+) (?:${YEAR}) (?:ka|ki|ke|का|की|के) (?:hai|hain|hoon|hun|hu|है|हैं|हूं|हूँ|bachcha|bachchi|baccha|bacchi|बच्चा|बच्ची)`, `(\\d+) (?:vayasu|வயது|வயசு)`,
+  `(?:${LITTLE}) (?:(?!for |since |after |every |in |from |has |se )[^ ]+ ){0,3}?(\\d+) (?:${YEARS}|${YEAR})`, `(?:${LITTLE}) hai (\\d+) (?:${YEAR})`,
+];
+const MONTHS_OLD = [`(\\d+) (?:-)? ?(?:month|months) (?:-)? ?old`, `(\\d+) (?:mahine|महीने) (?:ka|ki|का|की) (?:bachcha|bachchi|baccha|bacchi|baby|बच्चा|बच्ची)`, `(?:${LITTLE}) (?:(?!for |since |after |every |in |from |has |se )[^ ]+ ){0,3}?(\\d+) (?:months?|mahine|महीने)`, `age (?:is |: )?(\\d+) months?`];
+const WEEKS_OLD = [`(\\d+) (?:-)? ?(?:week|weeks) (?:-)? ?old`, `(?:${LITTLE}) (?:(?!for |since |after |every |in |from |has |se )[^ ]+ ){0,2}?(\\d+) weeks?`];
+const HEAVY = "weight|weighs|wt|wajan|vajan|wazan|vazan|वजन|वज़न|edai|எடை";
+const KILO = "(\\d+(?:\\.\\d+)?) ?(?:kg|kgs|kilo|kilos|kilogram|kilograms|किलो|கிலோ)";
+const POUND = "(\\d+(?:\\.\\d+)?) ?(?:lb|lbs|pound|pounds)";
+export type Measure = { what: "Age" | "Weight"; n: number; text: string; start: number; end: number };
+/** The patient's age or weight in plain words. Never a father's age, an old weight, or how long something has lasted. */
+export function measuresIn(text: string): Measure[] {
+  const out: Measure[] = [];
+  let from = 0;
+  for (const s of text.split(/(?<=[.?!।\n])(?=\s)|\n/)) {
+    const start = text.indexOf(s, from);
+    from = start + s.length;
+    const p = plain(s.replace(/^[\p{L} ]{2,14}:\s*/u, ""));
+    if (/[?？]\s*$/.test(s) || find(p, SOMEONE)) continue;
+    const at = { start: start + s.length - s.trimStart().length, end: start + s.trimEnd().length };
+    const read = (all: string[]) => Number(all.map((w) => find(p, w)?.slice(1).find((x) => /^\d/.test(x ?? ""))).find(Boolean) ?? NaN);
+    const [years, months, weeks] = [read(AGE), read(MONTHS_OLD), read(WEEKS_OLD)];
+    if (years > 0 && years <= 110) out.push({ what: "Age", n: years, text: `${years} y`, ...at });
+    else if (months > 0 && months <= 36) out.push({ what: "Age", n: months / 12, text: `${months} ${months === 1 ? "month" : "months"}`, ...at });
+    else if (weeks > 0 && weeks <= 60) out.push({ what: "Age", n: weeks / 52, text: `${weeks} ${weeks === 1 ? "week" : "weeks"}`, ...at });
+    const near = (unit: string) => [`(?:${HEAVY}) (?:[^ ]+ ){0,2}${unit}`, `${unit} (?:[^ ]+ )?(?:${HEAVY})`, `(?:${LITTLE}) (?:[^ ]+ ){0,4}?${unit}`, `${unit} (?:ka|ki|का|की) (?:hai|है|${LITTLE})`, `(?<=^ )${unit}(?= $| (?:doctor|sir|madam|hai|है) )`];
+    if (find(p, BEFORE_NOW)) continue;
+    const [kg, lb] = [read(near(KILO)), read(near(POUND))];
+    if (kg > 0 && kg <= 250) out.push({ what: "Weight", n: kg, text: `${kg} kg`, ...at });
+    else if (lb > 0 && lb <= 550) out.push({ what: "Weight", n: Math.round((lb / 2.2046) * 10) / 10, text: `${Math.round((lb / 2.2046) * 10) / 10} kg (${lb} lb)`, ...at });
+  }
+  return out;
+}
+
+export type Header = { name?: string; ageYears?: number; sex?: "F" | "M"; start: number; end: number };
+const NOT_A_NAME = /^(?:temp|temperature|pulse|spo2|sugar|resp|husband|wife|mother|father|son|daughter|brother|sister|fever|cough|pain|bp|tab|syp|cap|inj|patient|name|age|sex|child|baby|known|case|male|female|mr|mrs|ms|dr|doctor|weight|pregnant|post|acute|chronic|viral|type|day|next|case|follow|review|hb|on|the|a|an|uti|htn|dm|t2dm|rx|dx|diagnosis|advice|allergic|allergy|continue|stop|start)$/i;
+/** "Ramesh 50 M", "Suresh 45M", "Name: Sunita Rao, Sex: Female" and "58-year-old female", at the start of a line or after "Next". */
+export function headersIn(text: string): Header[] {
+  const out: Header[] = [];
+  const sexOf = (s?: string) => (!s ? undefined : /^f|^woman|^girl|^lady/i.test(s) ? "F" : ("M" as const));
+  const line = /(?:^|\n|[.?!]\s+|\bnext\s*[:!,]?\s*|\b(?:patient|pt)\s*\d*\s*[:.)-]\s*)\s*(?:\d{1,2}[.)]\s*)?(?:name\s*[:-]\s*|(?:mr|mrs|ms|master|baby|smt|shri)\.?\s+)?([A-Z][a-z]+(?:\s+[A-Z][a-z]*\.?){0,2})[\s,:-]+(\d{1,3})\s*(?:years?|yrs?|y\/?o?|\/)?[\s,\/-]*(?:old\s+)?(male|female|m|f)\b/gi;
+  for (const m of text.matchAll(line)) {
+    const name = m[1].trim();
+    if (!/^[A-Z]/.test(name) || name.split(/\s+/).some((w) => NOT_A_NAME.test(w)) || Number(m[2]) > 110) continue;
+    const start = m.index + m[0].indexOf(m[1]);
+    out.push({ name, ageYears: Number(m[2]), sex: sexOf(m[3]), start, end: m.index + m[0].length });
+  }
+  const field = (re: RegExp) => re.exec(text);
+  const named = field(/\b[Nn]ame\s*[:-]\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})/);
+  if (named && !out.some((h) => h.name === named[1])) out.push({ name: named[1], start: named.index, end: named.index + named[0].length });
+  const sexed = field(/\b(?:sex|gender)\s*[:-]\s*(male|female|m|f)\b/i) ?? field(/\b\d{1,3}[\s-]*(?:years?|yrs?|y\/?o)[\s-]*(?:old)?[\s-]*(male|female|man|woman|boy|girl|lady|gentleman)\b/i);
+  if (sexed && !out.some((h) => h.sex)) out.push({ sex: sexOf(sexed[1]), start: sexed.index, end: sexed.index + sexed[0].length });
+  return out.sort((a, b) => a.start - b.start);
+}
+
+const KIN: [string, string][] = [
+  ["mother", "mummy|mummyji|mom|mother|maa|ma|amma|मम्मी|मां|माँ|அம்மா"], ["father", "papa|pitaji|father|dad|daddy|appa|पापा|पिताजी|அப்பா"], ["child", "bachche|bachcha|bachchi|baccha|bacche|bacchi|baby|beta|beti|bete|son|daughter|child|बच्चे|बच्ची|बेटे|बेटी|kuzhandhai|குழந்தை"],
+  ["wife", "wife|patni|biwi|पत्नी|manaivi|மனைவி"], ["husband", "husband|pati|पति|kanavar|கணவர்"], ["elder", "dada|dadi|nana|nani|dadaji|dadiji|grandmother|grandfather|दादा|दादी|नाना|नानी|thatha|paatti|தாத்தா|பாட்டி"],
+];
+/** Who a sentence is about: "Mummy ko rash hua tha", "Mummy ke liye Mox". */
+export const kinIn = (text: string): string[] => {
+  const s = plain(text);
+  return KIN.filter(([, w]) => find(s, `(?:${w}) (?:ko|ke liye|ka|ki|ke|को|के लिए|का|की|ku|kku|has|had|got|is)|(?:for|give|my|her|his|your) (?:${w})|(?:${w})ukku`)).map(([k]) => k);
+};
 
 /** "Bukhar nahi hai, khansi hai" says no to the fever and not to the cough. */
 export function saidNo(said: string, text: string): boolean {

@@ -19,10 +19,20 @@ export function sameRate(a: Timing | null, b: Timing | null, exact = false): boo
   if (!a || !b) return false;
   if (exact && a.kind === "daily" && b.kind === "daily" && Math.max(a.morning, a.noon, a.evening, a.night) !== Math.max(b.morning, b.noon, b.evening, b.night)) return false;
   if (exact && a.kind === "weekly" && b.kind === "weekly" && a.day !== b.day) return false;
+  if (a.kind === "sips" || b.kind === "sips") return a.kind === b.kind;
   if (a.kind === "asNeeded" && b.kind === "asNeeded") return true;
   if (a.kind === "asNeeded" || b.kind === "asNeeded" || a.kind === "once" || b.kind === "once") return a.kind === b.kind;
   if (a.kind === "daily" && b.kind === "daily") return (["morning", "noon"] as const).every((s) => a[s] > 0 === b[s] > 0) && a.evening + a.night > 0 === b.evening + b.night > 0;
   return perDay(a) === perDay(b);
+}
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+/** The weekdays a timing names, or none. */
+export const daysNamed = (t: Timing | null): string[] => (t?.kind === "weekly" && t.day ? [t.day] : t?.kind === "spaced" && t.on ? t.on : []).filter((d) => DAYS.includes(d));
+/** "3 mg Monday to Friday" and "2 mg Saturday, Sunday" are two lines of one medicine, and never one said twice. */
+export function onOtherDays(a: Timing | null, b: Timing | null): boolean {
+  const [x, y] = [daysNamed(a), daysNamed(b)];
+  return x.length > 0 && y.length > 0 && !x.some((d) => y.includes(d));
 }
 
 /** Takes the strength off the front, so "40 दिन में तीन बार" is read as three times a day. */

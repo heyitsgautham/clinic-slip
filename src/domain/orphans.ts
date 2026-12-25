@@ -31,6 +31,7 @@ export function mentionsIn(text: string, list: MedicineList = commonList): Menti
   return hit;
 }
 
+const NEVER_A_NAME = "din|dino|day|days|naal|mahina|mahine|month|months|hafta|hafte|week|weeks|baar|times|than|then|them|from|till|until|max|and|aur|phir|after|before|only|roz|daily";
 function scan(text: string, list: MedicineList): Mention[] {
   const t = tokens(text);
   const said = numbersIn(text);
@@ -38,8 +39,10 @@ function scan(text: string, list: MedicineList): Mention[] {
   /** The words from i to i+n, with what stands beside them. */
   const look = (i: number, n: number) => {
     const last = t[i + n - 1];
-    if (!last || (last.n !== undefined && n > 1 && last.n > 40)) return null;
+    if (!last) return null;
     const words = text.slice(t[i].start, last.end);
+    // "Telma 80" is a name and a strength. "Mixtard thirty seventy" is all name.
+    if (last.n !== undefined && n > 1 && last.n > 40 && !commonList.exact(t.slice(i, i + n).map((x) => x.c).join(" ")).length) return null;
     if (/[.?!,;\n।]/.test(words) || key(words).length < 2) return null;
     const numberAt = (j: number) => (t[j]?.n === undefined ? undefined : said.find((s) => s.start === t[j].start));
     const number = numberAt(i + n) ?? (find(word(i + n), FORM_WORDS) ? numberAt(i + n + 1) : undefined);
@@ -62,11 +65,13 @@ function scan(text: string, list: MedicineList): Mention[] {
     for (const i of starts) {
       const at = free(i, n) ? look(i, n) : null;
       if (!at || isIndic(at.words)) continue;
-      const known = commonList.exact(at.words);
+      const known = commonList.exact(at.words).length ? commonList.exact(at.words) : commonList.exact(t.slice(i, i + n).map((x) => x.c).join(" "));
       const products = known.length ? known : at.strength || at.nearForm ? list.exact(at.words) : [];
       if (!products.length) continue;
       const ordinary = ordinaryWords.has(t.slice(i, i + n).map((x) => x.c).join(" ")) || (key(at.words).length <= 3 && !find(` ${key(at.words)} `, SHORT_NAMES));
       const rare = !products.some((p) => p.common);
+      // "Das din do" is ten days, though the full list has a brand called Din.
+      if (n === 1 && rare && find(word(i), NEVER_A_NAME)) continue;
       if ((ordinary || rare) && !at.fitsHere(products) && !(at.nearForm && !rare)) continue;
       take(i, n, { name: at.words, key: key(at.words), ingredients: products[0].ingredients, start: at.start, end: at.end, sure: true });
     }
@@ -81,7 +86,7 @@ function scan(text: string, list: MedicineList): Mention[] {
       if (n > 1 && indic && !t.slice(i, i + n).every((x) => isIndic(x.c))) continue;
       const m = matchMedicine(at.words, { strength: at.strength });
       const top = m.status === "ok" ? m.products : m.why === "near" && m.choices?.length ? commonList.exact(m.choices[0].label) : [];
-      if (!top.length || key(at.words).length < 4) continue;
+      if (!top.length || key(at.words).length < 4 || (n === 1 && find(word(i), NEVER_A_NAME))) continue;
       const fit = at.fitsHere(top);
       if (m.status === "ok" ? fit || alike(sound(at.words), sound(top[0].name)) >= 0.93 : fit)
         take(i, n, { name: at.words, key: key(top[0].name), ingredients: top[0].ingredients, start: at.start, end: at.end, sure: m.status === "ok" });
@@ -280,7 +285,7 @@ const SPAN = "day|days|mth|mths|wk|wks|din|दिन|week|weeks|hafte|hafta|ह�
 const RETURN = "aana|aaiye|aaiyega|aa jaana|aake|aakar|aajao|dikhana|dikhaana|dikhaiye|dikhaiyega|dikha|dikhao|milna|milte|miliye|phone karna|phone kar dena|phone kijiye|call me|milo|aao|aa|मिलो|आओ|check in|see you|आना|आइए|आइएगा|आकर|आके|आ जाना|दिखाना|दिखाइए|दिखाइएगा|दिखाएं|दिखा|मिलना|मिलते|मिलिए|review|follow - up|follow up|followup|फॉलोअप|फॉलो अप|रिव्यू|lao|laao|laana|leke aao|लाओ|लाना|come back|come after|come on|come with|visit|see me|r w|vaanga|vaarunga|varanum|vandhu|வாங்க|வாருங்க|வரவும்|வரணும்|paarkalam|பார்க்கலாம்";
 const TEST_AGAIN = "repeat|recheck|check again|test again|phir se test|dobara test";
 const MONTH = "january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर";
-const WHEN_BACK = `\\d+ (?:th |st |nd |rd )?(?:of |on )?(?:${MONTH})|(?:${MONTH}) \\d+|\\d+ (?:${SPAN}) (?:ke |के )?(?:baad|bad|later|after|me|mein|में|बाद|kazhichu|kalichu|கழிச்சு|கழித்து)|(?:after|in|within) (?:\\d+|a|an|one) (?:${SPAN})|(?:r w|review|followup|follow up|follow - up) \\d+ ?(?:${SPAN}|d|w|m)|kal|कल|naalaikku|நாளைக்கு|tomorrow|parso|परसों|next week|next month|agle hafte|अगले हफ्ते|agle mahine|अगले महीने|adutha vaaram|அடுத்த வாரம்|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|somwar|mangalwar|budhwar|guruwar|shukrawar|shaniwar|itwar|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार) (?:ko|को)`;
+const WHEN_BACK = `(?:hafte|hafta|mahine|mahina|हफ्ते|महीने|vaaram|maasam|வாரம்|மாசம்|மாதம்) (?:ke |के )?(?:baad|बाद|kazhichu|kalichu|கழிச்சு|கழித்து)|(?:r / v|rv|r / w|f / u|review) \\d+ / (?:7|52|12)|\\d+ (?:th |st |nd |rd )?(?:of |on )?(?:${MONTH})|(?:${MONTH}) \\d+|\\d+ (?:${SPAN}) (?:ke |के )?(?:baad|bad|later|after|me|mein|में|बाद|kazhichu|kalichu|கழிச்சு|கழித்து)|(?:after|in|within) (?:\\d+|a|an|one) (?:${SPAN})|(?:r w|review|followup|follow up|follow - up) \\d+ ?(?:${SPAN}|d|w|m)|kal|कल|naalaikku|நாளைக்கு|tomorrow|parso|परसों|next week|next month|agle hafte|अगले हफ्ते|agle mahine|अगले महीने|adutha vaaram|அடுத்த வாரம்|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|somwar|mangalwar|budhwar|guruwar|shukrawar|shaniwar|itwar|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार) (?:ko|को)`;
 const ALONE = new RegExp(`(?:^|,|aur|और|then|ok) \\d+ (?:${SPAN}) (?:ke |के )?(?:baad|बाद|later|kazhichu|கழிச்சு)(?: [^ ,]+){0,4} $`, "u");
 const PAST = "tha|thi|the|hua|hui|था|थी|थे|हुआ|हुई|aaya|aayi|आया|आई|se|से|since|phir se|start|started|shuru|शुरू|band|बंद|stop";
 function comeBack(text: string, s: { start: number; end: number }, t: Token[]): { start: number; end: number; test: boolean } | null {

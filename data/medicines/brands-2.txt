@@ -60,7 +60,7 @@ Olmez | Ritz Pharma | OLMESARTAN | tab 20 40 | https://drugcarts.com/product/olm
 Olmezest | Sun | OLMESARTAN | tab 10 20 40
 Olmezest H | Sun | OLMESARTAN + HYDROCHLOROTHIAZIDE | tab 20=20+12.5 40=40+12.5
 Olmezest AM | Sun | OLMESARTAN + AMLODIPINE | tab 20=20+5 40=40+5
-Metolar XR | Cipla | METOPROLOL | cap 12.5 25 50 100
+Metolar XR | Cipla | METOPROLOL | cap 12.5 25 50 100 | Cipla prescribing information, https://www.ciplamed.com/product-index/metolar-xr-capsule | official
 Met XL | Ajanta | METOPROLOL | tab 12.5 25 50 100
 Natrilix SR | Serdia | INDAPAMIDE | tab 1.5
 Angispan TR | USV | NITROGLYCERIN | cap 2.5 6.5
@@ -91,6 +91,8 @@ Mixtard | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40
 Mixtard 30/70 | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
 Mixtard 30 | Novo Nordisk | HUMAN ISOPHANE INSULIN + HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Mixtard | official
 Novomix | Novo Nordisk | INSULIN ASPART BIPHASIC | inj 100iu/1
+Human Actrapid | Novo Nordisk | HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | https://nppa.gov.in/storage/uploads/tender/e1039b7739694f6b0896b565ae56f70f.pdf names Human 40 IU injection 10 ml Actrapid, Novo Nordisk India. Common Drug Codes for India lists Human Actrapid 40 IU/ml and Actrapid HM Penfill 100 IU/ml | official
+Actrapid | Novo Nordisk | HUMAN REGULAR INSULIN | inj 40iu/1 100iu/1 | Same as Human Actrapid | official
 Novorapid | Novo Nordisk | INSULIN ASPART | inj 100iu/1
 Basalog | Biocon | INSULIN GLARGINE | inj 100iu/1
 Lantus | Sanofi | INSULIN GLARGINE | inj 100iu/1
@@ -120,7 +122,7 @@ Montek LC | Sun | MONTELUKAST + LEVOCETIRIZINE | tab =10+5
 D-Cold Total | Reckitt | PARACETAMOL + PHENYLEPHRINE + CAFFEINE + DIPHENHYDRAMINE | tab -
 Cheston Cold | Cipla | CETIRIZINE + PARACETAMOL + PHENYLEPHRINE | tab =5+325+10
 Wikoryl | Alembic | PARACETAMOL + PHENYLEPHRINE + CHLORPHENIRAMINE | tab =325+5+2
-Sinarest | Centaur | PARACETAMOL + PHENYLEPHRINE + CHLORPHENIRAMINE | tab =500+10+2
+Sinarest | Centaur | PARACETAMOL + PHENYLEPHRINE + CHLORPHENIRAMINE | tab =500+10+2 | Centaur prescribing information, https://www.centaurpharma.com/downloads/2022/entchestphysician/cold/Sinarest%20new%20tablets2023.pdf | official
 Ascoril D | Glenmark | DEXTROMETHORPHAN + PHENYLEPHRINE + CHLORPHENIRAMINE | syr =10+5+2/5
 Ascoril LS | Glenmark | LEVOSALBUTAMOL + AMBROXOL + GUAIFENESIN | syr -; drops - | Ingredients from Glenmark's product table, https://pqr.glenmarkpharma.com/formulations/therapy-areas, read through a search extract because the site would not open. The national list gives Ascoril LS Junior the same three. No strength confirmed | official
 Ascoril | Glenmark | TERBUTALINE + BROMHEXINE + GUAIFENESIN | syr =1.25+4+50/5
@@ -222,3 +224,8 @@ Wysolone DT | Pfizer | PREDNISOLONE | tab 5 10 20 | Pfizer price list, https://w
 Zofer MD | Sun | ONDANSETRON | tab 4 8 | Sun Pharma price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Sun%20Pharma%20-Revised%20Price%20List-New%20GST.pdf | official
 Zoryl MD | Intas | METFORMIN + GLIMEPIRIDE + DAPAGLIFLOZIN | tab~ 1=500+1+10 2=500+2+10 | Intas product page, https://www.intaspharma.com/products/ | official
 Clavam DT | Alkem | AMOXICILLIN + CLAVULANIC ACID | tab =200+28.5 | Alkem product page, https://www.alkemlabs.com/our-offerings/rx-products | official
+# --- added after the blind safety test, 25 Dec 2026
+Januvia | MSD | SITAGLIPTIN | tab 25 50 100 | NPPA price notice for 50 mg, https://nppa.gov.in/storage/uploads/tender/11f6885f145e348a4c0ecd1da14a241b.pdf and the maker's EU product information for all three, https://www.ema.europa.eu/en/documents/product-information/januvia-epar-product-information_en.pdf | official
+Rabipur | GSK | RABIES VACCINE | inj 2.5i/1 | GSK product label, https://gskpro.com/content/dam/global/hcpportal/en_SG/products/PDF/rabipur/rabipur-pi-gdsv6si-approved-29aug2020.pdf | official
+Citralka | Pfizer | DISODIUM HYDROGEN CITRATE | syr 1.53g/5
+Livogen Z | P&G Health | FERROUS FUMARATE + FOLIC ACID + ZINC SULPHATE | tab -
