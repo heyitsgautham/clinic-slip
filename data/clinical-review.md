@@ -20,6 +20,13 @@ Each row gives the source we read, so a check means opening the source and agree
 | A name our list lacks | Typed, it prints with a note that nothing was checked. Heard by ear, it is amber and asks | A typed spelling mistake gets only the note |
 | "Stop" with a day, a length, an end or a condition | Stays on the page as a medicine being taken, in the doctor's own words. A reason, a number or a "not" beside the stop changes nothing, and it stays a stop | Which words count as a limit is our own list |
 | A child's weight said to be from last time | Not used. The print stops until today's weight is there | Ours |
+| A normal dose with an "if", "skip it if" or "take only 14 if" after it | The normal dose prints, and the "if" prints beside it in the doctor's own words, on both halves | The words stay in the language they were said in |
+| Two strengths at two times, such as 500 in the morning and 750 at night | Two lines, one for each, when the medicine is sold in both strengths. Otherwise the doctor's words, in amber | A chemist may expect one line |
+| Teaspoon and tablespoon | 5 ml and 15 ml, printed beside the spoon. A plain "spoon" is asked about | None |
+| A weight said with birth, earlier, lost, gained, lift or "more than" | Never today's weight | Our own list of words |
+| A weight that can't fit the age | Not used: under 25 kg from age 16, 12 kg from 8, 7 kg from 3, 3 kg from 6 months, 0.7 kg before that | The lines are ours, set low on purpose. A very thin patient's real weight would have to be typed |
+| Infant drops with no strength said | Only drop strengths are offered, and a child's print stops until one is chosen | Our list has few drops, so it may miss a brand's own |
+| "One month" said on its own after a list | For every order before it with no length. Anything shorter than 28 days is settled only for the last order, and asked about for the others | Ours |
 | BP over 300 or under 40, low number not below the high one, pulse outside 20 to 300, SpO2 outside 40 to 100, sugar outside 10 to 1500 | Asked about as misheard | The edges are ours, set wide on purpose |
 | "Not on an empty stomach" and "not before food" | Read as after food | It could also mean with food |
 | One dose "now" | Not counted as a day's total. Up to 600 mg of clopidogrel passes as a first dose (300 mg from age 75), from the EU label. Any other single dose above the usual day's maximum gets a note, and one above the stop line still stops | Clopidogrel is the only medicine with a first dose on file |

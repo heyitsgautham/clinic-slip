@@ -49,6 +49,10 @@ A wrong word here could harm someone.
 | sachets | sachets | पैकेट | பாக்கெட்டுகள் |  |
 | spoon | spoon | चम्मच | ஸ்பூன் |  |
 | spoons | spoons | चम्मच | ஸ்பூன் |  |
+| teaspoon | teaspoon | छोटा चम्मच | டீஸ்பூன் |  |
+| teaspoons | teaspoons | छोटे चम्मच | டீஸ்பூன் |  |
+| tablespoon | tablespoon | बड़ा चम्मच | டேபிள்ஸ்பூன் |  |
+| tablespoons | tablespoons | बड़े चम्मच | டேபிள்ஸ்பூன் |  |
 | half | half (½) | आधी (½) | அரை (½) |  |
 | perDay | {n} times a day | दिन में {n} बार | ஒரு நாளைக்கு {n} முறை |  |
 | onceDay | 1 time a day | दिन में 1 बार | ஒரு நாளைக்கு 1 முறை |  |
@@ -82,6 +86,7 @@ A wrong word here could harm someone.
 | breathless | If breathing is hard | सांस लेने में तकलीफ होने पर | மூச்சு விட சிரமம் இருந்தால் |  |
 | sleep | If you can't sleep | नींद न आने पर | தூக்கம் வராவிட்டால் |  |
 | dizzy | If you feel dizzy | चक्कर आने पर | தலைசுற்றல் இருந்தால் |  |
+| eachMotion | After every loose motion | हर दस्त के बाद | ஒவ்வொரு பேதிக்குப் பிறகும் |  |
 | leftEye | Left eye | बाईं आंख में | இடது கண்ணில் |  |
 | rightEye | Right eye | दाईं आंख में | வலது கண்ணில் |  |
 | bothEyes | Both eyes | दोनों आंखों में | இரண்டு கண்களிலும் |  |
@@ -163,6 +168,9 @@ Anything else prints in the doctor's own words, or in English.
 | Key | English | Hindi | Tamil | Checked by |
 |---|---|---|---|---|
 | fluids | Drink plenty of water and fluids | पानी और तरल चीज़ें ज़्यादा पिएं | தண்ணீர், நீர் ஆகாரம் அதிகம் குடிக்கவும் |  |
+| warmplenty | Drink plenty of warm water | खूब गुनगुना पानी पिएं | வெதுவெதுப்பான தண்ணீர் நிறைய குடிக்கவும் |  |
+| warmwater | Drink warm water | गुनगुना पानी पिएं | வெதுவெதுப்பான தண்ணீர் குடிக்கவும் |  |
+| warmfluids | Drink warm fluids | गरम तरल चीज़ें पिएं | சூடான பானங்கள் குடிக்கவும் |  |
 | rest | Rest | आराम करें | ஓய்வு எடுக்கவும் |  |
 | outside | Avoid outside food | बाहर का खाना न खाएं | வெளி உணவு சாப்பிட வேண்டாம் |  |
 | alcohol | No alcohol | शराब न पिएं | மது அருந்த வேண்டாம் |  |
@@ -176,6 +184,8 @@ Anything else prints in the doctor's own words, or in English.
 | cold | Avoid cold food and drinks | ठंडी चीज़ें न खाएं, न पिएं | குளிர்ந்த உணவும் பானமும் வேண்டாம் |  |
 | saltgargle | Gargle with warm salt water | गुनगुने नमक के पानी से गरारे करें | வெதுவெதுப்பான உப்பு நீரில் தொண்டை கொப்பளிக்கவும் |  |
 | gargle | Gargle with warm water | गुनगुने पानी से गरारे करें | வெதுவெதுப்பான நீரில் தொண்டை கொப்பளிக்கவும் |  |
+| steam2 | Steam inhalation twice a day | दिन में 2 बार भाप लें | தினமும் 2 முறை ஆவி பிடிக்கவும் |  |
+| steam3 | Steam inhalation 3 times a day | दिन में 3 बार भाप लें | தினமும் 3 முறை ஆவி பிடிக்கவும் |  |
 | steam | Steam inhalation | भाप लें | ஆவி பிடிக்கவும் |  |
 | salt | Eat less salt | नमक कम खाएं | உப்பைக் குறைக்கவும் |  |
 | sugar | Eat fewer sweets | मीठा कम खाएं | இனிப்பைக் குறைக்கவும் |  |
@@ -199,3 +209,11 @@ Anything else prints in the doctor's own words, or in English.
 | later, month | {a}, after {n} months | {a}, {n} महीने बाद | {a}, {n} மாதம் கழித்து |  |
 
 <!-- advice:end -->
+
+## Lines the paper adds by itself
+
+These stand on the patient's half and not beside a medicine.
+
+| English | Hindi | Tamil | Checked by |
+|---|---|---|---|
+| The doctor has something to confirm. | डॉक्टर को एक बात पक्की करनी है। | டாக்டர் ஒரு விஷயத்தை உறுதி செய்ய வேண்டும். |  |

@@ -89,7 +89,7 @@ export function mentions(text: string, name: string): boolean {
   return false;
 }
 
-const DOUBLE_NO = "(?:band|bandh|stop|बंद) (?:mat|na|nahi|मत|न|नहीं)|(?:don't|dont|do not|never|mat|nahi|मत) (?:stop|band|discontinue|बंद)|niruththa(?:athe|vendam)|நிறுத்த வேண்டாம்";
+const DOUBLE_NO = "(?:band|bandh|stop|बंद) (?:mat|na|nahi|मत|न|नहीं)(?! (?:ho|हो))|(?:don't|dont|do not|never|mat|nahi|मत) (?:stop|band|discontinue|बंद)|niruththa(?:athe|vendam)|நிறுத்த வேண்டாம்";
 /** Heard "don't stop" or "band mat karna". */
 export const saysKeepGoing = (text: string) => !!find(plain(text), DOUBLE_NO);
 

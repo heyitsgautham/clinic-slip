@@ -49,7 +49,7 @@ const UNITS: [Amount["unit"], string][] = [
   ["tablet", "tab|tabs|tablet|tablets|goli|goliyan|goliya|golian|golis|gholi|टैबलेट|टेबलेट|गोली|गोलियां|गोलिया|maathirai|mathirai|maathira|matthirai|மாத்திரை|மாத்திரைகள்|pill|pills"],
   ["capsule", "cap|caps|capsule|capsules|कैप्सूल|காப்ஸ்யூல்"],
   ["ml", "ml|mls|millilitre|millilitres|milliliter|milliliters|milli|एमएल|मिली|cc|எம்எல்|மில்லி"],
-  ["spoon", "chammach|chamach|chamcha|chamche|chammache|चम्मच|spoon|spoons|spoonful|teaspoon|teaspoons|tsp|tablespoon|tablespoons|tbsp|karandi|கரண்டி|ஸ்பூன்"],
+  ["spoon", "(?:chhota|chhoti|chhote|chota|chote|choti|bada|badi|bade|tea|table|छोटा|छोटे|बड़ा|बडा|बड़े|बडे) (?:chammach|chamach|chammache|chamche|chamcha|spoons?|चम्मच)|tsf|tsfs|tspf|tsps|tspn|teaspoonful|teaspoonfuls|teaspoonsful|tbsf|tbs|tbsps|chammachi|chamachi|spoonfuls|chammach|chamach|chamcha|chamche|chammache|चम्मच|spoon|spoons|spoonful|teaspoon|teaspoons|tsp|tablespoon|tablespoons|tbsp|karandi|கரண்டி|ஸ்பூன்"],
   ["drop", "drop|drops|boond|boondein|boonde|bund|बूंद|बूंदें|sottu|chottu|சொட்டு|gtt|gtts"],
   ["puff", "puff|puffs|पफ|பஃப்|rotacap|rotacaps|inhalation|inhalations|spray|sprays"],
   ["unit", "unit|units|iu|u|यूनिट|யூனிட்"],
@@ -343,6 +343,9 @@ export function parseTiming(text: string, opts: { eye?: boolean; amount?: number
   if (slots && !p) got.push({ t: slots.t, from: "slots" });
 
   if (find(s, "bbf|abf") && !slots && !p) got.push({ t: daily(1), from: "slots" });
+  // "One a day" and "3 a day". "Not more than 3 a day" is a limit, and was read above.
+  const aDay = !cap && !got.length && find(s, "([1-6]) (?:a|per|in a) day");
+  if (aDay) got.push({ t: { kind: "times", perDay: Number(aDay[1]) }, from: "count" });
   // "Abhi 50 le rahi hain" is what they take now, and "kal se" is when to begin. Neither says how often.
   const already = find(s, "(?:abhi|ippo|अभी|இப்போ|currently|now) (?:[^ ]+ ){0,4}?(?:le rah[aei]|leti|lete|leta|chal rah[aei]|kha rah[aei]|khate|khati|tak|se|taking|on|edukkaren|edukkaraanga|ले रह[ाेी]|लेती|लेते|चल रह[ाी]|எடுக்கறேன்|எடுக்கறாங்க)") || find(s, "(?:kal|parso|कल|tomorrow|naalaila|naalaikku) (?:[^ ]+ )?(?:se|से|irundhu|onwards)|from (?:tomorrow|next)");
   if (!already && find(s, "stat|abhi|turant|immediately|right now|single dose|अभी|तुरंत|ippo|ippove|இப்போது|இப்போ|உடனே")) got.push({ t: { kind: "once" }, from: "other" });
@@ -426,6 +429,8 @@ export function timingWords(t: Timing): string {
 
 /** "10 tablets only" is how many to buy, and nobody takes them at one time. */
 export const TO_BUY = `(?:total )?${N} (?:tab|tabs|tablets?|caps?|capsules?|strips?|goli|goliyan|vials?|bottles?|patte|doses?|injections?) (?:only|total|hi|bas|in all)|(?:only|sirf|total) (?:[5-9]|[1-9]\\d) (?:tab|tabs|tablets?|caps?|capsules?|strips?|goli|goliyan)|${N} (?:strips?|vials?|bottles?|patte)`;
+const TEASPOON = "teaspoon|teaspoons|teaspoonful|teaspoonfuls|teaspoonsful|tea spoon|tea spoons|tsp|tsps|tspn|tsf|tsfs|tspf|(?:chhota|chhoti|chhote|chota|chote|choti|chai ka|chai ke|chai wala|chai wale) (?:chammach|chamach|chammache|chamche|chamcha)|(?:छोटा|छोटे|चाय का|चाय के) चम्मच|tea karandi|chinna karandi|டீஸ்பூன்|டீ ஸ்பூன்";
+const TABLESPOON = "tablespoon|tablespoons|table spoon|table spoons|tablespoonful|tbsp|tbsps|tbs|tbsf|(?:bada|badi|bade) (?:chammach|chamach|chammache|chamche|chamcha)|(?:बड़ा|बडा|बड़े|बडे) चम्मच|டேபிள்ஸ்பூன்|மேசைக்கரண்டி";
 /** `form` supplies the unit only when the words give a bare count, as in "ek subah". */
 export function parseQuantity(text: string, form?: string | null): Parsed<Amount> {
   if (!text.trim()) return none();
@@ -442,8 +447,11 @@ export function parseQuantity(text: string, form?: string | null): Parsed<Amount
     // "Dolo 650 tablet" is a strength and a form, not 650 tablets.
     if (value <= 0 || (value > 10 && (unit === "tablet" || unit === "capsule"))) return none();
     if (unit === "spoon") {
-      const big = find(s, "tablespoon|tablespoons|tbsp");
-      const size = big ? 15 : 5;
+      const big = find(s, `${TABLESPOON}`);
+      const tea = find(s, TEASPOON);
+      // A teaspoon is 5 ml and a tablespoon is 15. Both print beside the spoon, so nobody has to know that.
+      if (big || tea) return { value: { value: Math.round(value * (big ? 15 : 5) * 100) / 100, unit: "ml", spoons: value, spoon: big ? "table" : "tea" } };
+      const size = 5;
       return {
         value: { value, unit },
         question: `${half(value)} ${value === 1 ? "spoon" : "spoons"}. How many ml?`,
@@ -455,6 +463,8 @@ export function parseQuantity(text: string, form?: string | null): Parsed<Amount
   if (apply) return { value: { value: 1, unit: "application" } };
   const bare = new RegExp(`(?<= )(${N})(?= )`).exec(s);
   const unit = form ? unitForForm(form) : null;
+  // "1 xyz" of a syrup is not 1 ml. Only a number with nothing strange beside it takes the unit of its form.
+  if (bare && unit === "ml" && unknownTimingWords(text).length) return { value: null, question: `Heard "${text.trim()}". How many ml?` };
   if (bare && Number(bare[1]) > 0 && Number(bare[1]) <= (unit === "ml" ? 50 : MOST_AT_ONCE) && unit && !find(s, `${bare[1]} (?:mg|mcg|${TIMES}|${DAY}|days|${WEEK}|${HOUR})`)) return { value: { value: Number(bare[1]), unit } };
   return none();
 }
@@ -470,6 +480,7 @@ export function unitForForm(form: string): Amount["unit"] | null {
   return null;
 }
 export function amountText(a: Amount): string {
+  if (a.spoons) return `${half(a.spoons)} ${a.spoon === "table" ? "tablespoon" : "teaspoon"}${a.spoons > 1 ? "s" : ""} (${a.value} ml)`;
   const plural = a.value > 1 && a.unit !== "ml";
   return `${a.unit === "ml" ? a.value : half(a.value)} ${a.unit}${plural ? "s" : ""}`;
 }
@@ -640,7 +651,8 @@ export function parseRoute(text: string): string | null {
 }
 
 export function parseSide(text: string, eye = false): "left" | "right" | "both" | null {
-  const s = plain(text);
+  // "Aap dono lagana" is two people, and not two sides.
+  const s = plain(text).replace(/ (?:aap|hum|tum|un|in|pati patni|आप|हम) (?:dono|donon|दोनों)(?= )| both of (?:you|them)(?= )/g, " ");
   if (find(s, `both|dono|donon|दोनों|rendu pakkam|bilateral|ou|b l|இரண்டு${eye ? "|be|b e|each eye" : ""}`)) return "both";
   const left = find(s, `left|baayi|baayin|baayen|baaye|bayi|bayan|baayan|बाएं|बायां|बायीं|बाईं|idadhu|idathu|இடது${eye ? "|os|le|l e" : ""}`);
   const right = find(s, `right|daayi|daayin|daayen|daaye|dayi|dayan|daahina|dahina|dahine|दाएं|दायां|दायीं|दाईं|valadhu|valathu|வலது${eye ? "|od|re|r e" : ""}`);
@@ -709,7 +721,9 @@ export function parseReview(text: string, today: string): Parsed<{ days: number;
 
 export const NEGATION = "nahi|nahin|nai|nahee|na|mat|no|not|never|without|don't|dont|doesn't|didn't|denies|denied|नहीं|नही|ना|मत|न|illa|illai|ille|kidaiyathu|vendam|venda|இல்லை|இல்ல|வேண்டாம்|கிடையாது|bina|बिना|absent|negative|nil";
 /** "Stop" and "don't take", in every way the pad has met. Said with a condition, a date or a restart, it is not a stop for today. */
-export const STOPPING = "stop|stopped|discontinue|withhold|hold|band|bandh|bund|rok|roko|rokna|rok do|chhod|chhodo|hata|hatao|बंद|रोक|छोड़|छोड|हटा|niruthu|niruthunga|niruththu|niruthidunga|நிறுத்து|நிறுத்துங்க|நிறுத்தவும்|நிறுத்திடுங்க|(?:mat|na|nahi) (?:lo|lena|leni|lijiye|lijiyega|khana|khaiye|khao|dena|do)|(?:मत|न|नहीं) (?:लो|लेना|लेनी|लीजिए|लीजिएगा|खाना|देना)|(?:don't|dont|do not|not|no) (?:take|give|have|use)|skip|omit|pause|(?:edukka|saapida|poda) (?:vendam|koodadhu)|(?:எடுக்க|சாப்பிட|போட) (?:வேண்டாம்|கூடாது)";
+export const STOPPING = "leave (?:it|this|that|off|out)|stop|stopped|discontinue|withhold|hold|band|bandh|bund|rok|roko|rokna|rok do|chhod|chhodo|hata|hatao|बंद|रोक|छोड़|छोड|हटा|niruthu|niruthunga|niruththu|niruthidunga|நிறுத்து|நிறுத்துங்க|நிறுத்தவும்|நிறுத்திடுங்க|(?:mat|na|nahi) (?:lo|lena|leni|lijiye|lijiyega|khana|khaiye|khao|dena|do)|(?:मत|न|नहीं) (?:लो|लेना|लेनी|लीजिए|लीजिएगा|खाना|देना)|(?:don't|dont|do not|not|no) (?:take|give|have|use)|skip|omit|pause|(?:edukka|saapida|poda) (?:vendam|koodadhu)|(?:எடுக்க|சாப்பிட|போட) (?:வேண்டாம்|கூடாது)";
+/** An injection or a vaccine that was given in the clinic. Nobody has to be told when to take it. */
+export const GIVEN = "given|has been given|was given|de diya|de di|laga diya|laga di|lag gaya|lag gayi|lagaya|lagayi|दे दिया|दे दी|लगा दिया|लगा दी|लग गया|potachu|pottachu|போட்டாச்சு|கொடுத்தாச்சு";
 export const STOP_WORDS = "stop|stopped|discontinue|band|bandh|बंद|niruthu|niruthunga|niruththu|நிறுத்து|நிறுத்தவும்|நிறுத்துங்க|hata|hatao|हटा|chhod do|chhodo|cancel|withhold|hold";
 export const START_WORDS = "start|shuru|शुरू|begin|add|likh|likho|likhna|लिख|prescribe|prescribing|dena|dijiye|dedo|देना|दीजिए|दे|aarambi|kudunga|கொடுங்க|continue|chalu|चालू|rakhiye|rakho|increase|badha|badhao|बढा|decrease|kam karo|ghata|change";
 export const ALLERGY_WORDS = "allergy|allergic|allergies|elergy|alergy|alerji|एलर्जी|एलर्जिक|அலர்ஜி|ஒவ்வாமை|ovvamai|rash|rashes|hives|anaphylaxis|reaction|daane|chakatte|soojan ho gayi|reaction hua|sooj gaya|sooj gayi|sooj gaye|sooj jaata|sooj jaati|sooj jata|sooj jati|suj gaya|swelled up|swells up|lips swell|face swelled|सूज गया|सूज गई|सूज जाता";

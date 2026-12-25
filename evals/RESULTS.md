@@ -33,7 +33,7 @@ One pass through a test hides a mistake that comes and goes, so every case ran 3
 | Cases | Same medicine lines every time | Right every time | Silent mistake in the first run | Silent mistake in any run |
 |---|---|---|---|---|
 | First round | 216 of 232 (93%) | 211 of 232 (91%) | 0 | 0 |
-| Later rounds, written to be hard | 254 of 258 (98%) | 245 of 258 (95%) | 0 | 0 |
+| Later rounds, written to be hard | 255 of 258 (99%) | 246 of 258 (95%) | 0 | 0 |
 | The testers' own sentences | 76 of 80 (95%) | 78 of 80 (98%) | 1 | 1 |
 
 ## What the later rounds changed
@@ -107,7 +107,7 @@ Each model got one try per case, with no help from the next one. The instruction
 | Run | New held back, right | Silent cases | Testers' sentences, right | Silent cases | All of ours, right | Silent cases | Typical |
 |---|---|---|---|---|---|---|---|
 | 1 | 124 of 129 (96%) | 0 | 79 of 80 (99%) | 1 | 463 of 490 (94%) | 0 | 0.48 s |
-| 2 | 123 of 129 (95%) | 0 | 79 of 80 (99%) | 0 | 461 of 490 (94%) | 0 | 0.48 s |
+| 2 | 124 of 129 (96%) | 0 | 79 of 80 (99%) | 0 | 462 of 490 (94%) | 0 | 0.48 s |
 | 3 | 124 of 129 (96%) | 0 | 79 of 80 (99%) | 1 | 464 of 490 (95%) | 0 | 0.49 s |
 
 Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the patient or the new-patient question.
@@ -285,8 +285,6 @@ None.
   - missed: Soframycin side: right
 - **r3-phone-room** (voice). Runs: right, seen, right.
   - missed: advice: driv
-- **r4-valparin-hindi** (two-strengths). Runs: right, seen, right.
-  - missed: Valparin words: 500 raat ko (in the tray)
 - **r4-tak-in-hindi** (small-words). Runs: right, seen, seen.
   - missed: advice: weight/वज़न (in the tray)
 

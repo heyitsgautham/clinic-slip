@@ -510,6 +510,13 @@ export function sameMass(a: Strength, b: Strength): boolean {
 /** Every strength of a brand's liquids. T-Minic drops are five times as strong as T-Minic syrup, so for a child both are offered. */
 export const liquidChoices = (products: Product[]): Choice[] => [...new Set(["syrup", "drops"].flatMap((f) => (products.some((p) => p.form === f) ? strengthChoices(products, f).map((c) => c.label) : [])))].map((label) => ({ label, value: label }));
 
+/** Strengths for "drops": the brand's own drops, or the drops other brands of the same medicine have. Never a syrup's, which is several times weaker. */
+export function dropChoices(products: Product[], ingredients: string[], list: MedicineList = commonList): Choice[] {
+  const own = products.filter((p) => p.form.replace("~", "") === "drops");
+  const others = ingredients.length ? list.withIngredient([...ingredients].sort().join("+")).filter((p) => p.form.replace("~", "") === "drops" && p.status !== "u") : [];
+  return strengthChoices(own.some((p) => p.strengths.length) ? own : others, "drops");
+}
+
 /** Strengths to offer: this brand's own, or the ones most brands of this ingredient have. */
 export function strengthChoices(products: Product[], form?: string | null, near?: number): Choice[] {
   const seen = new Map<string, Strength>();

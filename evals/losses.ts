@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { commonList, strengthChoices } from "@/domain/medicines";
 import { mentionsIn } from "@/domain/orphans";
 import { buildPad } from "@/domain/pad";
-import { locate } from "@/domain/text";
+import { locate, tokens } from "@/domain/text";
 import type { Evidence, FactLine, FactSection, Field, MedicineAction, MedicineLine, Pad, PadInput, Proposal, Segment } from "@/domain/types";
 import { emptyProposal } from "@/server/extract/wire";
 import { cases } from "./cases";
@@ -31,6 +31,15 @@ const ORDERS = new Set(["new", "continue", "changed", "stopped"]);
 const copy = (p: Proposal): Proposal => JSON.parse(JSON.stringify(p)) as Proposal;
 
 /** Every way to break one part of a proposal. */
+/** Each number in the words: as said, where it starts, the words without it, and the words with another number in its place. */
+const numbersOf = (words: string): [string, number, string, string][] =>
+  tokens(words).filter((t) => t.n !== undefined && t.n > 0).map((t) => {
+    const [a, b] = [words.slice(0, t.start), words.slice(t.end)];
+    // Half as much or twice as much for a strength, and one more for a count.
+    const other = t.n! >= 10 ? String(t.n! * 2) : t.n! < 1 ? "1" : String(t.n! + 1);
+    return [words.slice(t.start, t.end), t.start, `${a}${b}`, `${a}${other}${b}`];
+  });
+
 export function losses(input: PadInput): Loss[] {
   const out: Loss[] = [];
   const add = (kind: string, what: string, change: (p: Proposal) => void) => {
@@ -47,6 +56,23 @@ export function losses(input: PadInput): Loss[] {
       if (q) p.medicines[i].quotes = [{ segmentId: q.segmentId, quote: m.name }];
     });
     for (const f of [...FIELDS, "previously"] as const) if (m[f]) add(`medicine: ${f === "previously" ? "old strength" : f} dropped`, `${who}: ${m[f]}`, (p) => void (p.medicines[i][f] = null));
+    // One number wrong, or gone: "Levipil 500 morning, 750 night" filed as 500 and 500 is the mistake this looks for.
+    for (const f of ["strength", "amount", "timing", "duration"] as const) for (const [t, , cut, swap] of numbersOf(m[f] ?? "")) {
+      add(`medicine: a number in the ${f} changed`, `${who}: ${m[f]}, ${t}`, (p) => void (p.medicines[i][f] = swap));
+      add(`medicine: a number in the ${f} dropped`, `${who}: ${m[f]}, ${t}`, (p) => void (p.medicines[i][f] = cut.trim() || null));
+    }
+    (m.steps ?? []).forEach((s, j) => {
+      for (const f of ["amount", "timing", "duration"] as const) for (const [t, , cut, swap] of numbersOf(s[f] ?? "")) {
+        add("medicine: a number in a later step changed", `${who}: ${s[f]}, ${t}`, (p) => void (p.medicines[i].steps![j][f] = swap));
+        add("medicine: a number in a later step dropped", `${who}: ${s[f]}, ${t}`, (p) => void (p.medicines[i].steps![j][f] = cut.trim() || null));
+      }
+    });
+    (m.instructions ?? []).forEach((x, j) => { if (numbersOf(x).length) add("medicine: an instruction with a number dropped", `${who}: ${x}`, (p) => void p.medicines[i].instructions!.splice(j, 1)); });
+    // The reader stops quoting just before a number: "but if sugar is under 100 take only".
+    m.quotes.forEach((q, j) => {
+      const last = numbersOf(q.quote).at(-1);
+      if (last && last[1] > m.name.length) add("medicine: quote cut before its last number", `${who}: ${q.quote}`, (p) => void (p.medicines[i].quotes[j].quote = q.quote.slice(0, last[1]).trim()));
+    });
     if (m.steps?.length) add("medicine: later steps dropped", who, (p) => void (p.medicines[i].steps = undefined));
     if (m.cancelledBy) add("medicine: taken back, and that dropped", who, (p) => Object.assign(p.medicines[i], { action: "start", cancelledBy: null }));
     // The values of another medicine in the same visit land on this one.
@@ -346,6 +372,7 @@ export type Losses = { about: string; ranAt: string; replies: number; visits: nu
 const ABOUT =
   "Each row takes replies from the reader that led to a fully right pad, breaks one part of the reply, and builds the pad again. " +
   "same: the pad didn't change, because code found the words itself. shown: every difference is a question, a gap on the paper or an item in the tray. silent: something is missing or different and nothing says so. " +
+  "Rows about a number change it, drop it, or stop the reader's quote just before it. " +
   "Rows that start with \"later\" add a correction after the order, in English, Hindi or Tamil, that the reader never picked up. " +
   "canHurt marks losses that change what a patient takes or hide a reason not to. falseAlarms counts harmless words that made the pad ask anyway. " +
   "silentBefore is the share that was silent before code read every word itself. No model is asked, so anyone can run this again with evals/losses.ts.";

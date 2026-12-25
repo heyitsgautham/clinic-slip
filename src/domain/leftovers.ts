@@ -15,7 +15,7 @@ import { COUNTED, isOrder, type Working } from "./rules";
 import { addSaid, hasStrings } from "./whole";
 
 /** What this file needs to know of a line while the pad is being built. */
-export type Line = Working & { said: SaidStrength | null; body: Evidence[]; from?: "previous"; carried: Set<string>; unread: Set<string>; /** A stop with a condition or a date, which prints only as it was said. */ held?: boolean; /** Exact words the reader had no field for. */ instructions?: string[] };
+export type Line = Working & { apart?: Evidence[]; said: SaidStrength | null; body: Evidence[]; from?: "previous"; carried: Set<string>; unread: Set<string>; /** A stop with a condition or a date, which prints only as it was said. */ held?: boolean; /** Exact words the reader had no field for. */ instructions?: string[] };
 
 type Name = "strength" | "amount" | "timing" | "food" | "duration";
 const VALUES: Name[] = ["strength", "amount", "timing", "food", "duration"];
@@ -50,6 +50,14 @@ function isPast(words: string): boolean {
   return !!hit && !find(words.slice(0, hit.index), FOOD_BEFORE);
 }
 const TAKING = "leta|leti|lete|le raha|le rahi|le rahe|khata|khati|khate|kha raha|kha rahi|chal raha|chal rahi|chal rahe|chalta|chalti|chalu hai|taking|takes|is on|am on|are on|currently|been|already|se le|li hai|liya|लेता|लेती|लेते|ले रहा|ले रही|ले रहे|खाता|खाती|खाते|चल रही|चल रहा|चलती|edukkaren|edukkuren|edukuren|edukkaraanga|saapduren|saapidaren|saapidren|saapidaraanga|எடுக்கறேன்|எடுக்கிறேன்|எடுக்கறாங்க|சாப்பிடறேன்|சாப்பிடுறேன்|சாப்பிடறாங்க";
+/** True when the words say somebody already takes it: "Telma 40 leta hoon", "is on Ecosprin", "do saal se", "strip". */
+export const tellsOfTaking = (words: string): boolean =>
+  isPast(words) || !!find(words, `${TAKING}|${SINCE}|(?<=^ )(?:(?:he|she|patient|already|still|abhi|ab) )*(?:is |are )?on (?!(?:mon|tues|wednes|thurs|fri|satur|sun)day)|(?:he|she|patient|mother|father|mummy|papa) (?:is )?on|at home|ghar (?:pe|par)|strip|parchi|old medicines?|purani dawa|regular medicines?|usual medicines?|chal rahi|chalti|on regular|dono chal`);
+/** "Chalu rakhiye", "continue the same": the doctor says to go on. */
+export const saysGoOn = (text: string): boolean => !!find(plain(text), KEEP);
+/** Words of the patient or the family, which leave it open whether a medicine is ordered or taken. */
+export const theirOwnWords = (words: string): boolean => !!find(words, "main|mai|maine|mujhe|mera|meri|mere|humko|hamare|unko|inko|i|i'm|my|मैं|मुझे|मेरी|मेरा|naan|enakku|நான்|எனக்கு");
+export const asksSomething = (text: string): boolean => { const p = plain(text); return /[?？]\s*$/.test(text) || !!find(p, `(?:${ASKING})(?= $)`) || !!find(p.trim().split(" ").slice(0, 3).join(" ").replace(/^|$/g, " "), ASKING); };
 const ASKING = "kya|kyun|kyon|kitna|kitne|kitni|kab|kaunsi|kaunsa|kaun|which|what|how|why|should i|can i|do i|क्या|क्यों|कितना|कितने|कितनी|कब|कौनसी|कौन|enna|evlo|eppo|எவ்வளவு|என்ன|எப்போ|எப்ப";
 /** "Dolo teen baar, samjhe?" is still an order. */
 const TAIL = "samjhe|samjhi|samajh gaye|theek hai|theek|thik hai|ok|okay|right|na|understood|got it|clear|समझे|ठीक है|ठीक|purinjudha|புரிஞ்சுதா|sariya|சரியா";
@@ -269,13 +277,16 @@ export function readLeftovers(c: Leftover): void {
   function named(b: Line, s: Sentence, k: number) {
     if (s.seg.source === "photo" || (s.question && !s.past)) return;
     // "If your gums bleed, stop Ecosprin" is already on its line. "Don't take Ecosprin", said later, is new.
-    if (b.held && b.line.evidence.some((e) => e.segmentId === s.seg.id && e.start < s.end && s.start < e.end)) return;
+    // "500 morning, 750 night" is two lines, and the other one's words correct nothing here.
+    if ((b.held || b.group) && b.line.evidence.some((e) => e.segmentId === s.seg.id && e.start < s.end && s.start < e.end)) return;
     const { start, end } = clause(s, k);
-    const found = readValues(s.seg.text, start, end, b);
-    const inside = s.words.filter((w) => isWord(w) && w.start >= start && w.end <= end);
+    // "Skip it if the pulse is low" stands beside the dose already, and takes nothing back.
+    const apart = (x: { start: number; end: number }) => !!b.apart?.some((e) => e.segmentId === s.seg.id && x.start < e.end && e.start < x.end);
+    const found = readValues(s.seg.text, start, end, b).filter((x) => !apart(x));
+    const inside = s.words.filter((w) => isWord(w) && w.start >= start && w.end <= end && !apart(w));
     const cue = found.some((x) => x.refused) || !!find(joined(inside), `${CHANGE}|${NO_AFTER}|${NO_BEFORE}`);
     // "Stop Glycomet if vomiting" stands beside the order and does not end it.
-    if (isOrder(b.line) && hasStrings(s.text, s.seg.text.slice(s.mentions[k].start, s.mentions[k].end), c.list)) {
+    if (isOrder(b.line) && !b.apart && hasStrings(s.text, s.seg.text.slice(s.mentions[k].start, s.mentions[k].end), c.list)) {
       const at = { segmentId: s.seg.id, start: s.start, end: s.end };
       if (b.line.condition.evidence.some((e) => e.segmentId === at.segmentId && at.start <= e.start && e.end <= at.end)) b.line.condition = { value: null, text: "", state: "blank", evidence: [] };
       return addSaid(b, s.text.trim().replace(/[.।]$/, ""), [at]);
@@ -301,6 +312,7 @@ export function readLeftovers(c: Leftover): void {
   /** No name, so it can only be about the medicine spoken of last. */
   function unnamed(s: Sentence) {
     if (s.seg.source === "photo" || s.past) return;
+    if (orders.some((b) => b.apart?.some((e) => e.segmentId === s.seg.id && e.start < s.end && s.start < e.end))) return;
     const spoken = s.words.filter(isWord);
     const strong = !!find(joined(spoken), `${NO_AFTER}|${NO_BEFORE}|${CHANGE}|${TAKE_BACK}`);
     if (!strong && !find(joined(spoken), DO_THIS)) return;
@@ -463,7 +475,9 @@ export function readLeftovers(c: Leftover): void {
         if (s.seg.id !== e.segmentId || s.end <= e.start || s.start >= e.end || s.question || s.past || s.mentions.some((m) => m.lines.includes(b))) continue;
         spans.push({ s, start: Math.max(s.start, e.start), end: Math.min(s.end, e.end, s.mentions[0]?.start ?? Infinity) });
       }
-    for (const { s, start, end } of spans) {
+    // One of two strengths said together looks at its own words and nowhere else.
+    const mine = b.group ? spans.flatMap((x) => b.body.filter((e) => e.segmentId === x.s.seg.id && e.start < x.end && x.start < e.end).map((e) => ({ s: x.s, start: Math.max(x.start, e.start), end: Math.min(x.end, e.end) }))) : spans;
+    for (const { s, start, end } of mine) {
       const inStep = (x: { start: number; end: number }) => !!line.steps?.some((y) => y.evidence.some((e) => e.segmentId === s.seg.id && x.start < e.end && e.start < x.end));
       const found = readValues(s.seg.text, start, end, b).filter((x) => !x.refused && !x.loose && !inStep(x));
       // A timing the model left out points at the whole clause, which doesn't mean every word of it was read.
@@ -546,7 +560,9 @@ export function readLeftovers(c: Leftover): void {
       if (!line.condition.text && !line.condition.question) {
         // "Bukhar ho toh Calpol" puts it before the name.
         const name = s.mentions.findIndex((m) => m.end === start);
-        const lead = name < 0 ? [] : s.words.filter((w) => isWord(w) && w.end <= s.mentions[name].start && w.start >= (s.mentions[name - 1]?.end ?? s.start));
+        // "Naxdom 500 SOS, Flunarin 10": what stands before the comma is the last medicine's, and a bare SOS never leads.
+        const comma = s.mentions[name - 1] ? s.words.filter((w) => /^[,;]$/.test(w.c) && w.end <= s.mentions[name].start && w.start >= s.mentions[name - 1].end).at(-1)?.end ?? 0 : 0;
+        const lead = (name < 0 ? [] : s.words.filter((w) => isWord(w) && w.end <= s.mentions[name].start && w.start >= Math.max(comma, s.mentions[name - 1]?.end ?? s.start))).filter((w, i, all) => !(s.mentions[name - 1] && i === all.length - 1 && find(` ${w.c} `, "sos|prn")));
         const after = !!s.mentions[name + 1];
         // "As needed for fever" and "SOS dard ke liye": the reason stands inside words the timing already used.
         const needed = line.timing.value?.kind === "asNeeded";
@@ -602,7 +618,7 @@ export function readLeftovers(c: Leftover): void {
     const firm = spoken.some((o) => !o.s.question && !!find(joined([...o.lead, ...o.words]), WRITING)) || spoken.some((o) => !o.s.question && !o.s.past && !o.s.taking && !talk[talk.indexOf(o.s) - 1]?.question && (find(joined(o.words), DOING) || find(joined(o.lead), "tab|cap|syp|syrup|likho|likh")));
     const ordered = spoken.find((o) => !story(o) && (find(joined(o.words), DOING) || find(joined(o.lead), `${DOING}|tab|cap|syp|syrup|tablet|t|inj|oint|टैबलेट|टेबलेट`) || readValues(o.s.seg.text, o.s.mentions[o.k].end, clause(o.s, o.k).end, b).some((x) => x.field !== "strength") || places(o.words, CONDITION).length > 0));
     // "Metformin 500 leta hoon", then 1000 on the pad: the old dose is worth a look when the pad doesn't show it.
-    if (isOrder(line) && line.status !== "new" && !line.previously && line.strength.text)
+    if (isOrder(line) && line.status !== "new" && !line.previously && line.strength.text && !b.group)
       for (const o of spoken) {
         const old = readValues(o.s.seg.text, o.s.mentions[o.k].end, clause(o.s, o.k).end, b).find((x) => x.field === "strength" && !x.same && !x.loose && !x.refused && o.s.order + x.start < readAt(b, "strength"));
         if (old) c.tray.push({ id: `t-${o.s.seg.id}-${old.start}-old`, text: o.s.text.trim().slice(0, 160), reason: `Another strength heard for ${line.name.text}`, important: false, evidence: [{ segmentId: o.s.seg.id, start: old.start, end: old.end }] });
@@ -611,6 +627,8 @@ export function readLeftovers(c: Leftover): void {
     const amid = spoken.some((o) => orders.some((x) => x !== b && x.line.name.evidence.some((e) => e.segmentId === o.s.seg.id)));
     const which = `Order ${line.name.text}? It may only be something already taken.`;
     if (line.status === "taking" && (firm || ordered || ((amid || line.duration.text) && spoken.length && !takes)) && !c.known(line.name.text)) {
+      // In doubt it stands with the orders, so the paper tells the patient to check. Left with "already taking" it would be missing there.
+      if (own.some((o) => o.s.seg.source !== "photo")) line.status = "new";
       if (!line.name.question) line.name = yesNo(line, which);
       else c.tray.push({ id: `t-${spoken[0].s.seg.id}-${spoken[0].s.start}-order`, text: spoken[0].s.text.trim().slice(0, 160), reason: `${line.name.text} may be an order, not only something taken`, important: true, evidence: line.name.evidence });
     }

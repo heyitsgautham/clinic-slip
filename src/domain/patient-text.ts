@@ -3,17 +3,17 @@
 
 import type { Amount, MedicineLine, PatientLang, Timing } from "./types";
 import { reasonText } from "./review";
-import { parseTiming, STOPPING } from "./parse";
+import { GIVEN, parseTiming, STOPPING } from "./parse";
 import { find, plain } from "./text";
 
 type Phrases = Record<string, string>;
 export const PHRASES: Record<PatientLang, Phrases> = {
   en: {
     morning: "Morning", noon: "Afternoon", evening: "Evening", night: "Night",
-    tablet: "tablet", tablets: "tablets", capsule: "capsule", capsules: "capsules", ml: "ml", drop: "drop", drops: "drops", puff: "puff", puffs: "puffs", unit: "unit", units: "units", sachet: "sachet", sachets: "sachets", spoon: "spoon", spoons: "spoons",
+    tablet: "tablet", tablets: "tablets", capsule: "capsule", capsules: "capsules", ml: "ml", drop: "drop", drops: "drops", puff: "puff", puffs: "puffs", unit: "unit", units: "units", sachet: "sachet", sachets: "sachets", spoon: "spoon", spoons: "spoons", teaspoon: "teaspoon", teaspoons: "teaspoons", tablespoon: "tablespoon", tablespoons: "tablespoons",
     half: "half (½)", perDay: "{n} times a day", onceDay: "1 time a day", every: "Every {n} hours", weekly: "Only 1 time a week. Not every day", alternate: "1 day yes, 1 day no", perWeek: "{n} times a week. Not every day", everyDays: "1 time in {n} days. Not every day", everyWeeks: "1 time in {n} weeks. Not every day", onceMonth: "Only 1 time a month. Not every day", perMonth: "{n} times a month. Not every day", everyMonths: "1 time in {n} months. Not every day", once: "Only 1 time, now", needed: "Only if needed", most: "At most {n} times a day",
     before: "Before food", after: "After food", with: "With food", empty: "On an empty stomach", days: "For {n} days", day1: "For 1 day", ongoing: "Keep taking it until the doctor says stop",
-    fever: "If there is fever", headache: "If there is a headache", pain: "If there is pain", vomiting: "If there is vomiting", loose: "If there are loose motions", acidity: "If there is acidity", cough: "If there is a cough", itching: "If there is itching", breathless: "If breathing is hard", sleep: "If you can't sleep", dizzy: "If you feel dizzy",
+    fever: "If there is fever", headache: "If there is a headache", pain: "If there is pain", vomiting: "If there is vomiting", loose: "If there are loose motions", acidity: "If there is acidity", cough: "If there is a cough", itching: "If there is itching", breathless: "If breathing is hard", sleep: "If you can't sleep", dizzy: "If you feel dizzy", eachMotion: "After every loose motion",
     leftEye: "Left eye", rightEye: "Right eye", bothEyes: "Both eyes", leftEar: "Left ear", rightEar: "Right ear", bothEars: "Both ears", left: "Left side", right: "Right side", both: "Both sides",
     eye: "Put in the eye", ear: "Put in the ear", nose: "For the nose", skin: "Put on the skin. Do not swallow", inhale: "Breathe it in", injection: "By injection", tongue: "Keep under the tongue", local: "Do not swallow",
     then: "Then", stopped: "Stop taking this medicine", changed: "Before {a}, now {b}", askTiming: "Ask the doctor when to take it", sips: "Small sips through the day", checkFirst: "Check this medicine with the doctor before taking it", unsure: "Ask the doctor: {a}?", askAmount: "Ask the doctor how much to take",
@@ -23,10 +23,10 @@ export const PHRASES: Record<PatientLang, Phrases> = {
   },
   hi: {
     morning: "सुबह", noon: "दोपहर", evening: "शाम", night: "रात",
-    tablet: "गोली", tablets: "गोली", capsule: "कैप्सूल", capsules: "कैप्सूल", ml: "ml", drop: "बूंद", drops: "बूंदें", puff: "पफ", puffs: "पफ", unit: "यूनिट", units: "यूनिट", sachet: "पैकेट", sachets: "पैकेट", spoon: "चम्मच", spoons: "चम्मच",
+    tablet: "गोली", tablets: "गोली", capsule: "कैप्सूल", capsules: "कैप्सूल", ml: "ml", drop: "बूंद", drops: "बूंदें", puff: "पफ", puffs: "पफ", unit: "यूनिट", units: "यूनिट", sachet: "पैकेट", sachets: "पैकेट", spoon: "चम्मच", spoons: "चम्मच", teaspoon: "छोटा चम्मच", teaspoons: "छोटे चम्मच", tablespoon: "बड़ा चम्मच", tablespoons: "बड़े चम्मच",
     half: "आधी (½)", perDay: "दिन में {n} बार", onceDay: "दिन में 1 बार", every: "हर {n} घंटे में", weekly: "हफ्ते में सिर्फ 1 बार। रोज़ नहीं", alternate: "1 दिन छोड़कर 1 दिन", perWeek: "हफ्ते में {n} बार। रोज़ नहीं", everyDays: "{n} दिन में 1 बार। रोज़ नहीं", everyWeeks: "{n} हफ्ते में 1 बार। रोज़ नहीं", onceMonth: "महीने में सिर्फ 1 बार। रोज़ नहीं", perMonth: "महीने में {n} बार। रोज़ नहीं", everyMonths: "{n} महीने में 1 बार। रोज़ नहीं", once: "सिर्फ 1 बार, अभी", needed: "सिर्फ ज़रूरत पड़ने पर", most: "दिन में ज़्यादा से ज़्यादा {n} बार",
     before: "खाने से पहले", after: "खाने के बाद", with: "खाने के साथ", empty: "खाली पेट", days: "{n} दिन तक", day1: "1 दिन", ongoing: "जब तक डॉक्टर मना न करें, लेते रहें",
-    fever: "बुखार होने पर", headache: "सिर दर्द होने पर", pain: "दर्द होने पर", vomiting: "उल्टी होने पर", loose: "दस्त होने पर", acidity: "पेट या सीने में जलन होने पर", cough: "खांसी होने पर", itching: "खुजली होने पर", breathless: "सांस लेने में तकलीफ होने पर", sleep: "नींद न आने पर", dizzy: "चक्कर आने पर",
+    fever: "बुखार होने पर", headache: "सिर दर्द होने पर", pain: "दर्द होने पर", vomiting: "उल्टी होने पर", loose: "दस्त होने पर", acidity: "पेट या सीने में जलन होने पर", cough: "खांसी होने पर", itching: "खुजली होने पर", breathless: "सांस लेने में तकलीफ होने पर", sleep: "नींद न आने पर", dizzy: "चक्कर आने पर", eachMotion: "हर दस्त के बाद",
     leftEye: "बाईं आंख में", rightEye: "दाईं आंख में", bothEyes: "दोनों आंखों में", leftEar: "बाएं कान में", rightEar: "दाएं कान में", bothEars: "दोनों कानों में", left: "बाईं तरफ", right: "दाईं तरफ", both: "दोनों तरफ",
     eye: "आंख में डालें", ear: "कान में डालें", nose: "नाक के लिए", skin: "त्वचा पर लगाएं। खाएं नहीं", inhale: "सांस के साथ अंदर खींचें", injection: "इंजेक्शन से", tongue: "जीभ के नीचे रखें", local: "मुंह से न लें",
     then: "फिर", stopped: "यह दवा अब न लें", changed: "पहले {a}, अब {b}", askTiming: "कब लेनी है, डॉक्टर से पूछें", sips: "दिन भर थोड़ा-थोड़ा करके पिएं", checkFirst: "यह दवा लेने से पहले डॉक्टर से पूछ लें", unsure: "डॉक्टर से पूछ लें: {a}?", askAmount: "कितनी लेनी है, डॉक्टर से पूछें",
@@ -36,10 +36,10 @@ export const PHRASES: Record<PatientLang, Phrases> = {
   },
   ta: {
     morning: "காலை", noon: "மதியம்", evening: "மாலை", night: "இரவு",
-    tablet: "மாத்திரை", tablets: "மாத்திரைகள்", capsule: "கேப்சூல்", capsules: "கேப்சூல்கள்", ml: "ml", drop: "சொட்டு", drops: "சொட்டுகள்", puff: "பஃப்", puffs: "பஃப்", unit: "யூனிட்", units: "யூனிட்", sachet: "பாக்கெட்", sachets: "பாக்கெட்டுகள்", spoon: "ஸ்பூன்", spoons: "ஸ்பூன்",
+    tablet: "மாத்திரை", tablets: "மாத்திரைகள்", capsule: "கேப்சூல்", capsules: "கேப்சூல்கள்", ml: "ml", drop: "சொட்டு", drops: "சொட்டுகள்", puff: "பஃப்", puffs: "பஃப்", unit: "யூனிட்", units: "யூனிட்", sachet: "பாக்கெட்", sachets: "பாக்கெட்டுகள்", spoon: "ஸ்பூன்", spoons: "ஸ்பூன்", teaspoon: "டீஸ்பூன்", teaspoons: "டீஸ்பூன்", tablespoon: "டேபிள்ஸ்பூன்", tablespoons: "டேபிள்ஸ்பூன்",
     half: "அரை (½)", perDay: "ஒரு நாளைக்கு {n} முறை", onceDay: "ஒரு நாளைக்கு 1 முறை", every: "{n} மணி நேரத்துக்கு 1 முறை", weekly: "வாரத்துக்கு 1 முறை மட்டும். தினமும் வேண்டாம்", alternate: "1 நாள் விட்டு 1 நாள்", perWeek: "வாரத்துக்கு {n} முறை. தினமும் வேண்டாம்", everyDays: "{n} நாட்களுக்கு 1 முறை. தினமும் வேண்டாம்", everyWeeks: "{n} வாரங்களுக்கு 1 முறை. தினமும் வேண்டாம்", onceMonth: "மாதத்துக்கு 1 முறை மட்டும். தினமும் வேண்டாம்", perMonth: "மாதத்துக்கு {n} முறை. தினமும் வேண்டாம்", everyMonths: "{n} மாதங்களுக்கு 1 முறை. தினமும் வேண்டாம்", once: "1 முறை மட்டும், இப்போது", needed: "தேவைப்பட்டால் மட்டும்", most: "ஒரு நாளைக்கு அதிகபட்சம் {n} முறை",
     before: "சாப்பாட்டுக்கு முன்", after: "சாப்பிட்ட பிறகு", with: "சாப்பாட்டுடன்", empty: "வெறும் வயிற்றில்", days: "{n} நாட்கள்", day1: "1 நாள்", ongoing: "டாக்டர் நிறுத்தச் சொல்லும் வரை தொடரவும்",
-    fever: "காய்ச்சல் இருந்தால்", headache: "தலைவலி இருந்தால்", pain: "வலி இருந்தால்", vomiting: "வாந்தி இருந்தால்", loose: "வயிற்றுப்போக்கு இருந்தால்", acidity: "நெஞ்செரிச்சல் இருந்தால்", cough: "இருமல் இருந்தால்", itching: "அரிப்பு இருந்தால்", breathless: "மூச்சு விட சிரமம் இருந்தால்", sleep: "தூக்கம் வராவிட்டால்", dizzy: "தலைசுற்றல் இருந்தால்",
+    fever: "காய்ச்சல் இருந்தால்", headache: "தலைவலி இருந்தால்", pain: "வலி இருந்தால்", vomiting: "வாந்தி இருந்தால்", loose: "வயிற்றுப்போக்கு இருந்தால்", acidity: "நெஞ்செரிச்சல் இருந்தால்", cough: "இருமல் இருந்தால்", itching: "அரிப்பு இருந்தால்", breathless: "மூச்சு விட சிரமம் இருந்தால்", sleep: "தூக்கம் வராவிட்டால்", dizzy: "தலைசுற்றல் இருந்தால்", eachMotion: "ஒவ்வொரு பேதிக்குப் பிறகும்",
     leftEye: "இடது கண்ணில்", rightEye: "வலது கண்ணில்", bothEyes: "இரண்டு கண்களிலும்", leftEar: "இடது காதில்", rightEar: "வலது காதில்", bothEars: "இரண்டு காதுகளிலும்", left: "இடது பக்கம்", right: "வலது பக்கம்", both: "இரண்டு பக்கமும்",
     eye: "கண்ணில் விடவும்", ear: "காதில் விடவும்", nose: "மூக்குக்கு", skin: "தோலில் தடவவும். சாப்பிட வேண்டாம்", inhale: "மூச்சில் உள்ளே இழுக்கவும்", injection: "ஊசி மூலம்", tongue: "நாக்கின் அடியில் வைக்கவும்", local: "வாயில் போட வேண்டாம்",
     then: "பிறகு", stopped: "இந்த மருந்தை இனி எடுக்க வேண்டாம்", changed: "முன்பு {a}, இப்போது {b}", askTiming: "எப்போது எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்", sips: "நாள் முழுவதும் கொஞ்சம் கொஞ்சமாக குடிக்கவும்", checkFirst: "இந்த மருந்தை எடுக்கும் முன் டாக்டரிடம் கேட்கவும்", unsure: "மருத்துவரிடம் கேட்கவும்: {a}?", askAmount: "எவ்வளவு எடுக்க வேண்டும் என்று டாக்டரிடம் கேட்கவும்",
@@ -67,6 +67,8 @@ export const CONDITIONS: [string, string][] = [
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w)\}/g, (_, k: string) => String(v[k] ?? ""));
 const digits = (n: number) => (Number.isInteger(n) ? String(n) : n % 1 === 0.5 ? `${Math.floor(n) || ""}½` : String(n));
 
+/** "1 teaspoon (5 ml)", or the plain amount. */
+const amountWords = (a: Amount, t: Phrases) => (a.spoons ? `${a.spoons === 0.5 ? "½" : digits(a.spoons)} ${t[`${a.spoon === "table" ? "tablespoon" : "teaspoon"}${a.spoons > 1 ? "s" : ""}`]} (${a.value} ml)` : many(a.value, a.unit, t));
 function many(n: number, unit: Amount["unit"], t: Phrases): string {
   if (unit === "application") return "";
   if (n === 0.5 && (unit === "tablet" || unit === "capsule")) return `${t.half} ${t[unit]}`;
@@ -75,7 +77,7 @@ function many(n: number, unit: Amount["unit"], t: Phrases): string {
 }
 
 function when(timing: Timing, amount: Amount | null, unit: Amount["unit"] | null, t: Phrases): string[] {
-  const each = amount ? many(amount.value, amount.unit, t) : "";
+  const each = amount ? amountWords(amount, t) : "";
   switch (timing.kind) {
     case "daily": {
       const counted = unit === "tablet" || unit === "capsule" || unit === "unit";
@@ -123,6 +125,7 @@ const IF_WORDS =
 /** The checked phrase for a condition, only when it says all of it. "Fever above 101" and "if the fever has not gone" are more than "if there is fever". */
 export function conditionPhrase(words: string): string | null {
   const s = plain(words);
+  if (find(s, "(?<=^ )(?:after |आफ्टर )?(?:every|each|har|हर|एवरी) (?:loose |watery )?(?:motions?|stools?|dast|मोशन|दस्त)(?: ke baad| के बाद)?(?= $)")) return "eachMotion";
   const hit = CONDITIONS.map(([k, w]) => ({ k, at: find(s, w) })).find((x) => x.at);
   if (!hit?.at) return null;
   const left = `${s.slice(0, hit.at.index)} ${s.slice(hit.at.index + hit.at[0].length)}`.split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w) && !find(` ${w} `, IF_WORDS));
@@ -149,7 +152,7 @@ export function patientText(line: MedicineLine, lang: PatientLang): string {
   const whole = line.asSaid?.state === "doctor" && !!parseTiming(said).value && !!timing;
   const alone = !timing && !line.amount.value && !line.condition.text && !line.steps?.length;
   // "From tomorrow" and "through a spacer" don't say how often. A hold, or words the doctor confirmed, do say it all.
-  const enough = line.asSaid?.state === "doctor" || !!find(plain(said), STOPPING);
+  const enough = line.asSaid?.state === "doctor" || !!find(plain(said), `${STOPPING}|${GIVEN}`);
   if (said && (whole || line.asSaid!.state === "check" || (alone && enough))) return end(said);
   const form = (line.form.value ?? "").replace("~", "");
   const amount = line.amount.value;
@@ -163,7 +166,7 @@ export function patientText(line: MedicineLine, lang: PatientLang): string {
   }
   if (timing) out.push(...when(timing, amount, unit, t));
   else {
-    if (amount) out.push(many(amount.value, amount.unit, t));
+    if (amount) out.push(amountWords(amount, t));
     if (!line.condition.text && !(said && enough)) out.push(t.askTiming);
   }
   if (!amount && !said && (form === "syrup" || form === "drops")) out.push(t.askAmount);
@@ -182,7 +185,7 @@ export function patientText(line: MedicineLine, lang: PatientLang): string {
   if (line.duration.value) out.push(length(line.duration.value));
   for (const s of line.steps ?? []) {
     const mg = /^([\d.]+ (?:mg|mcg))/.exec(s.text)?.[1];
-    const how = [mg, s.timing ? when(s.timing, s.amount, s.amount?.unit ?? unit, t).join(", ") : s.amount ? many(s.amount.value, s.amount.unit, t) : "", length(s.duration), s.said ?? ""].filter(Boolean).join(", ");
+    const how = [mg, s.timing ? when(s.timing, s.amount, s.amount?.unit ?? unit, t).join(", ") : s.amount ? amountWords(s.amount, t) : "", length(s.duration), s.said ?? ""].filter(Boolean).join(", ");
     // A step that no field could hold keeps the words it was given in.
     out.push(how ? `${t.then} ${how}` : s.text);
   }

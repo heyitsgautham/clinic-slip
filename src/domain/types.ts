@@ -157,7 +157,7 @@ export type Timing =
   | { kind: "sips" }
   | { kind: "asNeeded"; maxPerDay?: number };
 
-export type Amount = { value: number; unit: "tablet" | "capsule" | "ml" | "drop" | "puff" | "unit" | "sachet" | "application" | "spoon" };
+export type Amount = { value: number; unit: "tablet" | "capsule" | "ml" | "drop" | "puff" | "unit" | "sachet" | "application" | "spoon"; /** Set when the words were spoons: 1 teaspoon is { value: 5, unit: "ml", spoons: 1, spoon: "tea" }. */ spoons?: number; spoon?: "tea" | "table" };
 
 /** `from` is set for a range, so "10 to 14 days" is { days: 14, from: 10 }. */
 export type Duration = { days: number; from?: number } | { ongoing: true };

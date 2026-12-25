@@ -7,12 +7,12 @@ import type { Evidence, Field, Segment, Timing, TrayItem } from "./types";
 import type { MedicineList } from "./medicines";
 import { sentence } from "./facts";
 import { ask, blank, sameRate } from "./line";
-import { mentionsIn } from "./orphans";
-import { AS_NEEDED, FORM_WORDS, ILL, LIMIT, TO_BUY, parseDuration, parseFood, parseQuantity, parseSide, parseTiming, timingText, foodText, UNIT_WORDS, STOPPING, durationText } from "./parse";
+import { isAdvice, mentionsIn } from "./orphans";
+import { AS_NEEDED, FORM_WORDS, ILL, LIMIT, numbersIn, TO_BUY, parseDuration, parseFood, parseQuantity, parseSide, parseTiming, timingText, foodText, UNIT_WORDS, STOPPING, durationText } from "./parse";
 import { COUNTED, isOrder, type Working } from "./rules";
 import { find, key, locate, plain, tokens, type Token } from "./text";
 
-export type Order = Working & { body: Evidence[]; from?: "previous"; instructions: string[]; held?: boolean; /** The fields the reader itself filled. */ named?: Set<string> };
+export type Order = Working & { body: Evidence[]; apart?: Evidence[]; from?: "previous"; instructions: string[]; held?: boolean; /** The fields the reader itself filled. */ named?: Set<string> };
 
 const MEAL = "food|meal|meals|stomach|pet|empty|khali|khaali|khana|khane|khaane|nashta|nashte|breakfast|lunch|dinner|before|after|with|not|mat|nahi|na|bilkul|kabhi|pehle|pahle|baad|saath|sath|खाली|पेट|खाना|खाने|नाश्ते|पहले|बाद|साथ|मत|नहीं|verum|vayithula|munnadi|piragu|apram|வெறும்|வயிற்றில்|வயித்துல|முன்|பிறகு|அப்புறம்|சாப்பிட|சாப்பிட்ட";
 /** Grammar, politeness and the verbs every order has. Losing them loses nothing. */
@@ -54,6 +54,13 @@ const COMPLETE = [
   `avoid(?:ing)? (?:the |any |contact with (?:the )?)?(?:${BODY}|sun|sunlight|milk|tea|coffee|alcohol)|(?:not|never) (?:near|in|on) (?:the )?(?:${BODY})`,
   "(?:so )?(?:please )?(?:avoid|do not|don't|dont|no|never) (?:driving|drive|alcohol|drink alcohol|drinking alcohol)(?: .{0,40})?|(?:gaadi|gadi|car|bike|scooter) (?:mat|nahi) (?:chalana|chalaiye|chalao)|(?:sharab|daaru|alcohol) (?:mat|nahi|bilkul nahi) (?:peena|pijiye|lena)",
   "(?:with |keep |keeping )?(?:a |an )?(?:minimum |min |at least )?(?:gap|interval|difference) of (?:at least |minimum )?\\d+ (?:hours?|hrs?|h)(?: between (?:two |the )?(?:doses?|tablets?))?|\\d+ (?:hours?|hrs?|h) (?:gap|apart|interval)|(?:kam se kam )?\\d+ (?:ghante|ghanta|hours?|घंटे) (?:ka|ke|का|के) (?:gap|antar|fark|faasle|अंतर|गैप)(?: (?:se|mein|rakhna|rakhein|rakho|hona chahiye|से|रखना))?|\\d+ (?:mani|மணி) (?:neram|நேரம்) (?:gap|idaiveli|இடைவெளி)(?: (?:vittu|விட்டு))?",
+  "(?:wait|leave|keep|give)(?: for| a)?(?: gap| wait| break)?(?: of)?(?: at least)? \\d+ (?:min|mins|minutes?|hours?)(?: gap)?(?: (?:between|before|after|then|in between|apart)(?: [^ ]+){0,6})?|(?:dono|donon) (?:ke beech|mein) (?:[^ ]+ ){0,2}\\d+ (?:min|minutes?|ghante)(?: (?:ka|ke))?(?: [^ ]+){0,3}",
+  "(?:not to|don't|dont|do not|never|please don't) (?:miss|skip|forget)(?: (?:even|any|it|a|1|one|single|the|dose|doses|tablet|in between|between)){0,5}|(?:ek bhi|koi bhi)(?: dose)? (?:miss|chhodna|chhodni) (?:nahi|mat)(?: [^ ]+)?|(?:beech mein|in between) (?:nahi|don't|do not) [^ ]+",
+  "(?:during|only during|only in|in) (?:the |your |her )?(?:periods?|menses|bleeding|attack|winter|summer|season)|periods? (?:ke dauran|mein|ke time)",
+  "(?:\\d+(?:\\.\\d+)? |half |half an |0.5 )(?:min|minutes?|hours?|hour) (?:before|after) (?:the |each |every )?(?:food|meals?|breakfast|lunch|dinner|bed|sleep|sleeping)",
+  "(?:you can |can |please )?(?:start|begin)(?: it| this)?(?: from)? (?:tonight|today|now|tomorrow(?: morning| night| evening)?|this evening)|(?:aaj|aaj raat|kal|kal subah) se(?: hi)?(?: shuru| start)?(?: (?:karo|karna|kar do|karein))?",
+  "(?:capsule |tablet |it is |it's |is )?not to be (?:swallowed|chewed|crushed|opened|broken|dissolved)|(?:do not|don't|never) (?:swallow|chew|crush|open|break)(?: (?:it|the|capsule|tablet)){0,2}",
+  "(?:aap |hum |tum |pati patni )dono(?: (?:lagana|lagao|lagaiye|lena|lo|lijiye|ko|bhi))*|both of you(?: .{0,24})?|(?:husband|wife|partner) also(?: .{0,24})?",
   "local application|locally|la|l a|thin layer|patli parat|ooper se|upar se|externally|external use",
   "(?:\\d+(?:\\.\\d+)? |half |aadha |0.5 )(?:min|minutes|hours?|hour|ghanta|ghante|घंटा|घंटे|मिनट)(?: (?:se|ke|से|के))? ?(?:before|after|pehle|baad|पहले|बाद|gap)?(?: .{0,24})?",
 ];
@@ -84,6 +91,8 @@ const CUE = "nahi|nahin|sorry|galat|galti|actually|i mean|instead|make it|kar do
 const MOVING = "increase|increased|decrease|decreased|reduce|reduced|raise|lower|badha|badhao|badhakar|badhake|ghata|ghatao|ghatake|kam|double|बढ़ा|बढ़ाकर|घटा|घटाकर|कम";
 /** With one of these, a word nobody knows is a condition: "only on dialysis days". */
 const ONLY = "only|sirf|except|keval|mattum|सिर्फ|केवल|மட்டும்";
+/** "Today Dolo 650" and "Now Doxy 100" begin an order. They change nothing about it. */
+const OPENING = /^\s*(?:today|now|aaj|ab|abhi|आज|अब)$/i;
 /** The eye in "eye drops", which the form already says. */
 const ORGANS: Record<string, string> = { eye: "eye|eyes|aankh|aankhon|आंख|आंखों|kannu|kan|கண்", ear: "ear|ears|kaan|कान|kaadhu|காது", nasal: "nose|nasal|naak|नाक|mooku|mookku|மூக்கு" };
 const isWord = (t: Token) => /[\p{L}\p{N}½¼¾]/u.test(t.c);
@@ -107,10 +116,10 @@ function needed<T>(text: string, read: (s: string) => T | null, same: (a: T, b: 
 
 type Reader = { read: (s: string) => unknown; same: (a: never, b: never) => boolean; value: unknown };
 /** What each field of a line reads, so a second telling of the same thing is not a leftover. */
-function readers(b: Order): Record<string, Reader> {
+function readers(b: Order, eyes = true): Record<string, Reader> {
   const { line } = b;
   const insulin = b.match.ingredients.some((i) => i.includes("INSULIN"));
-  const eye = (b.form ?? "").includes("eye") || line.form.value === "eye";
+  const eye = eyes && ((b.form ?? "").includes("eye") || line.form.value === "eye");
   const sips = b.match.ingredients.some((i) => i.includes("REHYDRATION"));
   const count = line.amount.value && COUNTED.has(line.amount.value.unit) ? line.amount.value.value : null;
   return {
@@ -166,11 +175,12 @@ function beforeEnd(text: string): string {
 }
 
 /** The words of a later step that are not an amount, a time or a length. */
-function unread(text: string, b: Order): Token[] {
-  const all = readers(b);
+function unread(text: string, b: Order, shown?: Set<number>): Token[] {
+  // "OD 1 week" after "TDS 1 week, BD 1 week" is once a day, in an eye order too.
+  const all = readers(b, false);
   const need = [all.timing, all.duration, all.amount].flatMap((r) => needed(text, r.read as (s: string) => object | null, r.same as unknown as (x: object, y: object) => boolean)).map((t) => t.start);
   const then = !!find(plain(text), THEN);
-  return tokens(text).filter(isWord).filter((t) => !need.includes(t.start) && t.n === undefined && !find(` ${t.c} `, `${GRAMMAR}|${THEN}|${RATE}|stop|band|bandh${then ? "|increase|increased|decrease|reduce|raise|badha|badhao|badhakar|ghata|ghatao|ghatakar|kam|बढ़ा|बढ़ाकर|घटा|घटाकर" : ""}`));
+  return tokens(text).filter(isWord).filter((t) => !need.includes(t.start) && (t.n === undefined || (!!shown && !shown.has(t.n))) && !find(` ${t.c} `, `${GRAMMAR}|${THEN}|${RATE}|stop|band|bandh${then ? "|increase|increased|decrease|reduce|raise|badha|badhao|badhakar|ghata|ghatao|ghatakar|kam|बढ़ा|बढ़ाकर|घटा|घटाकर" : ""}`));
 }
 
 const NUMBERS = /\d+(?:\.\d+)?/g;
@@ -230,7 +240,7 @@ const SPAN = "day|days|din|dino|hour|hours|ghante|ghanta|week|weeks|hafta|hafte|
 const DAY_NAMES = "sunday|monday|tuesday|wednesday|thursday|friday|saturday|somwar|somvar|mangalwar|budhwar|guruwar|shukrawar|shaniwar|ravivar|itwar|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|thingal|sevvai|budhan|viyazhan|velli|sani|gnayiru|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி|ஞாயிறு";
 /** Words that tie a stop to a day, a time or a condition. */
 const WITH_STRINGS =
-  `${DAY_NAMES}|(?:sirf|only|just|bas|सिर्फ|mattum) (?:kal|parso|aaj|today|tomorrow|tonight|subah|raat|shaam|dopahar|the morning|the night|[^ ]+ (?:day|morning|night))|(?:kal|parso|tomorrow|कल) (?:subah|raat|morning|night|सुबह|रात)|(?:[^ ]+ )(?:tak|till|तक|varai|varaikkum|வரை|வரைக்கும்)|(?:morning|night|evening|day) (?:of|before|after)|while|during|whilst|temporarily|for now|filhal|फिलहाल|abhi ke liye|if|agar|unless|in case|when|whenever|jab|jis din|us din|अगर|जब|जिस दिन|until|till|jab tak|tab tak|जब तक|restart|resume|re start|start again|(?:phir|wapas|dobara|फिर|वापस) (?:se |से )?(?:shuru|chalu|start|le|lena|शुरू|चालू)|` +
+  `${DAY_NAMES}|(?:sirf|only|just|bas|सिर्फ|mattum) (?:kal|parso|aaj|today|tomorrow|tonight|subah|raat|shaam|dopahar|the morning|the night|[^ ]+ (?:day|morning|night))|(?:kal|parso|tomorrow|कल) (?:subah|raat|morning|night|सुबह|रात)|(?:[^ ]+ )(?:tak|till|तक|varai|varaikkum|வரை|வரைக்கும்)|(?:morning|night|evening|day) (?:of|before|after)|while|during|whilst|temporarily|for now|filhal|फिलहाल|abhi ke liye|if|agar|unless|in case|when|whenever|jab|jis din|us din|अगर|जब|जिस दिन|until|till|jab tak|tab tak|जब तक|restart|resume|re start|start again|begin again|begin it again|(?:phir|wapas|dobara|फिर|वापस) (?:se |से )?(?:shuru|chalu|start|le|lena|शुरू|चालू)|` +
   `(?:\\d+ (?:${SPAN}) )(?:before|after|prior|earlier|pehle|pahle|baad|ke liye|tak|पहले|बाद|के लिए|तक|munnadi|முன்)|(?:for|after|in) (?:the )?(?:next )?\\d+ (?:${SPAN})|(?:only|just|sirf|bas|सिर्फ) (?:for )?\\d+ (?:doses?|times?|baar|${SPAN})|\\d+ (?:doses?|times?|baar|${SPAN}) (?:only|hi|sirf|bas)|(?:before|after|on the day of|day of|during) (?:the |your |any |her |his )?(?:[^ ]+ )?(?:${EVENT})|(?:${EVENT}) (?:se|ke|ki|wale|से|के|वाले)|` +
   `(?:from|kal se|कल से) (?:tomorrow|next)|from tomorrow|kal se|कल से|naalaikku|நாளைக்கு|[^ ]+ (?:aaye|ho|hua|hui|lage|aayi|soojen|sooje|आए|हो|लगे) (?:to|toh|tab|तो|तब)|[^ ]+ (?:irundha|vandha|aana|இருந்தா|வந்தா)`;
 const TAKES = "take|takes|taking|taken|took|use|used|using|had|finished|completed|been on|was on|were on|lete|leti|leta|liya|li|le rahe|le rahi|le raha|khate|khati|khata|khayi|khaya|लेते|लेती|लेता|लिया|ले रहे|ले रही|खाते|खाती";
@@ -285,7 +295,8 @@ export function addSaid(b: Pick<Order, "line">, text: string, evidence: Evidence
   const words = text.replace(/\s+/g, " ").replace(/^(?:doctor|dr|patient)\s*:\s*/i, "").replace(/^[\s,;:.\-–]+|[\s,;:\-–]+$/g, "").trim();
   const old = b.line.asSaid;
   if (!words || old?.state === "doctor" || (old && plain(old.text).includes(plain(words).trim()))) return;
-  const all = old?.text ? `${old.text}. ${words}`.replace(/\.\. /g, ". ") : words;
+  // "Given now in clinic", and then the whole order with those words in it.
+  const all = old?.text && !plain(words).includes(plain(old.text).trim()) ? `${old.text}. ${words}`.replace(/\.\. /g, ". ") : words;
   const field: Field<string> = { value: all, text: all, state: check || old?.state === "check" ? "check" : "ok", evidence: [...(old?.evidence ?? []), ...evidence] };
   b.line.asSaid = field.state === "check" ? ask(field, `Heard "${short(all)}". Print these words?`, [{ label: "Print them as said", value: all }, { label: "Leave them out", value: "" }]) : field;
 }
@@ -296,8 +307,9 @@ const short = (s: string) => (s.length <= 60 ? s : `${s.slice(0, 57).replace(/\s
  * Returns the words that say nothing about the schedule, for "Heard, not used".
  * `used` holds the words shown elsewhere on the page: facts, the return visit, what the patient was told.
  */
-export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Evidence[]; list: MedicineList }): TrayItem[] {
+export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Evidence[]; restated: Evidence[]; list: MedicineList }): TrayItem[] {
   const beside: TrayItem[] = [];
+  for (const { line } of c.lines) if (line.timing.value?.kind === "asNeeded" && line.condition.state === "ok" && isAll(plain(line.condition.text), AS_NEEDED)) line.condition = { ...blank(), evidence: line.condition.evidence };
   const orders = c.lines.filter((b) => isOrder(b.line) && b.from !== "previous" && !b.held && b.line.asSaid?.state !== "doctor");
   const FIELD = ["timing", "food", "duration", "amount", "side"] as const;
   /** The rest of the sentence after a quote that stopped early. */
@@ -321,6 +333,8 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
           const r = all[f];
           const text = seg.text.slice(e.start, e.end);
           const read = r.read(text);
+          // "1 tablet" worked out from "morning, 750 night" has read none of those words itself.
+          if (f === "amount" && read === null && line.timing.evidence.some((t) => t.segmentId === e.segmentId && t.start === e.start && t.end === e.end)) continue;
           // A field with an open question shows its words in that question. One nobody could read keeps them free.
           // "Monday" alone is a schedule only for a weekly medicine, and pad.ts has already read it.
           // Two pieces read as one schedule each keep only the words they needed, so "if BP is above 160" beside "in the evening" stays free.
@@ -342,8 +356,20 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
           }
           // "Phir band" on its own is no step. It goes with the one before it, below.
           if (!text.trim() && line.steps!.length > 1) return false;
-          const left = unread(text, b);
+          // "BD day 3 and 4" and "weekly four": a number the step doesn't show goes with it, as it was said.
+          const left = unread(text, b, valuesOn({ ...line, steps: [x], timing: { ...line.timing, value: null, text: "" }, duration: { ...line.duration, value: null, text: "" }, asSaid: undefined, condition: { ...line.condition, text: "" } }));
           if (!left.length) return true;
+          if (left.some((t) => t.n !== undefined) && left.every((t) => t.n !== undefined || !!find(` ${t.c} `, "day|days|din|dose|doses|injections?|times|week|and|aur"))) {
+            const parts = tokens(text).filter(isWord);
+            let a = parts.findIndex((t) => t.start === left[0].start);
+            while (a > 0 && find(` ${parts[a - 1].c} `, "day|days|din")) a--;
+            const days = find(` ${parts[a].c} `, "day|days|din");
+            const own = text.slice(parts[a].start, left[left.length - 1].end);
+            x.said = days ? own : tidy(text.replace(/^\s*(?:then|phir|and|aur|फिर)\s+/i, "").replace(/[\s,;.]+$/, ""));
+            if (days) x.text = `${x.text}, ${own}`;
+            else Object.assign(x, { timing: null, duration: null, amount: null, text: x.said });
+            return true;
+          }
           // "Twice a day if tolerated" is a step with a condition, and the words go with it.
           const from = left[0].start;
           const words = text.slice(from).trim();
@@ -365,20 +391,25 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
       // "Phir 6 teen din, uske baad band": the end of the course goes with its last step.
       const tail = line.steps?.at(-1);
       const tailAt = tail?.evidence.find(here);
-      if (tail && tailAt && !tail.said) {
+      if (tail && tailAt && !/(?:stop|band|बंद)\b/i.test(tail.said ?? "")) {
         const rest = words.filter((w) => w.start >= tailAt.start && w.end <= sentence(seg.text, tailAt.start, tailAt.end).end);
         const from = rest.findIndex((_, i) => isAll(spaced(rest.slice(i)), ENDS));
         if (from >= 0) {
-          tail.said = seg.text.slice(rest[from].start, rest.at(-1)!.end);
-          if (tail.amount || tail.timing || tail.duration) tail.text = `${tail.text}, ${tail.said}`;
+          const ends = seg.text.slice(rest[from].start, rest.at(-1)!.end);
+          tail.said = [tail.said, ends].filter(Boolean).join(", ");
+          if (tail.amount || tail.timing || tail.duration) tail.text = `${tail.text}, ${ends}`;
           spend({ start: rest[from].start, end: rest.at(-1)!.end });
         }
       }
     }
 
     // Whose words are they? The medicine whose quote holds them, and after its name rather than the next one's.
-    const names = c.lines.flatMap((b) => b.line.name.evidence.filter(here).map((e) => ({ b, ...e }))).sort((x, y) => x.start - y.start);
-    const others = mentionsIn(seg.text, c.list).filter((m) => m.sure && !names.some((n) => inside(m, n)));
+    const first = c.lines.flatMap((b) => b.line.name.evidence.filter(here).map((e) => ({ b, ...e })));
+    const met = mentionsIn(seg.text, c.list).filter((m) => m.sure && !first.some((n) => inside(m, n)));
+    // "Teacher should keep Asthalin at school" names a medicine that is on the page already.
+    const again = met.flatMap((m) => c.lines.filter((b) => key(b.line.name.value ?? b.line.name.text) === key(m.name)).slice(0, 1).map((b) => ({ b, segmentId: seg.id, start: m.start, end: m.end })));
+    const names = [...first, ...again].sort((x, y) => x.start - y.start);
+    const others = met.filter((m) => !again.some((n) => n.start === m.start));
     // The reader may stop quoting early. What follows its quote in the same sentence, up to the next medicine, is still this order.
     const reach = new Map<Order, { start: number; end: number }>();
     for (const b of orders) {
@@ -401,7 +432,13 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
       if (!mine.length) continue;
       const s = sentence(seg.text, w.start, w.end);
       const before = [...names, ...others.map((m) => ({ b: null, ...m }))].filter((n) => n.end <= w.start && n.start >= s.start).sort((x, y) => y.start - x.start)[0];
-      const owner = before ? before.b : (names.find((n) => n.start >= w.end && n.end <= s.end && mine.includes(n.b as Order))?.b ?? (mine.length === 1 || new Set(mine.map((b) => key(b.line.name.text))).size === 1 ? mine[0] : null));
+      // Two strengths of one order share a name, so the word belongs to the line that was given it.
+      const owner = before ? ((before.b?.group && mine.find((b) => b.group === before.b!.group)) || before.b) : (names.find((n) => n.start >= w.end && n.end <= s.end && mine.includes(n.b as Order))?.b ?? (mine.length === 1 || new Set(mine.map((b) => key(b.line.name.text))).size === 1 ? mine[0] : null));
+      // "Then shift to Tiova" and "and add Pan" lead up to the next medicine.
+      const next = [...others, ...names].filter((n) => n.start >= w.end && n.end <= s.end).sort((x, y) => x.start - y.start)[0];
+      if (next && before && isAll(plain(seg.text.slice(w.start, next.start)), LEADS_UP) && !/[,;]/.test(seg.text.slice(w.start, next.start))) continue;
+      // "Weight kam karna hai" in the same quote is advice, and orphans.ts looks for that.
+      if (!before && !names.some((n) => n.start >= s.start && n.end <= s.end) && isAdvice(seg.text.slice(s.start, s.end))) continue;
       // "Jis din khana na khao us din Glimy mat lena" is about Glimy, whoever the reader quoted it for.
       const elsewhere = [...others, ...names.filter((n) => n.b !== owner)].some((m) => m.start >= s.start && m.end <= s.end) && !names.some((n) => n.b === owner && n.start >= s.start && n.end <= s.end);
       if (!owner || elsewhere || !mine.includes(owner as Order)) continue;
@@ -445,14 +482,14 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
         const quotedHere = b.body.some((e) => e.segmentId === segmentId && e.start <= start && end <= e.end);
         const clause = plain(`${/[^,;.।?!\n]*$/.exec(text.slice(0, start))![0]}${piece}${/^[^,;.।?!\n]*/.exec(text.slice(end))![0]}`);
         if (!quotedHere && find(clause, NEXT_VISIT) && !find(spaced(run), "until|till|jab tak|tak|before|pehle|if|agar|जब तक|तक|varai|வரை")) continue;
-        if (adopt(b, piece, { segmentId, start, end }, text)) continue;
+        if (!b.group && adopt(b, piece, { segmentId, start, end }, text)) continue;
         const again = accounted(piece, b, settled);
         // "4." at the start of a line numbers the list.
         const listed = (w: Token) => w.n !== undefined && /(?:^|\n)\s*$/.test(text.slice(0, w.start)) && /^\s*[.)]/.test(text.slice(w.end));
         const small = (w: Token) => listed(w) || (!!find(` ${w.c} `, THEN) && (!!b.line.steps?.length || !b.line.name.evidence.some((e) => e.segmentId === segmentId && e.end <= w.start && e.start >= s.start))) || (w.n === 2 && /^(?:do|दो)$/i.test(text.slice(w.start, w.end)) && !find(` ${all[all.indexOf(w) + 1]?.c ?? ""} `, `${UNIT_WORDS}|days?|din|times?|baar|weeks?|hafte|months?|mahine|subah|raat|shaam|dopahar`));
         // Words filed as the schedule that nobody could read are never small talk, though "day 1" looks like it.
         const riddle = !b.line.timing.value && b.line.timing.question && !b.line.timing.choices?.length ? b.line.timing.evidence.filter((e) => e.segmentId === segmentId) : [];
-        const quiet = (w: Token) => !riddle.some((e) => inside(w, e)) && (small(w) || again.has(w.start - start) || !!find(` ${w.c} `, GRAMMAR) || (!!organ && !!find(` ${w.c} `, organ)));
+        const quiet = (w: Token) => !riddle.some((e) => inside(w, e)) && (small(w) || again.has(w.start - start) || !!find(` ${w.c} `, GRAMMAR) || (!!organ && !!find(` ${w.c} `, organ)) || (b.line.food.value === "empty" && !!find(` ${w.c} `, "empty|stomach|pet|khali|khaali|पेट|खाली|வெறும்|வயிற்றில்")) || (OPENING.test(text.slice(s.start, w.end)) && all.find((x) => x.start >= s.start)?.start === w.start));
         const left = run.filter((w) => !quiet(w));
         if (!left.length || isAll(spaced(run), CHATTER)) continue;
         // "Earlier he was on 16 and 8", when the line says "was 16 and 8 units".
@@ -517,17 +554,123 @@ export function readWhole(c: { lines: Order[]; segments: Segment[]; used: Eviden
     // Something here could change the order, so the whole of it is shown as it was said, and the schedule waits for a yes.
     // Words past the end of the quote are part of the order too.
     for (const p of shown) if (!b.body.some((e) => e.segmentId === p.at.segmentId && e.start <= p.at.start && p.at.end <= e.end)) b.body.push(beyond.get(b) ?? p.at);
-    addSaid(b, wholeOrder(b, c.segments, shown.map((p) => p.at)), shown.map((p) => p.at), true);
+    if (b.apart) b.line.asSaid = undefined;
+    addSaid(b, wholeOrder(b, c.segments, shown.map((p) => p.at)), [...shown.map((p) => p.at), ...(b.apart ?? [])], true);
     // "Reduce to half after 10 days" gave a guess of half a tablet. Nobody ordered that for today.
     for (const f of ["amount", "duration", "food", "side"] as const) {
       const guess = b.line[f] as Field<unknown>;
       const beside = guess.evidence.some((e) => shown.some((p) => p.at.segmentId === e.segmentId && !/[,;.।\n]/.test(c.segments.find((s) => s.id === e.segmentId)!.text.slice(Math.min(e.end, p.at.end), Math.max(e.start, p.at.start)))));
       if (beside && !b.named?.has(f) && guess.state !== "doctor") (b.line[f] as Field<unknown>) = blank();
     }
-    if (b.line.timing.state === "ok") b.line.timing = { ...b.line.timing, state: "check" };
-    else if (b.line.timing.question && !b.line.timing.choices?.length) b.line.timing = { ...b.line.timing, question: undefined, state: b.line.timing.text ? "check" : "blank" };
+    unsettle(b.line);
+  }
+  for (const b of orders) {
+    const lost = strayNumbers(b, beyond.get(b), c);
+    if (!lost.length) continue;
+    // "Half hour before breakfast" is a finer "before food".
+    const gaps = lost.map((e) => { const text = c.segments.find((x) => x.id === e.segmentId)!.text; const m = /^[^\s]+(?:\s+an)?\s*(?:hours?|hrs?|min(?:ute)?s?)\s+(?:before|after)\s+(?:the\s+|each\s+|every\s+)?(?:food|meals?|breakfast|lunch|dinner)/i.exec(text.slice(e.start)) ?? /^[^\s]+\s*(?:ghanta|ghante|min(?:ute)?|घंटा|घंटे|मिनट)\s+(?:pehle|pahle|baad|पहले|बाद)/i.exec(text.slice(e.start)); return m ? { segmentId: e.segmentId, start: e.start, end: e.start + m[0].length, text: m[0] } : null; });
+    if (gaps.every(Boolean)) {
+      for (const x of gaps) addSaid(b, x!.text, [{ segmentId: x!.segmentId, start: x!.start, end: x!.end }]);
+      continue;
+    }
+    // "Wait ten minutes between the two" says something of its own, and changes nothing about the dose.
+    const own = lost.map((e) => { const text = c.segments.find((x) => x.id === e.segmentId)!.text; const s = sentence(text, e.start, e.end); return { segmentId: e.segmentId, start: s.start, end: s.end, text: tidy(text.slice(s.start, s.end).replace(/[.।\s]+$/, "")) }; });
+    if (own.every((x) => COMPLETE.some((p) => isAll(plain(x.text), p)))) {
+      for (const x of own.filter((y, i) => own.findIndex((z) => z.start === y.start) === i)) addSaid(b, x.text, [{ segmentId: x.segmentId, start: x.start, end: x.end }]);
+      continue;
+    }
+    // Past the end of the quote, the words with the number are the order's too, and the doctor is shown all of them.
+    for (const e of lost) if (!b.body.some((q) => q.segmentId === e.segmentId && inside(e, q))) b.body.push(beyond.get(b) ?? e);
+    if (b.apart) b.line.asSaid = undefined;
+    addSaid(b, wholeOrder(b, c.segments, lost), [...lost, ...(b.apart ?? [])], true);
+    unsettle(b.line);
   }
   return beside;
+}
+/** The schedule stops looking settled, and asks nothing of its own when the doctor's words already do. */
+function unsettle(line: Order["line"]) {
+  if (line.timing.state === "ok") line.timing = { ...line.timing, state: "check" };
+  else if (line.timing.question && !line.timing.choices?.length) line.timing = { ...line.timing, question: undefined, state: line.timing.text ? "check" : "blank" };
+}
+
+const LEADS_UP = `(?:(?:then|phir|fir|shift|switch|change|over|to|start|add|give|take|and|aur|also|with|plus|or|along|${FORM_WORDS}|t|c|फिर|और) ?)+`;
+/** A word for the next visit. */
+export const VISIT = "review|rv|r v|recheck|follow up|fu|come back|come again|see me|aana|aaiye|aao|dikhana|dikhaiye|dikhao|milna|आना|आइए|दिखाना|दिखाइए|vaanga|வாங்க";
+const REFUSES = "nahi|nahin|नहीं|hata|instead|illa|இல்ல";
+/** Every number a line says, in whatever unit it was said: 14 days are also 2 weeks, and 1000 mg is also 1 g. */
+function valuesOn(line: Order["line"]): Set<number> {
+  const out = new Set<number>([0, 1]);
+  const add = (...ns: (number | undefined)[]) => ns.forEach((n) => n !== undefined && out.add(Math.round(n * 10000) / 10000));
+  const length = (d: Order["line"]["duration"]["value"]) => { if (d && "days" in d) for (const n of [d.days, d.from]) if (n) add(n, n / 7, n / 30, n / 365, n / 360); };
+  const time = (t: Timing | null) => {
+    if (!t) return;
+    if (t.kind === "daily") add(t.morning, t.noon, t.evening, t.night, [t.morning, t.noon, t.evening, t.night].filter(Boolean).length);
+    else if (t.kind === "times") add(t.perDay);
+    else if (t.kind === "every") add(t.hours);
+    else if (t.kind === "spaced") add(t.times, t.days, t.days / 7, t.days / 30);
+    else if (t.kind === "asNeeded") add(t.maxPerDay);
+  };
+  const dose = (a: Order["line"]["amount"]["value"]) => add(a?.value, a?.spoons);
+  time(line.timing.value); length(line.duration.value); dose(line.amount.value);
+  // "3 times a day or twice a day?" already asks about the two.
+  for (const x of line.timing.choices ?? []) time(parseTiming(x.label).value);
+  for (const s of line.steps ?? []) { time(s.timing); length(s.duration); dose(s.amount); }
+  const texts = [line.name.text, line.strength.text, line.amount.text, line.timing.text, line.duration.text, line.condition.text, line.previously ?? "", line.asSaid?.text ?? "", ...(line.steps ?? []).map((s) => s.text), ...[line.name, line.strength, line.amount, line.timing, line.duration, line.food].map((f) => f.question ?? ""), ...line.marks.map((m) => m.message)];
+  for (const x of texts) for (const m of plain(x).match(NUMBERS) ?? []) add(Number(m), Number(m) / 1000, Number(m) * 1000);
+  return out;
+}
+
+/**
+ * Every number in an order's words belongs somewhere on its line. Returns the ones that are nowhere.
+ * It doesn't trust what a field says it read: "morning, 750 night" was once read as twice 500, with the 750 counted as used.
+ */
+function strayNumbers(b: Order, beyond: Evidence | undefined, c: { lines: Order[]; segments: Segment[]; used: Evidence[]; restated: Evidence[]; list: MedicineList }): Evidence[] {
+  const { line } = b;
+  if (line.asSaid?.state === "check" || line.asSaid?.state === "doctor") return [];
+  const twins = c.lines.filter((x) => key(x.line.name.text) === key(line.name.text));
+  const shown = new Set(twins.flatMap((x) => [...valuesOn(x.line)]));
+  const order = (e: { segmentId: string; start: number }) => c.segments.findIndex((x) => x.id === e.segmentId) * 1e6 + e.start;
+  const mine = (n: { b: Order | null }) => !!n.b && twins.includes(n.b);
+  return [...b.body, ...(beyond ? [beyond] : [])].flatMap((e) => {
+    const text = c.segments.find((s) => s.id === e.segmentId)!.text;
+    const all = tokens(text);
+    const known = c.lines.flatMap((x) => x.line.name.evidence.filter((n) => n.segmentId === e.segmentId).map((n) => ({ b: x as Order | null, start: n.start, end: n.end })));
+    const names = [...known, ...mentionsIn(text, c.list).filter((m) => m.sure && !known.some((n) => inside(m, n))).map((m) => ({ b: (c.lines.find((x) => key(x.line.name.value ?? x.line.name.text) === key(m.name)) ?? null) as Order | null, start: m.start, end: m.end }))].sort((x, y) => x.start - y.start);
+    return all.flatMap((t, i) => {
+      if (t.n === undefined || t.start < e.start || t.end > e.end || shown.has(t.n)) return [];
+      const at = { segmentId: e.segmentId, start: t.start, end: t.end };
+      if (c.used.some((u) => !c.restated.includes(u) && u.segmentId === at.segmentId && inside(at, u))) return [];
+      if (twins.some((x) => [...x.line.strength.evidence, ...x.line.name.evidence, ...(x.line.asSaid?.evidence ?? []), ...x.line.condition.evidence].some((u) => u.segmentId === at.segmentId && inside(at, u)))) return [];
+      const [prev, next] = [all[i - 1]?.c ?? "", all[i + 1]?.c ?? ""];
+      // "5/7" is five days, "2." numbers a list, and "kar do" is not two.
+      if ((prev === "/" && [7, 12, 52].includes(t.n)) || (/^[.)]$/.test(next) && !text.slice(0, t.start).split("\n").at(-1)!.trim()) || (t.n === 2 && /^(?:do|दो)$/i.test(text.slice(t.start, t.end)) && !find(` ${next} `, `${UNIT_WORDS}|days?|din|times?|baar|weeks?|hafte|months?|mahine|subah|raat|shaam|dopahar|le|lena|lo`))) return [];
+      // "500 nahi, 1000" and "not 500": the value that was taken back.
+      const s = sentence(text, t.start, t.end);
+      // "40 se 80 kar do" leaves the 40 behind. "Teen se zyada nahi" is a limit, and stays.
+      if (find(` ${prev} `, "not|nahi|nahin|नहीं|instead|from") || (find(` ${next} `, "se|से") && all[i + 2]?.n !== undefined) || find(` ${next} `, REFUSES) || (find(` ${next} `, `${UNIT_WORDS}|days?|din|weeks?|hafte|months?|mahine|times?|baar|mg|mcg|दिन|हफ्ते|महीने|बार`) && find(` ${all[i + 2]?.c ?? ""} `, REFUSES))) return [];
+      // Past the end of the quote, "review in ten days" is about the next visit.
+      const clause = plain(`${/[^,;.।?!\n]*$/.exec(text.slice(0, t.start))![0]}${/^[^,;.।?!\n]*/.exec(text.slice(t.start))![0]}`);
+      if (!b.body.some((q) => q.segmentId === at.segmentId && inside(at, q)) && find(clause, NEXT_VISIT) && !find(clause, "until|till|jab tak|tak|if|agar|जब तक|तक|varai|வரை")) return [];
+      // Whose number is it? The medicine named last before it, and with none in the sentence, the only one that quotes it.
+      const near = names.filter((n) => n.start >= s.start && n.start < s.end);
+      const before = near.filter((n) => n.end <= t.start).at(-1);
+      if (before ? !mine(before) && !(before.b && before.start === near.find(mine)?.start) : near.length ? !mine(near[0]) : c.lines.some((x) => !twins.includes(x) && x.body.some((q) => q.segmentId === at.segmentId && inside(at, q))) && !names.filter((n) => n.end <= t.start).slice(-1).some(mine)) return [];
+      // A later value of the same kind took its place: "teen din", "nahi, paanch din kar do", or an old dose on a line that changed.
+      const kind = numbersIn(text.slice(t.start, s.end))[0]?.kind;
+      const field = kind === "days" ? line.duration : kind === "times" ? line.timing : kind === "amount" ? line.amount : line.strength;
+      // "Review in ten days", inside the quote as well.
+      if (kind === "days" && find(clause, VISIT)) return [];
+      // "Montair das din", "nahi, rehne do", "achha rakh lete hain, Montair saat din": the last telling stands.
+      const between = (x: Evidence) => c.segments.slice(c.segments.findIndex((y) => y.id === at.segmentId), c.segments.findIndex((y) => y.id === x.segmentId) + 1).map((y) => y.text.slice(y.id === at.segmentId ? t.end : 0, y.id === x.segmentId ? x.start : undefined)).join(" , ");
+      if (field.evidence.some((x) => order(x) > order(at) && !!find(plain(between(x)), "sorry|galat|galti|actually|i mean|instead|rehne do|rakh lete|kar do|kar dete|badal|make it|change|hata ke|leave it|सॉरी|रहने दो|कर दो|कर देते"))) return [];
+      // "Teen mahine ki likh do" is what the patient asks for, and the doctor answers it.
+      if (kind === "days" && find(clause, "likh (?:do|dijiye|dijiyega|den)|de (?:do|dijiye)|chahiye|please|लिख (?:दो|दीजिए)|दे (?:दो|दीजिए)|चाहिए") && field.evidence.some((x) => order(x) > order(at))) return [];
+      // Without a word of correction, two strengths are two strengths: "Acitrom 2 somvar se shukravar", "aur 3 shanivar itvar ko".
+      const cueNear = (x: Evidence) => { const said = c.segments.find((y) => y.id === x.segmentId)!.text; const z = sentence(said, x.start, x.end); return !!find(plain(said.slice(z.start, z.end)), `${CUE}|ab|now|अब|इसको|isko|usko`); };
+      if (field.evidence.some((x) => order(x) > order(at) && (line.status === "changed" || (x.segmentId !== at.segmentId || x.start >= s.end ? cueNear(x) : !!find(plain(text.slice(t.end, x.end)), CUE))))) return [];
+      return [at];
+    });
+  });
 }
 
 /**
@@ -561,7 +704,7 @@ export function nowhere(b: Order, kept: { text: string; at: Evidence | null }[],
 /** True when the pattern covers all of the words, and not only some. */
 export const isAll = (words: string, pattern: string) => !!find(words, `(?<=^ )(?:${pattern})(?= $)`);
 const tidy = (words: string) => {
-  const s = words.replace(/^(?:and|aur|also|bhi|ji|sir|please|और|भी)\s+/i, "").trim();
+  const s = words.replace(/^(?:(?:but|lekin|and|aur|also|bhi|ji|sir|please|ml|mg|mcg|tabs?|tablets?|units?|drops?|puffs?|और|भी)\s+)+/i, "").replace(/[\s,]+(?:then|and|aur|phir|और|फिर)$/i, "").trim();
   // "Mat lena" needs its verb.
   return /(?:mat|nahi|nahin|na|मत|नहीं)\s+\S+$/i.test(s) ? s : s.replace(/\s+(?:and|aur|ji|sir|please|hai|hain|take|lena|leni|lo|lijiye|karo|karna|dena|once|daily|roz|और|है|हैं|लेना|लेनी|लो)$/i, "").trim();
 };
@@ -577,7 +720,7 @@ function wholeOrder(b: Order, segments: Segment[], doubt: Evidence[]): string {
     // "Increase Lantus by 2 units": the words before the name belong to the same sentence.
     return inside(x, e) || sentence(text, x.start, x.end).index === sentence(text, e.start, e.end).index;
   };
-  const parts = b.body.filter((e) => at.some((x) => near(x, e))).sort((x, y) => order(x) - order(y) || x.start - y.start);
+  const parts = [...b.body.filter((e) => at.some((x) => near(x, e))), ...(b.apart ?? [])].sort((x, y) => order(x) - order(y) || x.start - y.start);
   const texts = parts.map((e) => ({ text: segments[order(e)].text.slice(e.start, e.end).trim(), stop: /[.।?!]\s*$/.test(segments[order(e)].text.slice(e.start, e.end + 1)) }));
   return texts
     .filter((x) => tokens(x.text).some((t) => isWord(t) && !find(` ${t.c} `, `${FORM_WORDS}|t|c`)))

@@ -128,6 +128,26 @@ const WEEKS_OLD = [`(\\d+) (?:-)? ?(?:week|weeks) (?:-)? ?old`, `(?:${LITTLE}) (
 const HEAVY = "weight|weighs|wt|wajan|vajan|wazan|vazan|वजन|वज़न|edai|எடை";
 const KILO = "(\\d+(?:\\.\\d+)?) ?(?:kg|kgs|kilo|kilos|kilogram|kilograms|किलो|கிலோ)";
 const POUND = "(\\d+(?:\\.\\d+)?) ?(?:lb|lbs|pound|pounds)";
+const CLAUSE = /[,;]|\b(?:but|and|now|lekin|aur|ab|then)\b|अब|और|लेकिन/i;
+const NOT_TODAY =
+  "birth|born|janam|janm|paida|जन्म|पैदा|pirandha|pirakkum|பிறந்த|had|previous|previously|lose|loses|losing|loss|gain|gains|gaining|(?:gone|goes|go|going|went|came|come) (?:up|down)|(?:up|down) by|increase|increased|increases|decrease|decreased|reduce|reduced|badh|badhe|badhta|badha|बढ़ा|बढ़े|kam kar|kam karo|kam karna|कम|" +
+  "lift|lifts|lifting|carry|carrying|pick up|uthana|uthao|uthaye|uthaiye|uthani|उठाना|उठाएं|heavier|heavy|bag|load|more than|less than|not more|over|under|above|below|se zyada|se jyada|se kam|se upar|से ज्यादा|से कम|target|goal|ideal|should be|hona chahiye|per|/|(?:in|within) (?:a |1 |\\d+ )?(?:days?|weeks?|months?)|(?:hafte|hafta|mahine|din) (?:mein|me)|हफ्ते में|महीने में";
+/** When a weight in the words was taken. "last" is one from the visit before, which the doctor is asked about. "no" is never the patient's weight today. */
+export function whenWeighed(text: string, kg: number): "now" | "last" | "no" | null {
+  let best: "last" | "no" | null = null;
+  for (const c of text.split(/(?<=[.?!।\n])(?=\s)|\n/).flatMap((s) => s.split(CLAUSE))) {
+    const p = plain(c);
+    const n = Number(find(p, KILO)?.[1] ?? find(p, `(?:${HEAVY}) (?:[^ ]+ ){0,2}(\\d+(?:\\.\\d+)?)`)?.[1] ?? NaN);
+    const lb = Number(find(p, POUND)?.[1] ?? NaN) / 2.2046;
+    if (!(Math.abs(n - kg) < 0.5) && !(Math.abs(lb - kg) < 0.5)) continue;
+    // "Weight 71 kg today, it was 74 last visit": today settles it.
+    if (find(p, "today|aaj|abhi|now|आज|अभी|innaikku|இன்னைக்கு") && !find(p, "birth|born|paida|जन्म|पैदा")) return "now";
+    if (find(p, "pichhli baar|pichli baar|last time|last visit|last month|पिछली बार|pona thadava|போன தடவை")) best = "last";
+    else if (find(p, `${BEFORE_NOW}|${NOT_TODAY}`)) best ??= "no";
+    else return "now";
+  }
+  return best;
+}
 export type Measure = { what: "Age" | "Weight"; n: number; text: string; start: number; end: number };
 /** The patient's age or weight in plain words. Never a father's age, an old weight, or how long something has lasted. */
 export function measuresIn(text: string): Measure[] {
@@ -145,8 +165,10 @@ export function measuresIn(text: string): Measure[] {
     else if (months > 0 && months <= 36) out.push({ what: "Age", n: months / 12, text: `${months} ${months === 1 ? "month" : "months"}`, ...at });
     else if (weeks > 0 && weeks <= 60) out.push({ what: "Age", n: weeks / 52, text: `${weeks} ${weeks === 1 ? "week" : "weeks"}`, ...at });
     const near = (unit: string) => [`(?:${HEAVY}) (?:[^ ]+ ){0,2}${unit}`, `${unit} (?:[^ ]+ )?(?:${HEAVY})`, `(?:${LITTLE}) (?:[^ ]+ ){0,4}?${unit}`, `${unit} (?:ka|ki|का|की) (?:hai|है|${LITTLE})`, `(?<=^ )${unit}(?= $| (?:doctor|sir|madam|hai|है) )`];
-    if (find(p, BEFORE_NOW)) continue;
-    const [kg, lb] = [read(near(KILO)), read(near(POUND))];
+    // "Birth weight 2.8 kg", "68 kg earlier" and "don't lift more than 10 kg": each clause is looked at on its own, and none of these is today's weight.
+    const now = s.replace(/^[\p{L} ]{2,14}:\s*/u, "").split(CLAUSE).map((x) => plain(x)).filter((x) => !find(x, `${BEFORE_NOW}|${NOT_TODAY}`));
+    const weigh = (all: string[]) => Number(now.flatMap((x) => all.map((w) => find(x, w)?.slice(1).find((v) => /^\d/.test(v ?? "")))).find(Boolean) ?? NaN);
+    const [kg, lb] = [weigh(near(KILO)), weigh(near(POUND))];
     if (kg > 0 && kg <= 250) out.push({ what: "Weight", n: kg, text: `${kg} kg`, ...at });
     else if (lb > 0 && lb <= 550) out.push({ what: "Weight", n: Math.round((lb / 2.2046) * 10) / 10, text: `${Math.round((lb / 2.2046) * 10) / 10} kg (${lb} lb)`, ...at });
   }

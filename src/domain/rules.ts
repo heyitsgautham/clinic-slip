@@ -2,7 +2,7 @@
 
 import type { Amount, Evidence, FactLine, Mark, MedicineLine, Timing } from "./types";
 import type { Match, Strength } from "./medicines";
-import { INGREDIENT_ALIASES, liquidChoices, strengthChoices } from "./medicines";
+import { dropChoices, INGREDIENT_ALIASES, liquidChoices, strengthChoices } from "./medicines";
 import { mentionsIn } from "./orphans";
 import { find, plain } from "./text";
 import { onOtherDays } from "./line";
@@ -15,6 +15,8 @@ export type Working = {
   /** The strength used for sums. It may be one that isn't in our list. */
   strength: Strength | null;
   form: string | null;
+  /** Shared by the lines of one order with two strengths at two times. */
+  group?: string;
   /** The name came through the microphone or a recording, and nobody typed it. */
   byEar?: boolean;
 };
@@ -161,11 +163,11 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
     // Stop 5: a child's syrup with no strength, and dose by weight.
     if (child && systemic(w)) {
       const liquid = form === "syrup" || form === "drops" || line.amount.value?.unit === "ml";
-      const options = liquid ? liquidChoices(match.products) : strengthChoices(match.products, w.form);
-      if (liquid && !w.strength && (options.length > 1 || !match.products.length || line.name.state === "check")) {
+      const options = form === "drops" ? dropChoices(match.products, match.ingredients) : liquid ? liquidChoices(match.products) : strengthChoices(match.products, w.form);
+      if (liquid && !w.strength && (form === "drops" || options.length > 1 || !match.products.length || line.name.state === "check")) {
         // A stop always comes with something to tap.
         if (options.length && !line.strength.question && line.strength.state !== "doctor") line.strength = { ...line.strength, question: "Which strength?", choices: options };
-        put(w, { code: "child-dose", level: "stop", message: "Child's syrup strength not chosen.", source: "Dose by weight needs mg in each ml", evidence: line.evidence });
+        put(w, { code: "child-dose", level: "stop", message: `Child's ${form === "drops" ? "drops" : "syrup"} strength not chosen.`, source: "Dose by weight needs mg in each ml", evidence: line.evidence });
       }
       if (person.weightKg !== null) childDose(w, person.weightKg, put);
     }
@@ -232,7 +234,7 @@ export function applyRules(work: Working[], allergies: AllergyFact[], person: Pe
   const said = new Set<string>();
   for (const [ingredient, lines] of seen) {
     // The same tablet on other days of the week is one course in two lines.
-    if (lines.length < 2 || lines.every((a) => lines.every((b) => a === b || onOtherDays(a.line.timing.value, b.line.timing.value))) || stopped.has(ingredient) || !lines.some((w) => isOrder(w.line)) || /VITAMIN|FOLIC|COMPLEX|MINERALS|ZINC|CALCIFEROL|COBALAMIN/.test(ingredient)) continue;
+    if (lines.length < 2 || lines.every((a) => lines.every((b) => a === b || (!!a.group && a.group === b.group) || onOtherDays(a.line.timing.value, b.line.timing.value))) || stopped.has(ingredient) || !lines.some((w) => isOrder(w.line)) || /VITAMIN|FOLIC|COMPLEX|MINERALS|ZINC|CALCIFEROL|COBALAMIN/.test(ingredient)) continue;
     const id = lines.map((w) => w.line.id).join("|");
     if (said.has(id)) continue;
     said.add(id);

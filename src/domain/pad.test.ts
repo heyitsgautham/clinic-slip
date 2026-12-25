@@ -948,7 +948,8 @@ describe("words of an order that the model leaves out", () => {
   });
   test("an order filed as something already taken, and the other way round", () => {
     const start = one("Dolo 650 teen baar paanch din", { name: "Dolo", strength: "650", timing: "teen baar", duration: "paanch din", action: "taking" });
-    expect(line(start, "Dolo").name.question).toBe("Order Dolo? It may only be something already taken.");
+    // A dose with nothing about taking it already is an order. The words are read, and not the reader's label.
+    expect([line(start, "Dolo").status, line(start, "Dolo").name.question, line(start, "Dolo").timing.text]).toEqual(["new", undefined, "3 times a day"]);
     const yes = one("Dolo 650 teen baar paanch din", { name: "Dolo", strength: "650", timing: "teen baar", duration: "paanch din", action: "taking" }, { edits: [{ kind: "field", lineId: start.medicines[0].id, field: "name", text: "yes: that is right" }] });
     expect(yes.medicines[0].status).toBe("new");
     expect(line(one("Main roz Telma 40 leta hoon", { name: "Telma", strength: "40", timing: "roz" }), "Telma").name.question).toBe("Order Telma? It may only be something already taken.");
