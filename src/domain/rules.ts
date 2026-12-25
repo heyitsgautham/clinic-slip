@@ -326,6 +326,5 @@ function childDose(w: Working, kg: number, put: (w: Working, m: Omit<Mark, "line
     const byDose = dose >= day;
     const shown = byDose ? `${count(Math.round(x.dose / kg))} mg/kg a dose. Usual maximum ${c.dose}` : `${count(Math.round(x.day / kg))} mg/kg a day. Usual maximum ${c.day}`;
     put(w, { code: stop ? "dose-too-high" : "unusual", level: stop ? "stop" : "amber", message: `${nice(x.ingredient)} is ${shown}.`, source: c.source });
-    return;
   }
 }

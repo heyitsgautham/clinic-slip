@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import { allergyIn } from "./facts";
 import { buildPad } from "./pad";
 import { patientText } from "./patient-text";
+import { parseTiming, timingText } from "./parse";
 import { patientFact } from "./patient-fact";
 import type { Edit, MedicineLine, Pad, Patient, ProposedMedicine, Proposal, Segment } from "./types";
 
@@ -379,6 +380,9 @@ describe("the next visit", () => {
     expect(heard(words).value).toMatchObject({ days });
     expect(heard(words).value?.reason).toBeUndefined();
   });
+  test.each([["Review after 5 days or SOS.", 5], ["Review after 1 week, or sooner in 48 hours if breathing gets worse.", 7], ["Review in 10 days, or if not better in 3 days come sooner", 10], ["Review in 5 days, or come back in 2 days if fever persists.", 5], ["1 hafte baad dikhana, agar bukhar na utre to 2 din mein aa jana.", 7]])("%s: the plan is the date with no if", (words, days) => {
+    expect(heard(words).value).toEqual({ days, date: expect.any(String) });
+  });
   test.each([["Review after 3 days if not better", "better"], ["Come back in 3 days if the fever continues", "stays:fever"], ["Teen din baad aana agar bukhar na utre", "stays:fever"]])("%s hangs on the if", (words, reason) => expect(heard(words).value).toMatchObject({ days: 3, reason }));
   test("what a date can't say stands as it was typed", () => {
     for (const text of ["3 days, sooner if breathing gets worse", "in 48 hours with the CBC report"]) expect(typedReview(text)).toMatchObject({ value: null, text, state: "doctor" });
@@ -399,6 +403,64 @@ describe("where it goes, when that is not the mouth", () => {
     expect(patientText(typed("Enterogermina 1 vial twice a day for 3 days"), "en")).toBe("2 times a day. 1 vial. For 3 days.");
     expect(patientText(typed("Inj Monocef 1 g IV BD for 5 days"), "en")).toMatch(/injection/i);
   });
+});
+
+describe("words a typed line can't lose", () => {
+  test.each(["Do not restart Telma 40 once daily", "If fever above 101 take Dolo 650 one tablet every 8 hours", "Half tablet Telma 40 at night"])("%s prints whole, with no schedule of its own beside it", (t) => {
+    const line = typed(t);
+    expect([line.asSaid?.text, line.timing.text, line.amount.text]).toEqual([t, "", ""]);
+    expect(patientText(line, "hi")).toContain(t);
+  });
+  test.each([["Dolo 650 1 tablet now then PRN", "1 tablet now then PRN"], ["Betadine gargle 10 ml diluted 1:1 with water twice daily", "10 ml diluted 1:1 with water twice daily"]])("%s", (t, words) => expect(patientText(typed(t), "en")).toContain(words));
+  test.each(["Tab Dolo 650 TDS", "Start Telma 40 OD", "1. Tab. Telma 40 OD", "Continue Telma 40 OD"])("%s needs none", (t) => expect(typed(t).asSaid).toBeUndefined());
+});
+
+describe("respules", () => {
+  test.each([["Budecort one respule twice daily", "", "1 respule"], ["Budecort 0.5 mg 1 respule BD", "0.5 mg", "1 respule"], ["Foracort half a respule twice daily", "", "½ respule"], ["Duolin 2 respules twice daily", "", "2 respules"], ["Budecort 0.5 respule BD", "0.5 mg/ml", ""]])("%s", (t, strength, amount) => {
+    const line = typed(t);
+    expect([line.strength.text, line.amount.text]).toEqual([strength, amount]);
+    expect(patientText(line, "en")).toMatch(/Breathe it in/);
+  });
+  // One is what a blank already means, as it is for a tablet.
+  test.each([["one respule", ["", "1 respule"]], ["two respules", ["2 respules"]], ["half a respule", ["½ respule"]]])("%s never becomes a strength, whichever field the reader puts it in", (count, shown) => {
+    const text = `Nebulise with Budecort ${count} twice daily for five days`;
+    for (const more of [{ strength: count.split(" ")[0] }, { strength: count }, { amount: count }, {}]) {
+      const med: ProposedMedicine = { quotes: [{ segmentId: "s1", quote: text }], action: "start", name: "Budecort", strength: null, form: count.split(" ").at(-1)!, amount: null, timing: "twice daily", food: null, duration: "five days", condition: null, route: null, side: null, previously: null, ...more };
+      const line = buildPad({ proposal: { ...empty, medicines: [med] }, segments: [{ id: "s1", source: "text", startMs: 0, endMs: 0, text, heard: [] }], patient: { id: "p", name: "", ageYears: 40, sex: null, weightKg: null, vitals: {}, lang: "en" }, previous: null, edits: [], habits: { medicines: [], corrections: {} }, today: "2026-12-25" }).medicines[0];
+      expect([line.strength.text, line.strength.question], JSON.stringify(more)).toEqual(["", "Which strength?"]);
+      expect(shown, JSON.stringify(more)).toContain(line.amount.text);
+    }
+  });
+  test("rinsing after an inhaler is not a gargle", () => {
+    const words = patientText(typed("Foracort 200 2 puffs BD rinse mouth"), "en");
+    expect(words).toMatch(/rinse mouth.*Breathe it in/);
+    expect(words).not.toMatch(/spit/);
+  });
+});
+
+describe("a new pattern typed over an old dose", () => {
+  test.each([["Telma 40 1-0-0", ["1/2-0-0"], "½ tablet"], ["Dolo 650 1-1-1", ["2-0-2"], "2 tablets"], ["Dolo 650 1-1-1", ["2-0-1"], ""], ["Dolo 650 1 tablet TDS", ["1/2-0-0", "twice daily"], "½ tablet"], ["Dolo 650 2 tablets TDS", ["morning"], "2 tablets"], ["Dolo 650 2-2-2-2", ["1-1-1"], "1 tablet"], ["Telma 40 half tablet in the morning", ["1-0-1"], "1 tablet"]])("%s, then %j", (t, edits, amount) => {
+    expect(pad([add(t), ...edits.map((text) => ({ kind: "field" as const, lineId: "x1", field: "timing" as const, text }))]).medicines[0].amount.text).toBe(amount);
+  });
+});
+
+describe("small rules that must not hide a big one", () => {
+  const child = { ageYears: 2, weightKg: 10 };
+  test("every substance in a child's syrup is checked, not only the first", () => {
+    expect(stops(pad([add("Combiflam syrup 7 ml QID for 3 days")], child)).join()).toMatch(/Paracetamol is 91 mg\/kg a day/);
+  });
+  test("a name sold as different medicines asks, even when no strength fits", () => {
+    expect(stops(pad([add("Medzole 40 1-0-0")])).join()).toMatch(/different medicines/);
+  });
+  test("a pattern the page writes is a pattern it can read", () => {
+    for (const [morning, noon, night] of [[1, 0.5, 1.5], [1.5, 0, 1.5], [2.5, 0, 0], [0, 0, 1.5], [0.5, 0, 0.5]]) {
+      const t = { kind: "daily" as const, morning, noon, evening: 0, night };
+      expect(parseTiming(timingText(t)).value).toEqual(t);
+    }
+    expect(typed("Amlong 5 ½-0-0").timing.value).toMatchObject({ morning: 0.5 });
+    expect(typed("Amlong 5 1/2-0-1/2").timing.value).toMatchObject({ morning: 0.5, night: 0.5 });
+  });
+  test("NKA is no allergy", () => expect(allergyIn("NKA")).toBeNull());
 });
 
 describe("a meal typed as the food", () => {

@@ -510,7 +510,9 @@ export function readLeftovers(c: Leftover): void {
         const field = line[x.field] as Field<unknown>;
         // "Before breakfast" is a time and a food at once.
         const shared = x.field === "food" && line.timing.evidence.some((e) => e.segmentId === s.seg.id && e.start < x.end && x.start < e.end);
-        if ((!open(x) && !shared) || x.same || x.label === "Ongoing") continue;
+        // "Two respules" is a count and a form at once.
+        const formToo = x.field === "amount" && line.form.evidence.some((e) => e.segmentId === s.seg.id && e.start > x.start && e.end === x.end) && open({ start: x.start, end: Math.min(...line.form.evidence.filter((e) => e.segmentId === s.seg.id && e.end === x.end).map((e) => e.start)) });
+        if ((!open(x) && !shared && !formToo) || x.same || x.label === "Ongoing") continue;
         if (field.text || field.state === "doctor" || seen.has(x.field) || (field.question && !/^Which strength|^How (?:often|many)/.test(field.question))) continue;
         seen.add(x.field);
         const others = (field.choices ?? []).filter((d) => d.label !== x.label);
@@ -559,7 +561,7 @@ export function readLeftovers(c: Leftover): void {
         }
       }
       // "Telma 40 do raat ko": two of whatever it comes as. One is what a blank already means.
-      const unit = unitForForm(b.form ?? "") ?? "tablet";
+      const unit = unitForForm(b.form ?? "") ?? (b.form === "respule" ? "respule" : "tablet");
       const capped = mask(s.seg.text, start, end);
       const lone = inside.find((w, i) => capped.slice(w.start, w.end).trim() && w.n !== undefined && w.n !== 1 && w.n > 0 && w.n <= 3 && w.spoken && open(w) && COUNTED.has(unit) && !isInsulin(b) && numbersIn(s.seg.text.slice(w.start, inside[i + 1]?.end ?? w.end))[0]?.kind === "bare" && (!inside[i + 1] || !unknownTimingWords(s.seg.text.slice(inside[i + 1].start, inside[i + 1].end)).length));
       if (lone && !line.amount.text && !line.amount.question && !seen.has("amount") && line.timing.value?.kind !== "daily") {

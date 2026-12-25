@@ -56,7 +56,7 @@ export function sentence(text: string, start: number, end: number): { start: num
   return { start: from, end: text.length, index };
 }
 
-const NONE_AT_START = /^\s*(?:no|nil|none|nkda|denies|denied|not)\b/i;
+const NONE_AT_START = /^\s*(?:no|nil|none|nkda|nka|denies|denied|not)\b/i;
 const NONE_AT_END = /(?:[:,;-]|\bis|\ballergy|\ballergic)\s*(?:no|nil|none|denied|negative|absent|nahi|nahin|नहीं|இல்லை)\s*\.?\s*$/iu;
 const BUT = /\b(?:except(?: for)?|but|only|apart from|other than)\b(.*)$/i;
 /**

@@ -339,7 +339,9 @@ function readWhole(t: Raw[], i: number): { value: number; next: number } | null 
     const part = joined || !spoken ? partAt(t, at, joined) : null;
     // "Morning 1 and 1/2 at night" is one in the morning and a half at night.
     const split = joined && part && SLOT_WORD.has(t[i - 1]?.f ?? "") && SLOT_WORD.has(t[part.next]?.f === "at" || t[part.next]?.f === "in" ? "night" : (t[part.next]?.f ?? ""));
-    if (part && !split) return { value: first + part.value, next: part.next };
+    // "Amlong 5 1/2-0-1/2": the 5 is how strong it is, and the half opens the pattern.
+    const opens = !joined && first > 3 && part && /^[-–—+]$/.test(t[part.next]?.w ?? "");
+    if (part && !split && !opens) return { value: first + part.value, next: part.next };
   }
 
   if (t[next] && HUNDRED.has(t[next].f)) {

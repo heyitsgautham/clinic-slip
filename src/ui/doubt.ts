@@ -23,7 +23,7 @@ const isOpen = (m: Mark) => m.level !== "note" && !m.kept;
 /** Open marks on a line, with the ones that cover several lines at once. A question about "same medicines" covers each copied line. */
 export const openMarks = (pad: Pad, line: MedicineLine): Mark[] => [
   ...line.marks.filter(isOpen),
-  ...visitMarks(pad).filter((m) => isOpen(m) && (m.lineIds.includes(line.id) || (!m.lineIds.length && line.status === "continue"))),
+  ...visitMarks(pad).filter((m) => isOpen(m) && m.lineIds.includes(line.id)),
 ];
 
 const inDoubt = (line: MedicineLine) => ASKED.some((key) => line[key]?.state === "check");

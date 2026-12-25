@@ -1,7 +1,7 @@
 // "Come back if the fever continues beyond 3 days" is a date and a reason. This reads the reason.
 // The reason is kept as a short code, so both halves of the page can say it from the checked phrases.
 
-import { ILL } from "./parse";
+import { ILL, parseReview } from "./parse";
 import { CONDITIONS, PHRASES } from "./patient-text";
 import { find, plain } from "./text";
 import type { PatientLang } from "./types";
@@ -27,8 +27,15 @@ const OR_IF = /^ ?(?:or|ya|या) (?:if|when|sos|prn|agar|jab|zaroorat|zarurat|
 export function plannedPart(clause: string): string {
   const next = "(?:come|return|report|call|visit|sooner|earlier|before|immediately|at once|straight|right away|if|when|sos|prn|agar|jab|zaroorat|zarurat|turant|jaldi|pehle|pahle|अगर|जब|जरूरत|ज़रूरत|तुरंत|जल्दी|पहले|udane|உடனே)";
   // "If fever or cough persists" is one clause, so an "or" parts two of them only before a new "come" or "if".
-  const parts = clause.split(new RegExp(`[,;.।\\n/]\\s*|\\s+(?=(?:else|otherwise|warna|वरना|illana|இல்லனா)\\s)|\\s+(?=(?:or|but|and|ya|aur|lekin|या|और|लेकिन)\\s+${next}(?:\\s|$))|\\s+(?=(?:sooner|earlier)\\s)`, "iu"));
-  const planned = parts.filter((x, i) => !find(plain(x), SOONER) && !(i > 0 && OR_IF.test(plain(x)) && !find(plain(parts.slice(0, i).join(" ")), IF)));
+  const parts = clause.split(new RegExp(`[,;.।\\n/]\\s*|\\s+(?=(?:else|otherwise|warna|वरना|illana|இல்லனா)\\s)|\\s+(?=(?:or|but|and|ya|aur|lekin|या|और|लेकिन)\\s+${next}(?![\\p{L}\\p{N}]))|\\s+(?=(?:sooner|earlier)\\s)`, "iu"));
+  const dated = (x: string) => !!parseReview(x, "2026-01-01").value;
+  const planned = parts.filter((x, i) => {
+    const words = plain(x);
+    const before = parts.slice(0, i).join(", ");
+    if (find(words, SOONER)) return false;
+    // "5 days, or come back in 2 days if fever persists": the plan is the date with no "if" of its own.
+    return !(i > 0 && (OR_IF.test(words) || (find(words, IF) && dated(x) && dated(before))) && !find(plain(before), IF));
+  });
   return planned.length === parts.length ? clause : planned.join(", ");
 }
 

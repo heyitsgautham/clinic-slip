@@ -43,6 +43,8 @@ A wrong word here could harm someone.
 | drops | drops | बूंदें | சொட்டுகள் |  |
 | puff | puff | पफ | பஃப் |  |
 | puffs | puffs | पफ | பஃப் |  |
+| respule | respule | रेस्प्यूल | ரெஸ்பியூல் |  |
+| respules | respules | रेस्प्यूल | ரெஸ்பியூல் |  |
 | unit | unit | यूनिट | யூனிட் |  |
 | units | units | यूनिट | யூனிட் |  |
 | sachet | sachet | पैकेट | பாக்கெட் |  |

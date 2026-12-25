@@ -463,7 +463,9 @@ export function matchMedicine(heard: string, opts: MatchOptions = {}): Match {
 function settle(all: Product[], name: string, opts: MatchOptions, strengthOk: (p: Product) => boolean, formOk: (p: Product) => boolean, list: MedicineList): Match {
   // Strength and form decide between two medicines with one name, when only one of them can fit.
   const fit = all.filter((p) => strengthOk(p) && formOk(p));
-  let pool = fit.length ? fit : all;
+  // "Medzole 40" fits no Medzole. The one with no strength on file must not win because the others were ruled out.
+  const byDefault = !opts.form && !!opts.strength && fit.every((p) => !p.strengths.length) && all.some((p) => p.strengths.length && !sameSet(p.ingredients, fit[0]?.ingredients ?? []));
+  let pool = fit.length && !byDefault ? fit : all;
   if (!opts.form) {
     // "Sinarest" alone is the tablet. The same maker's nasal spray, eye drops or injection needs saying.
     const oral = pool.filter((p) => ORAL.has(p.form.replace("~", "")));

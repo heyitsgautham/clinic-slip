@@ -53,9 +53,11 @@ const UNITS: [Amount["unit"], string][] = [
   ["spoon", SPOONS],
   ["drop", "drop|drops|boond|boondein|boonde|bund|बूंद|बूंदें|sottu|chottu|சொட்டு|gtt|gtts"],
   ["puff", "puff|puffs|पफ|பஃப்|rotacap|rotacaps|inhalation|inhalations|spray|sprays"],
+  ["respule", "respule|respules|nebule|nebules|रेस्प्यूल|ரெஸ்பியூல்"],
   ["unit", "unit|units|iu|u|यूनिट|யூனிட்"],
   ["sachet", "sachet|sachets|packet|packets|pudiya|पैकेट|पुड़िया|பாக்கெட்"],
 ];
+const RESPULE = UNITS.find(([u]) => u === "respule")![1];
 const UNIT_WORDS = UNITS.map(([, w]) => w).join("|");
 const COUNTED_WORDS = UNITS.filter(([u]) => u === "tablet" || u === "capsule" || u === "puff").map(([, w]) => w).join("|");
 const N = "\\d+(?:\\.\\d+)?";
@@ -94,9 +96,10 @@ export function perDay(t: Timing | null): number | null {
 function pattern(whole: string): Timing | null {
   const text = blankStamps(whole);
   // 1-0-1, 1+0+1, ½-0-½, 20-0-10, 1-1-1-1. An "x" starts a length, as in "1-0-1 x 5 days".
-  const m = /(?<![\d./-])((?:\d+(?:\.\d+)?|[½¼¾]|1\/2)(?:\s*[-–—+]\s*(?:1\/2|\d+(?:\.\d+)?|[½¼¾])){2,3})(?![\d/-]|\s*mg)/u.exec(text);
+  // A slot may be "1½", which is how the page itself writes one and a half. The first slot takes no space, because "Amlong 5 ½-0-0" is half a tablet.
+  const m = /(?<![\d./-])((?:[1-9][½¼¾]|1\/2|\d+(?:\.\d+)?|[½¼¾])(?:\s*[-–—+]\s*(?:[1-9](?: ?[½¼¾]| 1\/2)|1\/2|\d+(?:\.\d+)?|[½¼¾])){2,3})(?![\d/½¼¾-]|\s*mg)/u.exec(text);
   if (m) {
-    const v = m[1].split(/\s*[-–—+]\s*/).map((p) => ({ "½": 0.5, "1/2": 0.5, "¼": 0.25, "¾": 0.75 })[p] ?? Number(p));
+    const v = m[1].split(/\s*[-–—+]\s*/).map((p) => { const part = /1\/2$|[½¼¾]$/.exec(p)?.[0] ?? ""; return Number(p.slice(0, p.length - part.length) || 0) + (({ "½": 0.5, "1/2": 0.5, "¼": 0.25, "¾": 0.75 } as Record<string, number>)[part] ?? 0); });
     // "1-0-1-5 days": the last number is the length, not a fourth dose.
     if (find(` ${plain(text.slice(m.index + m[0].length)).trim().split(" ")[0]} `, SPAN_WORDS)) v.pop();
     if (v.length >= 3 && v.some((x) => x > 0) && v.every((x) => x <= 200)) return v.length === 4 ? daily(v[0], v[1], v[2], v[3]) : daily(v[0], v[1], 0, v[2]);
@@ -478,8 +481,8 @@ export function parseQuantity(said: string, form?: string | null): Parsed<Amount
   if (/\d\s*[-–+]\s*\d/.test(text) && !find(s, UNIT_WORDS)) return none();
   const apply = find(s, "lagana|lagao|lagaana|lagaye|lagayein|laga|apply|application|thin layer|लगाना|लगाएं|लगाए|लगाओ|thadavunga|போடவும்|தடவவும்");
   for (const [unit, words] of UNITS) {
-    const m = find(s, `(${N}) ?(?:${words})`);
-    if (!m) continue;
+    const m = find(s, unit === "respule" ? `(${N}) (?:an? )?(?:${words})` : `(${N}) ?(?:${words})`);
+    if (!m || (unit === "respule" && /\d\.\d/.test(said))) continue;
     const value = Number(m[1]);
     // "Dolo 650 tablet" is a strength and a form, not 650 tablets.
     if (value <= 0 || (value > 10 && (unit === "tablet" || unit === "capsule"))) return none();
@@ -812,10 +815,14 @@ export function numbersIn(text: string): SaidNumber[] {
     else if (x.n > 10 && has(COUNTED_WORDS)) kind = "bare";
     // "Uprise D3 60000 IU" is how strong the capsule is, and nobody injects 200 units of insulin at a time.
     else if (u?.unit === "iu" && x.n >= 200) kind = "strength";
+    // "Budecort 0.5 respule" is how strong. "One respule" and "half a respule" are how many, and "one" once printed as 1 mg.
+    else if (has(RESPULE) && /\d\.\d/.test(text.slice(x.start, x.end))) kind = "bare";
+    else if (nextWord === "a" && find(` ${t[i + 2]?.c ?? ""} `, RESPULE)) kind = "amount";
     else if (nextWord === "ml" || has(UNIT_WORDS)) kind = "amount";
     else if (u && nextWord !== "h") kind = "strength";
     const withUnit = kind !== "bare";
-    out.push({ n: x.n * (kind === "strength" ? (u?.times ?? 1) : 1), kind, start: x.start, end: withUnit ? t[i + 1].end : x.end, unit: withUnit ? nextWord : "" });
+    const unitAt = t[kind === "amount" && nextWord === "a" ? i + 2 : i + 1];
+    out.push({ n: x.n * (kind === "strength" ? (u?.times ?? 1) : 1), kind, start: x.start, end: withUnit ? unitAt.end : x.end, unit: withUnit ? unitAt.c : "" });
   });
   return out;
 }

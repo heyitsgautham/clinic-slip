@@ -113,7 +113,7 @@ describe("things the page must not lose", () => {
     const p = read(["See me in ten days. Come earlier if your eyes swell."], [], { review: { q: "1|See me in ten days", t: "10 days" } });
     expect(p.advice.map((a) => a.text)).toEqual(["Come earlier if your eyes swell"]);
   });
-  test.each(["Paanch din baad dikhana, bukhar na utre to pehle aa jana", "Review after 5 days or SOS", "Review after one week or if symptoms worsen"])("%s keeps what brings them back sooner", (text) => {
+  test.each(["Paanch din baad dikhana, bukhar na utre to pehle aa jana", "Review after 5 days or SOS", "Review after one week or if symptoms worsen", "Review in 5 days, or come back in 2 days if fever persists"])("%s keeps what brings them back sooner", (text) => {
     expect(read([text], [], { review: { q: `1|${text}`, t: "x" } }).advice.map((a) => a.text)).toEqual([text]);
   });
   test("a medicine taken twice daily or if pain is not a visit", () => expect(read(["Dolo 650 twice daily or if pain"], [med("start", ["1|Dolo 650 twice daily or if pain"], "Dolo 650")]).advice).toEqual([]));

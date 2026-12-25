@@ -13,7 +13,7 @@ A fourth agent tested the version after that. **28 of its 90 fairly chosen visit
 |---|---|---|---|---|---|
 | **When the run ended**, right | 161 of 212 (76%) | 69 of 80 (86%) | 29 of 35 (83%) | 76 of 90 (84%) | 285 of 312 (91%) |
 | **When the run ended**, cases with a silent mistake | 20 | 7 | 4 | 3 | 5 |
-| Today, right | 204 of 212 (96%) | 79 of 80 (99%) | 35 of 35 (100%) | 80 of 90 (89%) | 301 of 312 (96%) |
+| Today, right | 204 of 212 (96%) | 79 of 80 (99%) | 35 of 35 (100%) | 80 of 90 (89%) | 302 of 312 (97%) |
 | Today, cases with a silent mistake | 0 | 1 | 0 | 0 | 0 |
 | Typical delay | 0.52 s | 0.42 s | 0.55 s | 0.50 s | 0.49 s |
 | Slowest 1 in 20 | 0.88 s | 0.56 s | 0.74 s | 1.00 s | 0.83 s |
@@ -33,7 +33,7 @@ One pass through a test hides a mistake that comes and goes, so every case up to
 
 | Cases | Same medicine lines every time | Right every time | Silent mistake in the first run | Silent mistake in any run |
 |---|---|---|---|---|
-| First round | 217 of 232 (94%) | 212 of 232 (91%) | 0 | 0 |
+| First round | 217 of 232 (94%) | 213 of 232 (92%) | 0 | 0 |
 | Later rounds, written to be hard | 287 of 292 (98%) | 279 of 292 (96%) | 0 | 0 |
 | The testers' own sentences | 76 of 80 (95%) | 78 of 80 (98%) | 1 | 1 |
 
@@ -94,10 +94,10 @@ Under load a visitor can get any model in the app, so all four ran the final set
 
 | Model | All cases, right | Silent cases | New held back, right | Silent cases | Testers' sentences, right | Silent cases | No answer | Typical | Slowest 1 in 20 |
 |---|---|---|---|---|---|---|---|---|---|
-| deepseekv4.1-flash-1017-interactive | 585 of 614 (95%) | 0 | 204 of 212 (96%) | 0 | 114 of 115 (99%) | 1 | 0 | 0.51 s | 0.89 s |
-| deepseekv4.1-flash-1214 | 571 of 614 (93%) | 2 | 201 of 212 (95%) | 0 | 112 of 115 (97%) | 2 | 0 | 0.64 s | 1.43 s |
-| deepseekv4.1-flash-1017 | 570 of 614 (93%) | 2 | 201 of 212 (95%) | 0 | 113 of 115 (98%) | 1 | 0 | 0.66 s | 1.49 s |
-| gemma4, not used | 400 of 440 (91%) | 9 | 99 of 104 (95%) | 2 | 78 of 80 (98%) | 0 | 0 | 0.62 s | 1.33 s |
+| deepseekv4.1-flash-1017-interactive | 586 of 614 (95%) | 0 | 204 of 212 (96%) | 0 | 114 of 115 (99%) | 1 | 0 | 0.51 s | 0.89 s |
+| deepseekv4.1-flash-1214 | 572 of 614 (93%) | 2 | 201 of 212 (95%) | 0 | 112 of 115 (97%) | 2 | 0 | 0.64 s | 1.43 s |
+| deepseekv4.1-flash-1017 | 571 of 614 (93%) | 2 | 201 of 212 (95%) | 0 | 113 of 115 (98%) | 1 | 0 | 0.66 s | 1.49 s |
+| gemma4, not used | 401 of 440 (91%) | 9 | 99 of 104 (95%) | 2 | 78 of 80 (98%) | 0 | 0 | 0.62 s | 1.33 s |
 
 The page's own checks cause some of these failures. Before the page, the reader's answer alone was right in 571 of 614 (93%) on deepseekv4.1-flash-1017-interactive, 562 of 614 (92%) on deepseekv4.1-flash-1214, 561 of 614 (91%) on deepseekv4.1-flash-1017, 399 of 440 (91%) on gemma4.
 Each model got one try per case, with no help from the next one. The instructions were tuned on the first model only.
@@ -125,9 +125,9 @@ Each model got one try per case, with no help from the next one. The instruction
 
 | Run | New held back, right | Silent cases | Testers' sentences, right | Silent cases | All of ours, right | Silent cases | Typical |
 |---|---|---|---|---|---|---|---|
-| 1 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 1 | 497 of 524 (95%) | 0 | 0.49 s |
-| 2 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 0 | 496 of 524 (95%) | 0 | 0.48 s |
-| 3 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 1 | 498 of 524 (95%) | 0 | 0.49 s |
+| 1 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 1 | 498 of 524 (95%) | 0 | 0.49 s |
+| 2 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 0 | 497 of 524 (95%) | 0 | 0.48 s |
+| 3 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 1 | 499 of 524 (95%) | 0 | 0.49 s |
 
 Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the patient or the new-patient question.
 
@@ -188,7 +188,6 @@ Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the
 | referral | 6 | 5 | 0 | 0.53 s | 0.55 s |
 | child | 7 | 6 | 0 | 0.51 s | 0.63 s |
 | instructions | 7 | 6 | 0 | 0.41 s | 0.47 s |
-| units | 8 | 7 | 0 | 0.39 s | 0.60 s |
 | not-an-order | 9 | 8 | 0 | 0.45 s | 0.56 s |
 | repeat | 9 | 8 | 0 | 0.49 s | 1.04 s |
 | return-visit | 24 | 22 | 0 | 0.42 s | 0.64 s |
@@ -203,6 +202,7 @@ Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the
 | wrong-person | 6 | 6 | 0 | 0.59 s | 0.65 s |
 | brand-names | 9 | 9 | 0 | 0.38 s | 0.65 s |
 | strength | 7 | 7 | 0 | 0.42 s | 0.53 s |
+| units | 8 | 8 | 0 | 0.39 s | 0.60 s |
 | timing | 7 | 7 | 0 | 0.35 s | 0.50 s |
 | taper | 9 | 9 | 0 | 0.51 s | 0.69 s |
 | correction | 9 | 9 | 0 | 0.45 s | 0.61 s |
@@ -245,13 +245,13 @@ The first round's 232 cases and the instructions of that time, scored with today
 
 | Model | Host | Held back, right | Held back, silent cases | Tuned on, right | Tuned on, silent cases | No answer | Typical | Slowest 1 in 20 |
 |---|---|---|---|---|---|---|---|---|
-| deepseekv4.1-flash-1017-interactive | Sarvam | 77 of 90 (86%) | 1 | 130 of 142 (92%) | 3 | 0 | 0.49 s | 0.97 s |
-| deepseekv4.1-flash-1214 | Sarvam | 74 of 90 (82%) | 2 | 131 of 142 (92%) | 1 | 0 | 0.56 s | 1.26 s |
-| gemma4 | Sarvam | 80 of 90 (89%) | 3 | 128 of 142 (90%) | 0 | 0 | 0.57 s | 1.22 s |
+| deepseekv4.1-flash-1017-interactive | Sarvam | 77 of 90 (86%) | 1 | 131 of 142 (92%) | 3 | 0 | 0.49 s | 0.97 s |
+| deepseekv4.1-flash-1214 | Sarvam | 74 of 90 (82%) | 2 | 132 of 142 (93%) | 1 | 0 | 0.56 s | 1.26 s |
+| gemma4 | Sarvam | 80 of 90 (89%) | 3 | 129 of 142 (91%) | 0 | 0 | 0.57 s | 1.22 s |
 | sarvam-105b | Sarvam | 45 of 90 (50%) | 10 | 84 of 142 (59%) | 19 | 1 | 0.35 s | 0.68 s |
-| gemini-3.5-flash | Google, asia-south1 | 78 of 90 (87%) | 3 | 133 of 142 (94%) | 0 | 0 | 1.11 s | 1.75 s |
-| gemini-3.7-flash | Google, global | 82 of 90 (91%) | 0 | 124 of 142 (87%) | 2 | 13 | 2.70 s | 7.51 s |
-| gemini-3.5-flash-lite | Google, asia-south1 | 70 of 90 (78%) | 4 | 114 of 142 (80%) | 6 | 0 | 0.81 s | 1.38 s |
+| gemini-3.5-flash | Google, asia-south1 | 78 of 90 (87%) | 3 | 134 of 142 (94%) | 0 | 0 | 1.11 s | 1.75 s |
+| gemini-3.7-flash | Google, global | 82 of 90 (91%) | 0 | 125 of 142 (88%) | 2 | 13 | 2.70 s | 7.51 s |
+| gemini-3.5-flash-lite | Google, asia-south1 | 70 of 90 (78%) | 4 | 115 of 142 (81%) | 6 | 0 | 0.81 s | 1.38 s |
 | gemini-3.1-flash-lite | Google, global | 74 of 90 (82%) | 5 | 123 of 142 (87%) | 7 | 0 | 1.20 s | 1.52 s |
 
 Low thinking on the chosen model was tried once on the tuning half: 5 times slower (2.6 s typical), 13 of 129 with no answer, and not more accurate.
@@ -355,8 +355,6 @@ None.
   - missed: Rejoint amount: 1 tablet
 - **return-only-if-needed** (return-visit). Runs: seen, seen, seen.
   - missed: return visit: 7
-- **practice-nebulise** (units). Runs: seen, seen, seen.
-  - missed: Duolin amount: 1 respule
 - **practice-allergy-answered-yes** (allergy). Runs: right, seen, right.
   - missed: complaint: fever (in the tray)
 - **r2-stress-only** (facts). Runs: seen, seen, seen.

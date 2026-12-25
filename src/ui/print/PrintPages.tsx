@@ -514,7 +514,7 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
   };
   // Common advice has a checked phrase in each language. Everything else stays as it was said, because a guess could be wrong.
   line("t-tests", t.titleTests, pad.tests, ", ");
-  line("t-advice", t.titleAdvice, pad.advice, ". ");
+  line("t-advice", t.titleAdvice, pad.advice, lang === "hi" ? "। " : ". ");
   const { review } = pad;
   // Typed by hand and more than a date, it stands here as it does on the chemist's half.
   if (!review.value && review.state === "doctor" && review.text) blocks.push({ key: "t-back", node: <p className="t-line"><b>{t.titleReview}:</b> <Words list={[review.text]} /></p> });

@@ -268,7 +268,7 @@ function leftInEnglish(text: string): boolean {
 export function readToYou(pad: Pick<Pad, "medicines" | "advice"> & Partial<Pick<Pad, "review">>, lang: PatientLang, segments: Segment[]): string | null {
   if (lang === "en") return null;
   const typed = (l: MedicineLine) => [l.amount, l.timing, l.food, l.duration].filter((f) => !f.value && f.text !== "units").map((f) => f.text);
-  const own = (l: MedicineLine) => [l.asSaid?.text, ...typed(l), l.condition.text && !conditionPhrase(l.condition.text) ? l.condition.text : "", ...(l.steps ?? []).map((s) => s.said ?? "")];
-  const words = [...pad.medicines.filter((l) => l.status !== "cancelled" && l.status !== "taking").flatMap(own), ...pad.advice.map((f) => namedPhrase(f.text, lang) ? "" : patientFact(f, lang, segments)), pad.review && !pad.review.value && pad.review.state === "doctor" ? pad.review.text : ""];
+  const own = (l: MedicineLine) => [l.asSaid?.text, ...typed(l), l.condition.text && !conditionPhrase(l.condition.text) ? l.condition.text : "", ...(l.steps ?? []).map((s) => s.said ?? (s.timing || s.amount ? "" : s.text))];
+  const words = [...pad.medicines.filter((l) => l.status !== "cancelled" && l.status !== "taking").flatMap(own), ...pad.advice.map((f) => namedPhrase(f.text, lang) ? "" : patientFact(f, lang, segments)), pad.review && !pad.review.value && pad.review.state === "doctor" ? pad.review.text : "", /^words:(.*)/.exec(pad.review?.value?.reason ?? "")?.[1] ?? ""];
   return words.some((w) => !!w && leftInEnglish(w)) ? PHRASES[lang].readToYou : null;
 }

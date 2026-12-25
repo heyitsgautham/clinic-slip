@@ -159,7 +159,7 @@ export type Timing =
   /** `maxPerDay` is a number of times. `most` is a limit in tablets, puffs or ml: "not more than 4 capsules a day" is never 4 times. */
   | { kind: "asNeeded"; maxPerDay?: number; most?: Amount };
 
-export type Amount = { value: number; unit: "tablet" | "capsule" | "ml" | "drop" | "puff" | "unit" | "sachet" | "application" | "spoon"; /** Set when the words were spoons: 1 teaspoon is { value: 5, unit: "ml", spoons: 1, spoon: "tea" }. */ spoons?: number; spoon?: "tea" | "table" };
+export type Amount = { value: number; unit: "tablet" | "capsule" | "ml" | "drop" | "puff" | "respule" | "unit" | "sachet" | "application" | "spoon"; /** Set when the words were spoons: 1 teaspoon is { value: 5, unit: "ml", spoons: 1, spoon: "tea" }. */ spoons?: number; spoon?: "tea" | "table" };
 
 /** `from` is set for a range, so "10 to 14 days" is { days: 14, from: 10 }. */
 export type Duration = { days: number; from?: number } | { ongoing: true };
