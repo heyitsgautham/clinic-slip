@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { dolo, newPatient, order, paper, printButton, reader, type } from "./helpers";
+import { dolo, moveHand, newPatient, order, paper, printButton, reader, type } from "./helpers";
 
 test("opens on a finished visit with no microphone, no login and no call to our server", async ({ page }) => {
   const calls: string[] = [];
@@ -190,6 +190,7 @@ test("typing, changing and printing work with no connection after the first load
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(paper(page).getByText(/Dolo/).first()).toBeVisible();
   await expect(page.getByText(/^Offline/)).toBeVisible();
+  await moveHand(page);
   await printButton(page).click();
   await expect(page.locator(".handover .sheets > .sheet").first()).toBeVisible();
   await expect(page.locator(".handover .sheets > .sheet").getByText("SAMPLE ONLY. NOT FOR DISPENSING.").first()).toBeVisible();
@@ -252,6 +253,7 @@ test("a long prescription breaks between medicines, and every sheet says it is a
     await page.getByLabel("Medicine line").fill(`${name} 1-0-0 after food 5 days`);
     await page.getByRole("button", { name: "Add", exact: true }).click();
   }
+  await moveHand(page);
   await printButton(page).click();
   const sheets = page.locator(".handover .sheets > .sheet");
   await expect(sheets.first()).toBeVisible();

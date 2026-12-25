@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { newPatient, order, paper, reader } from "./helpers";
+import { newPatient, order, paper, printButton, reader } from "./helpers";
 
 // A real recording through a pretend microphone: 2 seconds of a sample voice, then quiet.
 const DIR = join(__dirname, "../../../.next/e2e-sound");
@@ -182,4 +182,32 @@ test("a waiting page gets its words after a reload, without being opened", async
   await expect(waiting.getByRole("button", { name: /Nitrofurantoin/ })).toBeVisible({ timeout: 15_000 });
   await expect(waiting).not.toContainText("still being read", { timeout: 15_000 });
   await expect(line(page)).toHaveCount(0);
+});
+
+test("finishing in one tab waits for the words another tab is still recording", async ({ page }) => {
+  await clinic(page);
+  await page.goto("/");
+  await newPatient(page);
+  await page.getByRole("button", { name: "Add a medicine" }).click();
+  await page.getByLabel("Medicine line").fill("Telma 40 OD 30 days");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const telma = (tab: Page) => paper(tab).getByRole("button", { name: /Telma/ }).first();
+  await expect(telma(page)).toBeVisible();
+  await speak(page);
+  await expect(light(page)).toBeVisible();
+
+  const other = await page.context().newPage();
+  await clinic(other);
+  await other.goto("/");
+  await other.getByRole("navigation", { name: "Pages not finished" }).getByRole("button").first().click();
+  await expect(telma(other)).toBeVisible();
+  await printButton(other).click();
+  await expect(other.getByText(/Some words have not been read yet/)).toBeVisible();
+  await other
+    .locator(".handover")
+    .getByRole("button", { name: /^Finish/ })
+    .click();
+  // The page is not signed under the tab that is recording, and its words still land.
+  await expect(line(page)).toBeVisible({ timeout: 20_000 });
+  await expect(telma(page)).toBeVisible();
 });

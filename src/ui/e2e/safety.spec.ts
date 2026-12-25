@@ -247,7 +247,7 @@ test("a reload the moment after Finish never brings the last patient back", asyn
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
-      return key === "visit" || key === "waiting" ? this.count() : put.call(this, value, key);
+      return String(key).startsWith("page:") ? this.count() : put.call(this, value, key);
     } as typeof put;
   });
   await finish(page);
@@ -408,7 +408,7 @@ test("a typed name that was seen before is offered, and nothing merges without a
   await name(page, "asha k");
   await expect(paper(page).locator(".allergy")).toContainText("not asked yet");
   await expect(page.getByText(/was here on/)).toBeVisible();
-  await page.getByRole("button", { name: "Same person" }).click();
+  await page.getByRole("button", { name: /^Same person/ }).click();
   await expect(paper(page).locator(".allergy")).toContainText("Sulfa, rash");
 });
 

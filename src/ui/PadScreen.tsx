@@ -17,6 +17,8 @@ import {
   finish,
   getState,
   hasUnread,
+  isElsewhere,
+  isListed,
   isStuck,
   markPrinted,
   micOff,
@@ -35,6 +37,7 @@ import {
   splitHere,
   startPage,
   stillArriving,
+  toCheck,
   undoEdit,
   usePad,
   useStore,
@@ -49,7 +52,7 @@ import { Bar, RepeatHint, TryList, TypePanel, waitingWords, type Typed } from ".
 import { Handover } from "./Handover";
 import { Credit } from "./Credit";
 import { Ask, Cross, Play, Plus, Square, Undo } from "./icons";
-import { plural, shortDate } from "./format";
+import { plural } from "./format";
 import { Paper, type View } from "./Paper";
 import { AddPanel, FactPanel, LinePanel, PatientPanel, PlaceWords, ReviewPanel, TrayPanel } from "./panels";
 
@@ -86,7 +89,7 @@ const useOnline = () =>
 
 export function PadScreen() {
   const store = useStore();
-  const { visit, settings, waiting, finished, trouble, reading, slow, photo, ready } = store;
+  const { visit, settings, waiting, finished, trouble, reading, slow, photo, ready, gone } = store;
   const phone = usePhone();
   const online = useOnline();
   const [view, setView] = useState<View | null>(null);
@@ -107,13 +110,16 @@ export function PadScreen() {
   const stops = openStops(pad);
   const second = replay.visit ? null : someoneElseAt(visit, pad);
   const who = whoIs(visit, pad);
-  const before = seenBefore(visit, who.name, finished);
+  const before = replay.visit ? [] : seenBefore(visit, who, finished);
+  const holding = stops.length + (before.length ? 1 : 0);
   const empty = !hasAnything(pad);
   const asks = openAsks(pad);
 
   useEffect(() => {
     void begin();
   }, []);
+
+  useEffect(() => stopStrayClicks(), []);
 
   // A late answer that was thrown away is worth one quiet line, then nothing.
   const [lateSeen, setLateSeen] = useState<number | null>(null);
@@ -289,7 +295,7 @@ export function PadScreen() {
     if (listening.recording) await stopListening();
     await settled();
     const { visit: ready, settings: own } = getState();
-    if (openStops(buildFor(ready, own)).length) return goTo("[data-stop]");
+    if (toCheck(ready, buildFor(ready, own))) return goTo("[data-stop]");
     showPrint();
   };
 
@@ -320,6 +326,7 @@ export function PadScreen() {
     if (reading) return "Writing…";
     if (store.lateAt !== null && store.lateAt !== lateSeen) return "A late answer came in for a page that is gone, and was ignored.";
     if (note) return note;
+    if (gone?.page === visit.id && !visit.segments.length) return `That page was ${gone.how} in another tab.`;
     // Nothing was written, so there is no time to be proud of.
     if (!visit.sampleId && visit.segments.length > 0 && !hasUnread(visit) && empty && !saidWho(pad)) {
       return pad.tray.length ? "Nothing went on the page. See “Heard, not used”." : "Nothing to write down in that.";
@@ -347,6 +354,7 @@ export function PadScreen() {
     store.lateAt,
     lateSeen,
     note,
+    gone,
     visit,
     pad,
   ]);
@@ -356,7 +364,9 @@ export function PadScreen() {
     setHeld(null);
     held?.go();
   };
+  const listed = waiting.filter(isListed);
   const waitingFor = (w: Visit) => {
+    if (isElsewhere(w.id)) return "open in another tab";
     if (w.grew) return "more was heard";
     if (isStuck(w)) return "not all read yet";
     return stillArriving(w) ? "still being read" : null;
@@ -447,6 +457,7 @@ export function PadScreen() {
               visit={visit}
               replay={replay}
               hard={hard}
+              twin={isElsewhere(visit.id)}
               onEditCase={onType}
               onNew={() => void onNew()}
               onTry={(text) => {
@@ -465,6 +476,12 @@ export function PadScreen() {
               onUndo={undoEdit}
               live={live || replay.visit !== null}
               tray={phone}
+              people={before}
+              onSame={(one) => {
+                setLive(true);
+                setPrevious(one);
+              }}
+              onOther={() => notThese(before.map((f) => f.visit.patient.id))}
             />
           </div>
           {!phone && !panel && (
@@ -546,24 +563,12 @@ export function PadScreen() {
               OK
             </button>
           </Notice>
-        ) : before.length > 0 && !replay.visit ? (
-          <Notice
-            title={`${before[0].visit.patient.name} was here on ${shortDate(before[0].visit.date)}.`}
-            text="Is this the same person? Their allergies and last medicines would come across."
-          >
-            <button type="button" className="btn btn-main btn-small" onClick={() => setPrevious(before[0])}>
-              Same person
-            </button>
-            <button type="button" className="btn btn-small" onClick={() => notThese(before.map((f) => f.visit.patient.id))}>
-              Someone else
-            </button>
-          </Notice>
         ) : null}
-        {waiting.length > 0 && !listening.recording && (
+        {listed.length > 0 && !listening.recording && (
           <nav className="waiting" aria-label="Pages not finished">
             <span>Not finished</span>
             <ul>
-              {waiting.map((w) => (
+              {listed.map((w) => (
                 <li key={w.id}>
                   <button
                     type="button"
@@ -588,7 +593,7 @@ export function PadScreen() {
           starting={listening.starting}
           level={listening.level}
           clock={listening.clock}
-          stops={stops.length}
+          stops={holding}
           empty={empty || (replay.visit !== null && !stops.length)}
           asks={askChip}
           tray={!phone && <TrayButton pad={pad} onOpen={() => open({ kind: "tray" })} />}
@@ -603,13 +608,13 @@ export function PadScreen() {
         </Bar>
       </div>
 
-      <Announcer message={ready ? spokenSummary(pad, stops.length) : ""} />
+      <Announcer message={ready ? spokenSummary(pad, holding) : ""} />
       <Handover
         visit={shown}
         pad={pad}
         settings={settings}
         open={handing}
-        blocked={stops.length}
+        blocked={holding}
         unread={hasUnread(visit) || soundOwed(visit)}
         asks={asks}
         onClose={hidePrint}
@@ -618,6 +623,29 @@ export function PadScreen() {
       />
     </>
   );
+}
+
+const DOUBLE_MS = 500;
+const SAME_SPOT_PX = 10;
+
+/**
+ * The second click of a double click is meant for the button under the first one.
+ * When that button has gone, the click would land on whatever took its place, and once opened another patient's page.
+ */
+function stopStrayClicks(): () => void {
+  let last: { x: number; y: number; at: number; on: Element | null } | null = null;
+  const guard = (e: MouseEvent) => {
+    // The keyboard and the page's own clicks have no place on the screen.
+    if (!e.detail || !e.isTrusted || !(e.target instanceof Element)) return;
+    const on = e.target.closest("label") ?? e.target.closest("button, a, summary, input, textarea");
+    const again = last && e.timeStamp - last.at < DOUBLE_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) < SAME_SPOT_PX;
+    if (again && last?.on !== on) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    } else last = { x: e.clientX, y: e.clientY, at: e.timeStamp, on };
+  };
+  document.addEventListener("click", guard, true);
+  return () => document.removeEventListener("click", guard, true);
 }
 
 /** Brings the first thing that needs an answer into view, and puts the keyboard there. */
@@ -690,6 +718,7 @@ function SheetHead({
   visit,
   replay,
   hard,
+  twin,
   onEditCase,
   onNew,
   onTry,
@@ -697,6 +726,8 @@ function SheetHead({
   visit: Visit;
   replay: ReturnType<typeof useReplay>;
   hard: HardCase | null;
+  /** Another tab has this page open too. */
+  twin: boolean;
   onEditCase: () => void;
   onNew: () => void;
   onTry: (text: string) => void;
@@ -723,7 +754,11 @@ function SheetHead({
   const tamil = tamilSpeech(visit) && <span className="tamil"> Tamil speech is still experimental. Please read each line.</span>;
   return (
     <div className="sheet-head">
-      {visit.sampleId === "repeat" ? (
+      {twin ? (
+        <p>
+          <b>This page is open in another tab too.</b> What you change in one shows in both.{tamil}
+        </p>
+      ) : visit.sampleId === "repeat" ? (
         <RepeatHint onTry={onTry} />
       ) : visit.sampleId ? (
         <p>

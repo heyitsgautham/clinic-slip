@@ -23,6 +23,26 @@ export function couldBe(a: string, b: string): boolean {
   return x[0] === y[0] && x.slice(0, n).every((w, i) => fits(w, y[i]));
 }
 
+/** Below this, two words don't sound like one name. "Bhosle" for "Bhonsale" is 0.7, and "Suresh" for "Ramesh" is 0.4. */
+const NAME_BY_EAR = 0.65;
+
+/** A name a listener could have spelled another way. Every word has to sound like its partner. */
+function soundsLike(a: string, b: string): boolean {
+  const [x, y] = [words(a), words(b)];
+  return x.length > 0 && x.length === y.length && x.every((w, i) => alike(sound(w), sound(y[i])) >= NAME_BY_EAR);
+}
+
+/**
+ * Whether two people are worth asking about.
+ * The same name always is. One that only sounds alike needs the same age too, and a sex that doesn't disagree,
+ * because the print waits for the answer.
+ */
+export function mayBe(a: Pick<Patient, "name" | "ageYears" | "sex">, b: Pick<Patient, "name" | "ageYears" | "sex">): boolean {
+  if (couldBe(a.name, b.name)) return true;
+  if (a.ageYears === null || b.ageYears === null || Math.abs(a.ageYears - b.ageYears) > 1) return false;
+  return (!a.sex || !b.sex || a.sex === b.sex) && soundsLike(a.name, b.name);
+}
+
 const YEAR_MS = 365.25 * 86_400_000;
 const yearsBetween = (from: string, to: string) => Math.max(0, (Date.parse(to) - Date.parse(from)) / YEAR_MS);
 

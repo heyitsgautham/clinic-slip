@@ -158,6 +158,12 @@
   padding-bottom: 0.6mm;
 }
 
+/* One line, in words and not only in colour, so a black and white printer keeps it. */
+.p-confirm,
+.t-confirm {
+  font-weight: 700;
+}
+
 .p-fact b {
   color: var(--press);
 }

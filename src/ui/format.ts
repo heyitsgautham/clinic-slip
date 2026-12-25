@@ -1,7 +1,7 @@
 // Dates and small words, written out by hand so the server and every browser agree.
 
 import { conditionPhrase, patientText, PHRASES } from "@/domain/patient-text";
-import type { Amount, Field, Mark, MarkCode, MedicineLine, Patient, Timing } from "@/domain/types";
+import type { Amount, Field, Mark, MarkCode, MedicineLine, Pad, Patient, Timing } from "@/domain/types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -53,10 +53,10 @@ export function parseWeight(text: string): number | null | undefined {
   return kg >= 0.3 && kg <= 300 ? kg : undefined;
 }
 
-export const ageSex = (p: Pick<Patient, "ageYears" | "sex">) => {
-  const sex = p.sex === "F" ? "F" : p.sex === "M" ? "M" : p.sex === "other" ? "Other" : "";
-  return [p.ageYears === null ? "" : ageText(p.ageYears), sex].filter(Boolean).join(" / ");
-};
+export const sexText = (sex: Patient["sex"]) => (sex === "other" ? "Other" : (sex ?? ""));
+
+export const ageSex = (p: Pick<Patient, "ageYears" | "sex">) =>
+  [p.ageYears === null ? "" : ageText(p.ageYears), sexText(p.sex)].filter(Boolean).join(" / ");
 
 export const VITALS = [
   { key: "bp", label: "BP", unit: "", hint: "138/86" },
@@ -116,6 +116,15 @@ export const midLine = (text: string) => text.replace(/^[A-Z](?=[a-z])/, (c) => 
  */
 export const needsStrength = (line: MedicineLine) =>
   Boolean(line.strength.question) || (!line.generic && !/cream|gel|lotion|ointment|powder|spray|balm|soap|shampoo/i.test(line.form.text));
+
+/** What a person takes, by name, from their last prescription. */
+export const medicinesOf = (pad: Pad) =>
+  pad.medicines
+    .filter((m) => m.status !== "stopped" && m.status !== "cancelled")
+    .map((m) => [m.name.text, m.strength.text].filter(Boolean).join(" "))
+    .filter(Boolean);
+
+export const knownAllergies = (pad: Pad) => pad.allergies.filter((a) => !isDenied(a.text)).map((a) => a.text);
 
 /** "No penicillin allergy" is good news, so it must not look like a warning. */
 export const isDenied = (text: string) => /^(no|nil|none|denies|not)\b/i.test(text.trim());

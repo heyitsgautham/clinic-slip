@@ -8,9 +8,9 @@ import type { FactLine, Field, MedicineLine, Pad, PatientLang, Timing } from "@/
 import type { Settings } from "@/client/visit/settings";
 import { isOffPaper, type Visit } from "@/client/visit/visit";
 import { whoIs } from "@/client/visit/who";
-import { chemistDoubts, looseDoubts, patientLine, printedNote, reviewWords } from "../doubt";
+import { chemistDoubts, isUnsettled, patientLine, printedNote, reviewWords, somethingOpen } from "../doubt";
 import {
-  ageSex,
+  ageText,
   conditionInEnglish,
   dayDate,
   fromDate,
@@ -20,6 +20,7 @@ import {
   longDate,
   midLine,
   needsStrength,
+  sexText,
   vitalsLine,
 } from "../format";
 import { Evening, Morning, Night, Noon, RxSign } from "../icons";
@@ -30,6 +31,13 @@ const SAMPLE_LINE: Record<PatientLang, string> = {
   en: "Do not buy or take medicine from this page.",
   hi: "केवल नमूना। इस पर्चे से दवा न लें।",
   ta: "மாதிரி மட்டும். இதைக் கொண்டு மருந்து வாங்க வேண்டாம்.",
+};
+
+/** On both halves when something is open that no single line can carry. */
+const CONFIRM_LINE: Record<PatientLang, string> = {
+  en: "The doctor has something to confirm.",
+  hi: "डॉक्टर को एक बात पक्की करनी है।",
+  ta: "டாக்டர் ஒரு விஷயத்தை உறுதி செய்ய வேண்டும்.",
 };
 
 type Block = { key: string; node: React.ReactNode; withNext?: boolean };
@@ -150,7 +158,10 @@ function Sheet({
       )}
       <p className="sheet-patient">
         <b>{p.name ? <Said text={p.name} doubt={p.doubt.name} /> : "Name ____________"}</b>
-        <span>{ageSex(p) ? <Said text={ageSex(p)} doubt={p.doubt.ageYears || p.doubt.sex} /> : "Age ____"}</span>
+        <span>
+          {p.ageYears === null ? "Age ____" : <Said text={ageText(p.ageYears)} doubt={p.doubt.ageYears} />} /{" "}
+          {p.sex ? <Said text={sexText(p.sex)} doubt={p.doubt.sex} /> : "Sex ____"}
+        </span>
         <span>
           {p.weightKg === null ? (
             "Weight ____"
@@ -212,15 +223,16 @@ function Dose({ line }: { line: MedicineLine }) {
   // Only our own phrases lose their capital. The doctor's words stay as they were said.
   const inLine = <T,>(f: Field<T>): Field<T> => ({ ...f, text: midLine(f.text) });
   const { timing, amount } = howMuch(line);
-  const stopped = line.status === "stopped";
+  // Only an order needs a gap for what nobody said. Its length has a column of its own.
+  const order = isOrder(line);
   const parts = [
     said(conditionInEnglish(line)),
-    said(line.condition.text ? inLine(timing) : timing, stopped ? undefined : "when"),
+    said(line.condition.text ? inLine(timing) : timing, order ? "when" : undefined),
     amount && said(amount),
     said(inLine(line.food)),
     said(line.side),
     said(line.route),
-    stopped && said(line.duration),
+    !order && said(line.duration),
     line.asSaid?.text && said({ ...line.asSaid, text: `“${line.asSaid.text}”` }),
   ].filter(Boolean);
   return parts.map((part, i) => (
@@ -259,28 +271,41 @@ function chemistBlocks(visit: Visit, pad: Pad): Block[] {
   };
   const orders = pad.medicines.filter(isOrder);
   const by = (status: MedicineLine["status"]) => pad.medicines.filter((m) => m.status === status);
-  const names = (list: MedicineLine[]) =>
-    list.map((m, i) => (
-      <Fragment key={m.id}>
-        {i > 0 && ", "}
-        {said(m.name)} {said(m.strength)}
-      </Fragment>
-    ));
+  /** A medicine that isn't ordered today, in one run of words, with everything known and everything in doubt. */
+  const whole = (m: MedicineLine) => (
+    <Fragment key={m.id}>
+      {said(m.name)} {said(m.strength)} <Dose line={m} />
+      {chemistDoubts(pad, m).map((text) => (
+        <Fragment key={text}>
+          {" "}
+          <Said text={text} doubt />
+        </Fragment>
+      ))}
+    </Fragment>
+  );
 
   const allergies = pad.allergies.filter((a) => !isDenied(a.text));
   if (allergies.length) blocks.push({ key: "allergy", node: <p className="p-allergy">ALLERGY: {texts(allergies)}</p> });
   row("no-allergy", "Allergy", texts(pad.allergies.filter((a) => isDenied(a.text))));
+  // Silence here would read as "none". Nobody asked is a different thing, and the chemist can still ask.
+  if (!pad.allergies.length) row("no-allergy", "Allergy:", ["not asked"]);
   row("complaints", "Complaint", texts(pad.complaints));
   row("history", "History", texts(pad.history));
   const readings = vitalsLine(visit.patient.vitals).join(". ");
   const findings = texts(pad.findings);
   row("findings", "Examination", [readings, readings && findings.length > 0 && ". ", ...findings]);
   row("diagnosis", "Diagnosis", texts(pad.diagnosis));
-  row("taking", "Already taking, not ordered today", names(by("taking")));
-  const loose = looseDoubts(pad);
-  if (loose) {
-    row("loose", "To confirm with the doctor:", [loose === 1 ? "one question about this visit." : `${loose} questions about this visit.`]);
-  }
+  row(
+    "taking",
+    "Already taking, not ordered today",
+    by("taking").map((m, i) => (
+      <Fragment key={m.id}>
+        {i > 0 && "; "}
+        {whole(m)}
+      </Fragment>
+    )),
+  );
+  if (somethingOpen(pad)) blocks.push({ key: "confirm", node: <p className="p-fact p-confirm">{CONFIRM_LINE.en}</p> });
   if (orders.length) {
     blocks.push({ key: "rx", withNext: true, node: <RxSign className="p-rx" /> });
   }
@@ -329,21 +354,8 @@ function chemistBlocks(visit: Visit, pad: Pad): Block[] {
       ),
     });
   });
-  for (const m of by("stopped")) {
-    // "Stop five days before the operation" once printed as "Stop", so everything said about it goes with it.
-    const doubts = chemistDoubts(pad, m);
-    row(`s-${m.id}`, "Stop", [
-      <Fragment key="what">
-        {names([m])} <Dose line={m} />
-        {doubts.map((text) => (
-          <Fragment key={text}>
-            {" "}
-            <Said text={text} doubt />
-          </Fragment>
-        ))}
-      </Fragment>,
-    ]);
-  }
+  // "Stop five days before the operation" once printed as "Stop", so everything said about it goes with it.
+  for (const m of by("stopped")) row(`s-${m.id}`, "Stop", [whole(m)]);
   row("tests", "Tests", texts(pad.tests));
   row("advice", "Advice", texts(pad.advice));
   const review = pad.review.value;
@@ -407,6 +419,7 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
   };
 
   const blocks: Block[] = [];
+  if (somethingOpen(pad)) blocks.push({ key: "t-confirm", node: <p className="t-line t-confirm">{CONFIRM_LINE[lang]}</p> });
   if (orders.length) {
     blocks.push({
       key: "t-head",
@@ -457,6 +470,18 @@ function patientBlocks(visit: Visit, pad: Pad): Block[] {
         <p className="t-line">
           <b lang="en">{m.name.text}</b> {how.text} {!how.settled && how.words.length > 0 && <span lang="en">Stop </span>}
           <Words list={how.words} />
+        </p>
+      ),
+    });
+  }
+  // Today's paper has nothing to say about what is already taken, unless there is a doubt about it.
+  for (const m of pad.medicines.filter((x) => x.status === "taking" && isUnsettled(pad, x))) {
+    const how = patientLine(pad, m, lang);
+    blocks.push({
+      key: `t-${m.id}`,
+      node: (
+        <p className="t-line">
+          <b lang="en">{m.name.text}</b> {how.text} <Words list={how.words} />
         </p>
       ),
     });

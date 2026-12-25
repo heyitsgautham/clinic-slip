@@ -13,8 +13,11 @@ import { SAMPLES } from "@/samples/visits";
 import { datedPad, oldPregnancy, withOld } from "./carry";
 import { extract, readPhoto, shrinkPhoto, Trouble } from "./api";
 import * as db from "./db";
+import { mergeVisit } from "./merge";
+import * as pages from "./pages";
 import { DEFAULT_SETTINGS, learn, settingsSchema, type Settings } from "./settings";
 import { deleteSoundOf, dropPhoto, eraseSound, keepPhoto } from "./sound";
+import * as tabs from "./tabs";
 import {
   addEdit,
   applyReply,
@@ -24,13 +27,14 @@ import {
   hearWords,
   newVisit,
   onlyKept,
+  openStops,
   placeOf,
   splitVisit,
   withoutEdit,
   isOffPaper,
   type Visit,
 } from "./visit";
-import { agedBy, couldBe, hasContent, whoIs } from "./who";
+import { agedBy, hasContent, mayBe, whoIs } from "./who";
 
 /** A signed visit. It is what "same medicines" reads next time. */
 export type Finished = { visit: Visit; pad: Pad; signedAt: string };
@@ -61,6 +65,10 @@ type State = {
   trouble: Trouble | null;
   /** When a late answer was thrown away, because its page is gone. */
   lateAt: number | null;
+  /** The page each other tab has open, and whether it is still hearing words for it. */
+  elsewhere: Record<string, { page: string; busy: boolean }>;
+  /** The page open here was finished or thrown away in another tab, and this blank one took its place. */
+  gone: { page: string; how: "finished" | "thrown away" } | null;
 };
 
 const FIRST: State = {
@@ -79,11 +87,11 @@ const FIRST: State = {
   photo: false,
   trouble: null,
   lateAt: null,
+  elsewhere: {},
+  gone: null,
 };
 
-const SAVED_SHAPE = 1;
 const RETURNING = "parcha-returning";
-const CLOSED = "parcha-closed";
 const SLOW_MS = 4000;
 /** How long to wait before trying a failed reading again. The open page tells the doctor after the first. */
 const AGAIN_MS = [1500, 6000, 20_000, 60_000];
@@ -189,11 +197,23 @@ export function today(): string {
 
 // ---------- Opening and closing visits ----------
 
-const save = (visit: Visit) => {
-  void db.write("kv", "visit", { shape: SAVED_SHAPE, visit });
-  if (!visit.sampleId) returning(true);
-};
-const saveWaiting = (waiting: Visit[]) => void db.write("kv", "waiting", { shape: SAVED_SHAPE, waiting });
+function save(visit: Visit) {
+  if (visit.sampleId) return;
+  returning(true);
+  pages.save(visit.id, () => findPage(visit.id), adopt);
+}
+
+/** Takes in a page as it was put together with another tab's changes. Anything changed here in the meantime stays on top. */
+function adopt(from: Visit | null, to: Visit) {
+  const page = findPage(to.id);
+  if (page) place(page === from ? to : mergeVisit(from, page, to));
+}
+
+/** Changes a page on screen only. */
+function place(visit: Visit) {
+  if (visit.id === state.visit.id) set({ visit });
+  else set({ waiting: state.waiting.map((w) => (w.id === visit.id ? named(visit) : w)) });
+}
 
 /** Read before the first paint next time, so a doctor's own page never flashes the sample first. */
 function returning(yes: boolean) {
@@ -213,43 +233,26 @@ const hasReturned = () => {
   }
 };
 
-/**
- * Pages that were signed or thrown away, newest first.
- * This is written at once. The database takes a moment, and a reload in that moment brought the last patient's page back.
- */
-function closedPages(): string[] {
-  try {
-    const ids: unknown = JSON.parse(localStorage.getItem(CLOSED) ?? "[]");
-    return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function markClosed(id: string) {
-  try {
-    localStorage.setItem(CLOSED, JSON.stringify([id, ...closedPages()].slice(0, 20)));
-  } catch {
-    // Storage is blocked, so no page comes back after a reload anyway.
-  }
-}
-
 const worthKeeping = (v: Visit) => {
   const { name, ageYears, sex, weightKg } = v.patient;
   return !v.sampleId && !v.caseId && !v.signedAt && (hasContent(v) || Boolean(name || ageYears || sex || weightKg));
 };
 
+/** What the list of waiting pages shows. An empty page is there only while its sound may still bring words. */
+export const isListed = (v: Visit) => worthKeeping(v) || soundOwed(v);
+
 /** Keeps the name that was said, because the list of waiting pages has no pad to read it from. */
-const named = (v: Visit): Visit => ({ ...v, heardName: whoIs(v, buildFor(v, state.settings)).name });
+const named = (v: Visit): Visit => {
+  const { name } = whoIs(v, buildFor(v, state.settings));
+  return name === (v.heardName ?? "") ? v : { ...v, heardName: name };
+};
 
 const findPage = (id: string): Visit | undefined => (state.visit.id === id ? state.visit : state.waiting.find((w) => w.id === id));
 
 /** Changes a page wherever it is. A page that waits goes on being heard and read, because its patient is still owed an answer. */
 function put(visit: Visit) {
-  if (visit.id === state.visit.id) return update(visit);
-  const waiting = state.waiting.map((w) => (w.id === visit.id ? named(visit) : w));
-  set({ waiting });
-  saveWaiting(waiting);
+  place(visit);
+  save(visit);
 }
 
 /** Opens a page. Whatever was open and unfinished joins the waiting list, so opening one page never costs another. */
@@ -261,9 +264,28 @@ function show(visit: Visit) {
   const waiting = left.id !== visit.id && keep ? [named(left), ...others] : others;
   set({ visit, waiting, reading: inFlight.has(visit.id), slow: false, trouble: null });
   save(visit);
-  saveWaiting(waiting);
+  opened();
   if (!visit.sampleId) wantFullList();
-  if (left.id !== visit.id && state.recording === left.id) void handOver(left.id);
+  if (left.id === visit.id) return;
+  if (!keep && !left.sampleId) {
+    pages.forget(left.id);
+    tabs.letGo(left.id);
+  }
+  if (state.recording === left.id) void handOver(left.id);
+  else void settlePage(left.id);
+}
+
+const pageHere = () => (state.visit.sampleId ? null : state.visit.id);
+
+const tellWhereIAm = () =>
+  tabs.tell({ kind: "at", tab: tabs.thisTab, page: pageHere(), busy: state.recording !== null || unheardOf(state.visit).waiting });
+
+/** Tells the other tabs which page is open here, and takes it for this tab if nobody has it. */
+function opened() {
+  const id = pageHere();
+  pages.noteOpen(id);
+  tellWhereIAm();
+  if (id) void tabs.take(id);
 }
 
 export function openWaiting(id: string) {
@@ -281,7 +303,8 @@ export function throwAway() {
   if (gone.sampleId) return;
   // Signed or not, a page marked this way is not worth keeping, so it does not join the waiting list.
   set({ visit: { ...gone, signedAt: new Date().toISOString() } });
-  markClosed(gone.id);
+  pages.markClosed(gone.id);
+  tabs.tell({ kind: "closed", id: gone.id });
   openBlank();
   void deleteSoundOf(gone);
 }
@@ -323,19 +346,10 @@ export function ownVisit(): Visit {
 /** The hard case this page is trying, if it is one. */
 export const caseOf = (visit: Visit): HardCase | null => CASES.find((c) => c.id === visit.caseId) ?? null;
 
-const isSavedList = (value: unknown): value is { shape: number; waiting: Visit[] } =>
-  typeof value === "object" &&
-  value !== null &&
-  (value as { shape?: unknown }).shape === SAVED_SHAPE &&
-  Array.isArray((value as { waiting?: unknown }).waiting);
-
-const isSaved = (value: unknown): value is { shape: number; visit: Visit } =>
-  typeof value === "object" && value !== null && (value as { shape?: unknown }).shape === SAVED_SHAPE;
-
 /** The way out when a page can't be drawn: put it with the waiting pages and start clean. */
-export async function setAsideAndReload(): Promise<void> {
-  const waiting = [state.visit, ...state.waiting.filter((w) => w.id !== state.visit.id)];
-  await Promise.all([db.write("kv", "waiting", { shape: SAVED_SHAPE, waiting }), db.drop("kv", "visit")]);
+export function setAsideAndReload(): void {
+  // The page has its own record, so it waits in the list by itself once this tab no longer has it open.
+  pages.noteOpen(null);
   window.location.reload();
 }
 
@@ -343,46 +357,94 @@ let begun = false;
 export async function begin() {
   if (begun) return;
   begun = true;
-  const [savedSettings, savedVisit, savedWaiting, savedAside, finished] = await Promise.all([
-    db.read("kv", "settings"),
-    db.read("kv", "visit"),
-    db.read("kv", "waiting"),
-    // An earlier release kept a single page here.
-    db.read("kv", "aside"),
-    db.readAll("finished"),
-  ]);
+  // Listening comes first, so nothing another tab does while this one is reading is missed.
+  tabs.listen(hear);
+  const [savedSettings, saved, finished] = await Promise.all([db.read("kv", "settings"), pages.load(), db.readAll("finished")]);
   const parsed = settingsSchema.safeParse(savedSettings);
   const settings = parsed.success ? parsed.data : DEFAULT_SETTINGS;
   const past = (finished as Finished[]).sort((a, b) => b.signedAt.localeCompare(a.signedAt));
-  const closed = closedPages();
-  const waiting = isSavedList(savedWaiting) ? savedWaiting.waiting : isSaved(savedAside) ? [savedAside.visit] : [];
-  set({ settings, finished: past, waiting: [...state.waiting, ...waiting.filter((w) => !closed.includes(w.id))] });
-  if (savedAside) {
-    saveWaiting(state.waiting);
-    void db.drop("kv", "aside");
+  set({ settings, finished: [...state.finished.filter((f) => !past.some((p) => p.visit.id === f.visit.id)), ...past] });
+
+  // This tab's own page comes back. A new window gets the last one, unless another tab still has it.
+  const last = pages.lastOpen();
+  const mine = saved.find((v) => v.id === last.id);
+  const comesBack = state.visit === FIRST.visit && mine && (last.own || (await tabs.take(mine.id))) ? mine : null;
+  const waiting: Visit[] = [];
+  const ours: string[] = [];
+  for (const page of saved) {
+    if (page === comesBack || findPage(page.id) || pages.isClosed(page.id)) continue;
+    // A page nobody has open is looked after by this tab until all of its words are in.
+    const free = await tabs.take(page.id);
+    if (free) ours.push(page.id);
+    if (worthKeeping(page) || (free && !page.caseId)) waiting.push(page);
+    else if (free) pages.forget(page.id);
   }
-  // Whatever was open comes back. Someone who has used the pad before gets a blank one, not a sample.
-  if (state.visit === FIRST.visit) {
-    const saved = isSaved(savedVisit) ? savedVisit.visit : null;
-    if (saved && !saved.sampleId && !closed.includes(saved.id)) {
-      set({ visit: saved });
-      wantFullList();
-    } else if (settings.started || hasReturned()) openBlank();
-  }
+  // The doctor may have started already while this was being read. Their page stays open, and the old one waits.
+  const untouched = state.visit === FIRST.visit;
+  if (comesBack && !untouched) waiting.unshift(comesBack);
+  set({ waiting: [...state.waiting, ...waiting.filter((w) => !findPage(w.id))] });
+  // Someone who has used the pad before gets a blank page, not a sample.
+  if (comesBack && untouched) {
+    set({ visit: comesBack });
+    wantFullList();
+    opened();
+  } else if (untouched && (settings.started || hasReturned())) openBlank();
+  tabs.tell({ kind: "who" });
   set({ ready: true });
   delete document.documentElement.dataset.returning;
   const readAll = () => {
     void read();
-    for (const { id } of state.waiting) void read(id);
+    for (const { id } of state.waiting) if (tabs.has(id)) void read(id);
   };
   readAll();
   window.addEventListener("online", readAll);
   // Sound that a reloaded or closed page left behind goes out again, whether its page is open or waiting.
-  await resendSaved([state.visit.id, ...state.waiting.map((w) => w.id)]).catch(() => {});
+  await resendSaved([state.visit.id, ...ours]).catch(() => {});
   await counted();
   recovered = true;
   settlePages();
 }
+
+/** What another tab did. Its patients are this tab's patients too. */
+function hear(news: tabs.News) {
+  switch (news.kind) {
+    case "page": {
+      const from = pages.sharedCopy(news.visit.id);
+      if (pages.isClosed(news.visit.id) || !pages.accept(news.n, news.visit)) return;
+      if (findPage(news.visit.id)) adopt(from, news.visit);
+      else if (worthKeeping(news.visit)) set({ waiting: [named(news.visit), ...state.waiting] });
+      return;
+    }
+    case "closed": {
+      const { id, done } = news;
+      if (done && !state.finished.some((f) => f.visit.id === id)) set({ finished: [done, ...state.finished] });
+      set({ waiting: state.waiting.filter((w) => w.id !== id) });
+      if (state.visit.id !== id) return;
+      set({ visit: { ...state.visit, signedAt: new Date().toISOString() } });
+      openBlank();
+      set({ gone: { page: state.visit.id, how: done ? "finished" : "thrown away" } });
+      return;
+    }
+    case "settings":
+      return set({ settings: news.settings });
+    case "erased":
+      pages.forgetAll();
+      return set({ ...FIRST, list: state.list, ready: true });
+    case "at": {
+      const elsewhere = { ...state.elsewhere };
+      delete elsewhere[news.tab];
+      if (news.page) elsewhere[news.tab] = { page: news.page, busy: news.busy };
+      set({ elsewhere });
+      // A page finished here may have been waiting for the other tab's last words.
+      return settlePages();
+    }
+    case "who":
+      return tellWhereIAm();
+  }
+}
+
+/** True when another tab has this page open too. */
+export const isElsewhere = (id: string) => Object.values(state.elsewhere).some((tab) => tab.page === id);
 
 /** Until the saved sound has been looked at, no page can be called complete. */
 let recovered = false;
@@ -401,7 +463,7 @@ async function handOver(id: string): Promise<void> {
   await resendSaved([id]).catch(() => {});
   await counted();
   set({ leaving: state.leaving.filter((l) => l !== id) });
-  settlePage(id);
+  await settlePage(id);
 }
 
 // ---------- Reading the words ----------
@@ -457,7 +519,7 @@ export async function read(id = state.visit.id, attempt = 0): Promise<void> {
   }
   const page = findPage(id);
   if (page && page.revision !== visit.revision) void read(id);
-  else settlePage(id);
+  else void settlePage(id);
 }
 
 /** True when some words on this visit have not been read onto the page yet. */
@@ -469,7 +531,11 @@ const unheardOf = (visit: Visit) => {
   return { waiting: ids.some((id) => state.unheard[id]?.waiting), failed: ids.some((id) => state.unheard[id]?.failed) };
 };
 
-const soundComing = (visit: Visit) => state.recording === visit.id || state.leaving.includes(visit.id) || unheardOf(visit).waiting;
+const soundComing = (visit: Visit) =>
+  state.recording === visit.id ||
+  state.leaving.includes(visit.id) ||
+  unheardOf(visit).waiting ||
+  Object.values(state.elsewhere).some((tab) => tab.busy && tab.page === visit.id);
 
 /** True when some of this page's sound has no words yet, even if the server refused it. */
 export const soundOwed = (visit: Visit) => soundComing(visit) || unheardOf(visit).failed;
@@ -483,6 +549,7 @@ export const isStuck = (visit: Visit) => !soundComing(visit) && (unheardOf(visit
 /** Told by the microphone whenever its count changes. */
 export function noteSound(unheard: State["unheard"], recording: string | null) {
   set({ unheard, recording });
+  tellWhereIAm();
   settlePages();
 }
 
@@ -503,18 +570,38 @@ const contentOf = (pad: Pad) =>
   ]);
 
 const settlePages = () => {
-  for (const { id } of state.waiting) settlePage(id);
+  for (const { id } of state.waiting) void settlePage(id);
 };
 
-/** What happens to a waiting page once all of its words are in. */
-function settlePage(id: string) {
+/** A waiting page that has all of its words, or null. */
+function complete(id: string): Visit | null {
   const page = state.waiting.find((w) => w.id === id);
-  if (!recovered || !page || hasUnread(page) || soundOwed(page)) return;
+  return recovered && page && !hasUnread(page) && !soundOwed(page) ? page : null;
+}
+
+/** Whether this tab may finish a page. One left by a tab that is gone may still have sound to send, so that goes first. */
+async function mayFinish(id: string): Promise<boolean> {
+  if (tabs.has(id)) return true;
+  if (!(await tabs.take(id))) return false;
+  await resendSaved([id]).catch(() => {});
+  await counted();
+  return true;
+}
+
+/** What happens to a waiting page once all of its words are in. */
+async function settlePage(id: string): Promise<void> {
+  const first = complete(id);
+  if (!first) return;
+  if (worthKeeping(first) && !first.finishedAt) return tabs.letGo(id);
+  if (!(await mayFinish(id))) return;
+  // Asking took a moment, and more words may have come in it.
+  const page = complete(id);
+  if (!page) return;
   if (!worthKeeping(page)) {
     // The sound had no words in it and nobody named the page, so there is nothing to keep.
-    const waiting = state.waiting.filter((w) => w.id !== id);
-    set({ waiting });
-    saveWaiting(waiting);
+    set({ waiting: state.waiting.filter((w) => w.id !== id) });
+    pages.forget(id);
+    tabs.letGo(id);
     void deleteSoundOf(page);
   } else if (page.finishedAt) {
     if (contentOf(buildFor(page, state.settings)) === page.atFinish) void sign(page);
@@ -657,13 +744,18 @@ export function peopleSeen(finished: Finished[]): Finished[] {
   return finished.filter((f) => !seen.has(f.visit.patient.id) && seen.add(f.visit.patient.id));
 }
 
-/** Someone with a name like this one who has been here before. Offered, never merged. */
-export function seenBefore(visit: Visit, name: string, finished: Finished[]): Finished[] {
-  if (visit.previous || visit.sampleId || visit.caseId || !name.trim()) return [];
-  return peopleSeen(finished).filter(
-    (f) => f.visit.patient.id !== visit.patient.id && !visit.notThese?.includes(f.visit.patient.id) && couldBe(name, f.visit.patient.name),
-  );
+/** Everyone with a name like this one who has been here before, latest first. Offered, never merged. */
+export function seenBefore(visit: Visit, now: Pick<Patient, "name" | "ageYears" | "sex">, finished: Finished[]): Finished[] {
+  if (visit.previous || visit.sampleId || visit.caseId || !now.name.trim()) return [];
+  return peopleSeen(finished).filter(({ visit: { patient, date } }) => {
+    if (patient.id === visit.patient.id || visit.notThese?.includes(patient.id)) return false;
+    return mayBe(now, { ...patient, ageYears: agedBy(patient.ageYears, date, visit.date) });
+  });
 }
+
+/** How many things hold the print: every open stop, and a question about who this is. */
+export const toCheck = (visit: Visit, pad: Pad): number =>
+  openStops(pad).length + (seenBefore(visit, whoIs(visit, pad), state.finished).length ? 1 : 0);
 
 export const notThese = (ids: string[]) => update({ ...state.visit, notThese: [...(state.visit.notThese ?? []), ...ids] });
 
@@ -694,11 +786,11 @@ export function splitHere(at: Evidence, stillTalking: boolean) {
   });
   if (!halves) return;
   const [open, wait] = stillTalking ? [halves.second, halves.first] : [halves.first, halves.second];
-  const waiting = [wait, ...state.waiting];
   // The page that was cut is replaced by its two halves, so it can't join the waiting list whole.
-  set({ visit: open, waiting, reading: false, slow: false, trouble: null });
+  set({ visit: open, waiting: [wait, ...state.waiting], reading: false, slow: false, trouble: null });
   save(open);
-  saveWaiting(waiting);
+  save(wait);
+  opened();
   void read(open.id);
   void read(wait.id);
 }
@@ -710,7 +802,7 @@ async function sign(visit: Visit): Promise<void> {
   const { settings } = state;
   // A hard case teaches nothing about this doctor, and its patient will not come back.
   if (visit.caseId) {
-    markClosed(visit.id);
+    pages.markClosed(visit.id);
     await deleteSoundOf(visit);
   } else if (!visit.sampleId) {
     const pad = buildFor(visit, settings);
@@ -723,10 +815,15 @@ async function sign(visit: Visit): Promise<void> {
     const waiting = state.waiting.filter((w) => w.id !== visit.id);
     set({ finished: [done, ...state.finished], settings: learned, waiting, ...(state.visit.id === visit.id ? { visit: done.visit } : {}) });
     // The open page is let go only once its finished copy is safely stored.
-    const stored = db.write("finished", visit.id, done).then((key) => key !== undefined && markClosed(visit.id));
-    void db.write("kv", "settings", learned);
-    saveWaiting(waiting);
+    const stored = db.write("finished", visit.id, done).then((key) => {
+      if (key === undefined) return;
+      pages.markClosed(visit.id);
+      pages.forget(visit.id);
+    });
+    tabs.tell({ kind: "closed", id: visit.id, done });
+    saveSettings(learned);
     await Promise.all([stored, deleteSoundOf(visit)]);
+    tabs.letGo(visit.id);
   }
 }
 
@@ -753,6 +850,7 @@ export async function finish(): Promise<boolean> {
 export function saveSettings(settings: Settings) {
   set({ settings });
   void db.write("kv", "settings", settings);
+  tabs.tell({ kind: "settings", settings });
 }
 
 export function everything() {
@@ -767,11 +865,8 @@ export function everything() {
 
 export async function eraseEverything(): Promise<void> {
   returning(false);
-  try {
-    localStorage.removeItem(CLOSED);
-  } catch {
-    // Storage is blocked, so there is nothing to erase.
-  }
+  pages.forgetAll();
+  tabs.tell({ kind: "erased" });
   await Promise.all([db.eraseAll(), eraseSound()]);
   set({ ...FIRST, list: state.list, ready: true });
 }

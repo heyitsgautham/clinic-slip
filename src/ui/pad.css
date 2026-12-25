@@ -763,6 +763,45 @@
   gap: 0.4rem;
 }
 
+/* The people this could be, between the patient's name and everything ordered for them. */
+.seen {
+  margin: 0.75rem 1.75rem;
+}
+
+.seen ul {
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.seen li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid rgb(124 21 16 / 0.25);
+  color: var(--ink);
+}
+
+.seen li > div {
+  flex: 1 1 14rem;
+}
+
+.seen li p {
+  margin: 0;
+}
+
+.seen-allergy {
+  color: var(--pen);
+  font-weight: 700;
+}
+
+.fix-row .seen-allergy {
+  display: block;
+}
+
 .ask-row {
   display: flex;
   flex-wrap: wrap;
@@ -2058,6 +2097,10 @@
   .notice,
   .waiting {
     padding-inline: 1rem;
+  }
+
+  .seen {
+    margin-inline: 1rem;
   }
 
   .waiting {

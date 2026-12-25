@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Pad, PatientLang } from "@/domain/types";
 import type { Settings } from "@/client/visit/settings";
 import { saveSettings, setPatient } from "@/client/visit/store";
 import type { Visit } from "@/client/visit/visit";
 import { isInApp } from "@/client/visit/mic";
+import { toLookAt } from "./doubt";
 import { plural } from "./format";
 import { Back, Printer, Tick } from "./icons";
 import { PrintPages } from "./print/PrintPages";
@@ -39,7 +40,8 @@ export function Handover({
   onFinish: () => void;
 }) {
   const box = useRef<HTMLDialogElement>(null);
-  const [printed, setPrinted] = useState(false);
+  const printed = Boolean(visit.printedAt);
+  const look = toLookAt(pad);
 
   useEffect(() => {
     const dialog = box.current;
@@ -49,10 +51,7 @@ export function Handover({
   }, [open]);
 
   useEffect(() => {
-    const after = () => {
-      setPrinted(true);
-      if (!blocked) onPrinted();
-    };
+    const after = () => !blocked && onPrinted();
     window.addEventListener("afterprint", after);
     return () => window.removeEventListener("afterprint", after);
   });
@@ -60,7 +59,7 @@ export function Handover({
   const pages = blocked ? (
     <p className="print-blocked">
       Nothing was printed.{" "}
-      {blocked === 1 ? "One line on this prescription still needs" : `${blocked} lines on this prescription still need`} the doctor’s
+      {blocked === 1 ? "One thing on this prescription still needs" : `${blocked} things on this prescription still need`} the doctor’s
       answer.
     </p>
   ) : (
@@ -74,6 +73,11 @@ export function Handover({
   };
 
   const noPrint = open && isInApp(navigator.userAgent);
+  const warnings = [
+    unread && "Some words have not been read yet, so this sheet may be missing something. Check it against what was said.",
+    asks > 0 && `${plural(asks, "question")} still open. The paper marks ${asks === 1 ? "it" : "them"} for the chemist to confirm.`,
+    look > 0 && `“Heard, not used” still has ${plural(look, "thing")} to look at. Both halves say the doctor has something to confirm.`,
+  ].filter(Boolean);
 
   return (
     <>
@@ -140,16 +144,14 @@ export function Handover({
             </div>
             <Fitted paper={settings.paper}>{pages}</Fitted>
             <div className="hand-foot">
-              <p role="status" className={unread || asks > 0 ? "hand-warn" : undefined}>
-                {unread
-                  ? "Some words have not been read yet, so this sheet may be missing something. Check it against what was said."
-                  : asks > 0
-                    ? `${plural(asks, "question")} still open. The paper marks ${asks === 1 ? "it" : "them"} for the chemist to confirm.`
-                    : noPrint
-                      ? "This app’s browser can’t print. Open the link in Chrome or Safari to print or save a PDF."
-                      : printed
-                        ? "Printed? Finish the visit to delete its sound."
-                        : "This is the paper as it will come out."}
+              <p role="status" className={warnings.length ? "hand-warn" : undefined}>
+                {warnings.length
+                  ? warnings.join(" ")
+                  : noPrint
+                    ? "This app’s browser can’t print. Open the link in Chrome or Safari to print or save a PDF."
+                    : printed
+                      ? "Printed? Finish the visit to delete its sound."
+                      : "This is the paper as it will come out."}
               </p>
               <button type="button" className={`btn ${printed ? "" : "btn-main"}`} onClick={print} autoFocus>
                 <Printer /> Print

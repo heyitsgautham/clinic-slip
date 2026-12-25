@@ -38,8 +38,11 @@ export function chemistDoubts(pad: Pad, line: MedicineLine): string[] {
   return marks.length && !inDoubt(line) ? [""] : [];
 }
 
-/** Open questions that name no line, such as a weight heard two ways. */
-export const looseDoubts = (pad: Pad) => visitMarks(pad).filter((m) => isOpen(m) && !m.lineIds.length).length;
+/** Things marked "Look at this" in "Heard, not used" that nobody has looked at yet. */
+export const toLookAt = (pad: Pad) => pad.tray.filter((t) => t.important).length;
+
+/** Something is open that no line can carry: a weight heard two ways, or an order that may have been missed. Both halves say so. */
+export const somethingOpen = (pad: Pad) => toLookAt(pad) > 0 || visitMarks(pad).some((m) => isOpen(m) && !m.lineIds.length);
 
 /** A note is printed only when it says who said it. "Is this a yes or a no?" is a question for the doctor, not for the chemist. */
 export const printedNote = (fact: FactLine): string =>

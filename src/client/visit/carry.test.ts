@@ -3,7 +3,7 @@ import type { FactLine, Pad } from "@/domain/types";
 import { DEFAULT_SETTINGS } from "./settings";
 import { buildFor, peopleSeen } from "./store";
 import { blankPatient, newVisit, type Visit } from "./visit";
-import { agedBy, couldBe, hasContent, mustAsk, pageName, sameName, someoneElseAt, whoIs } from "./who";
+import { agedBy, couldBe, hasContent, mayBe, mustAsk, pageName, sameName, someoneElseAt, whoIs } from "./who";
 
 const visitOn = (date: string, more: Partial<Visit> = {}): Visit => ({
   ...newVisit({ id: `v-${date}`, date, patient: { ...blankPatient("p1", "hi"), name: "Asha K." } }),
@@ -131,6 +131,18 @@ it("matches names the way a desk does", () => {
   expect(sameName("Asha K.", "asha k")).toBe(true);
   expect([couldBe("Asha", "Asha K."), couldBe("Asha Kumari", "asha k")]).toEqual([true, true]);
   expect([couldBe("Asha R.", "Asha K."), couldBe("Usha K.", "Asha K."), couldBe("", "Asha")]).toEqual([false, false, false]);
+});
+
+it("asks about a name that only sounds alike when the age and sex agree", () => {
+  const asha = { name: "Asha Bhonsale", ageYears: 47, sex: "F" as const };
+  expect(mayBe({ ...asha, name: "Asha Bhosle" }, asha)).toBe(true);
+  expect(mayBe({ ...asha, name: "Asha Bhosle", sex: null }, asha)).toBe(true);
+  expect(mayBe({ ...asha, name: "Asha Bhosle", ageYears: 19 }, asha)).toBe(false);
+  expect(mayBe({ ...asha, name: "Asha Bhosle", ageYears: null }, asha)).toBe(false);
+  expect(mayBe({ ...asha, name: "Asha Bhosle", sex: "M" }, asha)).toBe(false);
+  expect(mayBe({ ...asha, name: "Asha Rao" }, asha)).toBe(false);
+  // The very same name is asked about whatever the age, because an age can be misheard too.
+  expect(mayBe({ ...asha, ageYears: 19 }, asha)).toBe(true);
 });
 
 it("moves an age on to today", () => {

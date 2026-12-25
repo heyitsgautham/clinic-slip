@@ -178,6 +178,47 @@ describe("the paper", () => {
     expect(patient).toContain("Bring the old X-ray");
   });
 
+  it("says who still has something to confirm on both halves, in the patient's language too", () => {
+    const { visit, pad } = clean();
+    const look = { id: "t", text: "Amlodipine 5", reason: "Left out", important: true, evidence: [] };
+    const missed = halves(visit, { ...pad, tray: [look] });
+    expect(missed.chemist).toContain("The doctor has something to confirm.");
+    expect(missed.patient).toContain("डॉक्टर को एक बात पक्की करनी है।");
+    const visitWide = halves(visit, { ...pad, marks: [amber("unclear", "Age heard as 47, recorded as 60.")] });
+    expect(visitWide.chemist).toContain("The doctor has something to confirm.");
+    expect(visitWide.patient).toContain("डॉक्टर को एक बात पक्की करनी है।");
+    const small = halves(visit, { ...pad, tray: [{ ...look, important: false }] });
+    expect(small.chemist + small.patient).not.toMatch(/something to confirm|पक्की करनी/);
+    const tamil = visitWith(["Zifi 200 BD after food 5 days"], "ta");
+    expect(halves(tamil, { ...padOf(tamil), tray: [look] }).patient).toContain("டாக்டர் ஒரு விஷயத்தை உறுதி செய்ய வேண்டும்.");
+  });
+
+  it("tells the patient to check a doubtful medicine they already take, and says nothing about a settled one", () => {
+    const { visit, pad } = clean();
+    const [m] = pad.medicines;
+    const sure = halves(visit, withLine(pad, { status: "taking" }));
+    expect(sure.chemist).toMatch(
+      /Already taking, not ordered today Zifi 200 mg twice a day|Already taking, not ordered today Zifi 200 mg Twice a day/,
+    );
+    expect(sure.chemist).toContain("5 days");
+    expect(sure.patient).not.toContain("Zifi");
+    const doubt = halves(visit, withLine(pad, { status: "taking", name: { ...m.name, state: "check" } }));
+    expect(doubt.chemist).toContain("Zifi to confirm 200 mg");
+    expect(doubt.chemist).toMatch(/Twice a day/i);
+    expect(doubt.patient).toContain(`Zifi ${patientLabels("hi").checkFirst}`);
+  });
+
+  it("tells not asked from none, and leaves a line for a sex nobody gave", () => {
+    const { visit, pad } = clean();
+    expect(halves(visit, pad).chemist).toContain("Allergy: not asked");
+    const none: Pad = { ...pad, allergies: [{ id: "a", text: "No known drug allergy", state: "ok", evidence: [] }] };
+    expect(halves(visit, none).chemist).toContain("Allergy No known drug allergy");
+    expect(halves(visit, none).chemist).not.toContain("not asked");
+    expect(halves(visit, pad).top).toContain("45 y / Sex ____");
+    const nobody = { ...visit, patient: blankPatient("p", "hi") };
+    expect(halves(nobody, pad).top).toContain("Age ____ / Sex ____");
+  });
+
   it("says a weight is old, and marks a name that was in doubt", () => {
     const { visit, pad } = clean();
     const who = { name: { value: "Ramesh", text: "Ramesh", state: "check" as const, evidence: [] } };

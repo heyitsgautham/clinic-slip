@@ -56,6 +56,12 @@ export async function type(page: Page, text: string) {
 }
 
 export const paper = (page: Page) => page.getByRole("article", { name: "Prescription" });
+/**
+ * On a phone, Print is where the panel's own button was. Two taps on one spot within half a second are a double tap,
+ * and the page ignores the second one. A hand takes longer than that to choose another button.
+ */
+export const moveHand = (page: Page) => page.waitForTimeout(600);
+
 export const printButton = (page: Page) => page.locator(".way-print");
 export const dolo = (r: ExtractRequest) => ({
   medicines: r.segments

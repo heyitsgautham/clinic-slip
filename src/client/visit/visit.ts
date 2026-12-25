@@ -127,7 +127,7 @@ export function newVisit(input: { id: string; date: string; patient: Patient; pr
   };
 }
 
-const byTime = (a: Segment, b: Segment) => a.startMs - b.startMs;
+export const byTime = (a: Segment, b: Segment) => a.startMs - b.startMs;
 
 /** Adds words, or replaces the same stretch when a retry comes back. */
 export function putSegment(visit: Visit, segment: Segment): Visit {
@@ -181,17 +181,30 @@ export function changePatient(visit: Visit, patient: Patient): Visit {
   return { ...visit, patient, revision: visit.revision + (readAgain && visit.segments.length ? 1 : 0) };
 }
 
-/** A later edit to the same thing replaces the earlier one. */
-export function addEdit(visit: Visit, edit: Edit): Visit {
-  const same = (e: Edit) => {
-    if (e.kind !== edit.kind) return false;
-    if (e.kind === "field" && edit.kind === "field") return e.lineId === edit.lineId && e.field === edit.field;
-    if (e.kind === "fact" && edit.kind === "fact") return e.lineId === edit.lineId;
-    if (e.kind === "keep" && edit.kind === "keep") return e.lineId === edit.lineId && e.code === edit.code && e.message === edit.message;
-    return e.kind === "review";
-  };
-  return { ...visit, edits: [...visit.edits.filter((e) => !same(e)), edit] };
+/** What an edit is about. Two edits with the same key can't both stand. */
+export function editKey(e: Edit): string {
+  switch (e.kind) {
+    case "field":
+      return `field ${e.lineId} ${String(e.field)}`;
+    case "keep":
+      return `keep ${e.lineId} ${e.code} ${e.message ?? ""}`;
+    case "fact":
+    case "remove":
+      return `${e.kind} ${e.lineId}`;
+    case "add-fact":
+    case "add-medicine":
+    case "dismiss-tray":
+      return `${e.kind} ${e.id}`;
+    case "review":
+      return e.kind;
+  }
 }
+
+/** A later edit to the same thing replaces the earlier one. */
+export const addEdit = (visit: Visit, edit: Edit): Visit => ({
+  ...visit,
+  edits: [...visit.edits.filter((e) => editKey(e) !== editKey(edit)), edit],
+});
 
 export const withoutEdit = (visit: Visit, edit: Edit): Visit => ({
   ...visit,

@@ -5,11 +5,13 @@ import type { Edit, FactLine, FactSection, Mark, MedicineLine, Pad } from "@/dom
 import { reasonText } from "@/domain/review";
 import { changesSince } from "@/client/visit/changes";
 import type { Settings } from "@/client/visit/settings";
+import type { Finished } from "@/client/visit/store";
 import { asksOf, countMedicines, isOffPaper, keepMark, keepOf, visitMarks, type Asked, type Visit } from "@/client/visit/visit";
 import { someoneElseAt, whoIs } from "@/client/visit/who";
 import { Bit, Choices, TrayButton } from "./bits";
 import {
   ageSex,
+  ageText,
   conditionInEnglish,
   dayDate,
   fromDate,
@@ -17,10 +19,13 @@ import {
   inDays,
   isDenied,
   isOpenStop,
+  knownAllergies,
   longDate,
+  medicinesOf,
   needsStrength,
   plural,
   REASONS,
+  sexText,
   shortDate,
   vitalsLine,
 } from "./format";
@@ -45,6 +50,10 @@ type Props = {
   onUndo: (edit: Edit) => void;
   /** False on the first paint, so a finished page doesn't perform. */
   live: boolean;
+  /** People with a name like this one who were here before. The print waits until the doctor says who this is. */
+  people: Finished[];
+  onSame: (one: Finished) => void;
+  onOther: () => void;
   /** On a phone the way to what wasn't used is at the foot of the paper. On a desk it is in the dock. */
   tray?: boolean;
 };
@@ -63,6 +72,7 @@ export function Paper(props: Props) {
       <h2 className="sr">Prescription</h2>
       <Letterhead settings={settings} />
       <PatientStrip visit={visit} pad={pad} open={open} />
+      {props.people.length > 0 && <SeenBefore people={props.people} onSame={props.onSame} onOther={props.onOther} />}
       <div className="columns">
         <div className="col-story">
           <Facts {...props} section="complaints" title="Complaint" lines={pad.complaints} />
@@ -153,7 +163,17 @@ function PatientStrip({ visit, pad, open }: { visit: Visit; pad: Pad; open: Prop
     <div className="patient">
       <button type="button" className="patient-line" onClick={() => open({ kind: "patient" })}>
         <Slot label="Patient" value={p.name} doubt={p.doubt.name} wide />
-        <Slot label="Age / sex" value={ageSex(p)} doubt={p.doubt.ageYears || p.doubt.sex} />
+        <Slot
+          label="Age / sex"
+          value={
+            (p.ageYears !== null || p.sex) && (
+              <>
+                <Part text={p.ageYears === null ? "" : ageText(p.ageYears)} gap="age" doubt={p.doubt.ageYears} /> /{" "}
+                <Part text={sexText(p.sex)} gap="sex" doubt={p.doubt.sex} />
+              </>
+            )
+          }
+        />
         <Slot label="Weight" value={kg} doubt={p.doubt.weightKg} since={p.weightSince} />
         <Slot label="Date" value={longDate(visit.date)} />
         <span className="sr">Change the patient</span>
@@ -183,7 +203,79 @@ function PatientStrip({ visit, pad, open }: { visit: Visit; pad: Pad; open: Prop
   );
 }
 
-function Slot({ label, value, doubt, since, wide }: { label: string; value: string; doubt?: boolean; since?: string; wide?: boolean }) {
+/** One of two values in a slot. The one nobody gave is a gap with its name in it. */
+const Part = ({ text, gap, doubt }: { text: string; gap: string; doubt?: boolean }) =>
+  text ? (
+    <span className={doubt ? "doubt" : ""}>
+      {text}
+      {doubt && <span className="sr"> (check this)</span>}
+    </span>
+  ) : (
+    <span className="gap">
+      <span className="sr">not given: </span>
+      {gap}
+    </span>
+  );
+
+/**
+ * Everyone this could be, with what is known about each.
+ * It stands on the paper and holds the print, because a bar at the foot of the screen was once ignored and an allergy with it.
+ */
+function SeenBefore({ people, onSame, onOther }: { people: Finished[]; onSame: Props["onSame"]; onOther: () => void }) {
+  return (
+    <section className="stop seen" data-stop aria-label="Seen before">
+      <p className="stop-q" tabIndex={-1}>
+        <StopSign size={22} />
+        <span>
+          <b>Is this the same person?</b> Nothing of theirs is on this page, and it can’t be printed until you answer.
+        </span>
+      </p>
+      <ul>
+        {people.map((f) => (
+          <li key={f.visit.id}>
+            <div>
+              <p>
+                <b>{f.visit.patient.name}</b>
+                {ageSex(f.visit.patient) && `, ${ageSex(f.visit.patient)},`} was here on {shortDate(f.visit.date)}
+              </p>
+              <p>
+                {knownAllergies(f.pad).length ? (
+                  <b className="seen-allergy">Allergy: {knownAllergies(f.pad).join(", ")}</b>
+                ) : f.pad.allergies.length ? (
+                  f.pad.allergies.map((a) => a.text).join(", ")
+                ) : (
+                  "Nobody asked about allergies"
+                )}
+              </p>
+              {medicinesOf(f.pad).length > 0 && <p>{medicinesOf(f.pad).join(", ")}</p>}
+            </div>
+            <button type="button" className="btn btn-pen btn-small" onClick={() => onSame(f)}>
+              Same person
+              {people.length > 1 && <span className="sr"> as {knownAllergies(f.pad).join(", ") || medicinesOf(f.pad).join(", ")}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn btn-pen btn-small" onClick={onOther}>
+        Someone else
+      </button>
+    </section>
+  );
+}
+
+function Slot({
+  label,
+  value,
+  doubt,
+  since,
+  wide,
+}: {
+  label: string;
+  value: React.ReactNode;
+  doubt?: boolean;
+  since?: string;
+  wide?: boolean;
+}) {
   return (
     <span className={`slot ${wide ? "slot-wide" : ""}`}>
       <span className="slot-label">{label}</span>

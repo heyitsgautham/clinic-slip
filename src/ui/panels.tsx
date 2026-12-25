@@ -16,7 +16,7 @@ import {
 import { isOffPaper, type Asked, type Visit } from "@/client/visit/visit";
 import { hasContent, mustAsk, pageName, whoIs } from "@/client/visit/who";
 import { Choices, clock, Proof } from "./bits";
-import { ageSex, ageText, fromDate, longDate, parseAge, parseWeight, VITALS } from "./format";
+import { ageSex, ageText, fromDate, knownAllergies, longDate, parseAge, parseWeight, VITALS } from "./format";
 import { Bin } from "./icons";
 
 type Common = {
@@ -557,6 +557,9 @@ export function PatientPanel({ visit, pad, close }: Common) {
                 <button type="button" className="fix-row" onClick={() => pick(f)}>
                   <span>
                     {f.visit.patient.name || "No name"} <small>{ageSex(f.visit.patient)}</small>
+                    {knownAllergies(f.pad).length > 0 && (
+                      <small className="seen-allergy">Allergy: {knownAllergies(f.pad).join(", ")}</small>
+                    )}
                   </span>
                   <small>{longDate(f.visit.date)}</small>
                 </button>
