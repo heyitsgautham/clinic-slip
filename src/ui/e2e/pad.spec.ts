@@ -1,68 +1,5 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
-import type { ExtractRequest, ProposedMedicine, Proposal } from "@/domain/types";
-
-const NOTHING: Proposal = {
-  complaints: [],
-  history: [],
-  allergies: [],
-  findings: [],
-  diagnosis: [],
-  medicines: [],
-  tests: [],
-  advice: [],
-  review: null,
-  repeatPrevious: null,
-  toldPatient: [],
-  patient: { ageYears: null, weightKg: null, pregnant: null, quotes: [] },
-  newPatientAt: null,
-};
-
-const order = (segmentId: string, quote: string, name: string, more: Partial<ProposedMedicine> = {}): ProposedMedicine => ({
-  quotes: [{ segmentId, quote }],
-  action: "start",
-  name,
-  strength: null,
-  form: null,
-  amount: null,
-  timing: null,
-  food: null,
-  duration: null,
-  condition: null,
-  route: null,
-  side: null,
-  previously: null,
-  ...more,
-});
-
-/** Stands in for the reader, so these tests are about the page and cost nothing. */
-async function reader(
-  page: Page,
-  answer: (request: ExtractRequest) => Partial<Proposal>,
-  before?: (request: ExtractRequest, route: Route) => Promise<boolean | void>,
-) {
-  await page.route("**/api/extract", async (route) => {
-    const request = route.request().postDataJSON() as ExtractRequest;
-    if ((await before?.(request, route)) === true) return;
-    await route.fulfill({
-      json: { visitId: request.visitId, revision: request.revision, proposal: { ...NOTHING, ...answer(request) }, ms: 5 },
-    });
-  });
-}
-
-async function type(page: Page, text: string) {
-  await page.getByRole("button", { name: "Type or paste" }).click();
-  await page.getByLabel("What was said").fill(text);
-  await page.getByRole("button", { name: "Write it on the page" }).click();
-}
-
-const paper = (page: Page) => page.getByRole("article", { name: "Prescription" });
-const printButton = (page: Page) => page.locator(".way-print");
-const dolo = (r: ExtractRequest) => ({
-  medicines: r.segments
-    .filter((s) => s.text.includes("Dolo 650"))
-    .slice(0, 1)
-    .map((s) => order(s.id, "Dolo 650", "Dolo", { strength: "650" })),
-});
+import { expect, test } from "@playwright/test";
+import { dolo, newPatient, order, paper, printButton, reader, type } from "./helpers";
 
 test("opens on a finished visit with no microphone, no login and no call to our server", async ({ page }) => {
   const calls: string[] = [];
@@ -136,7 +73,7 @@ test("a typed order lands on the page and can be put right by hand", async ({ pa
   await expect(line).toContainText("5 days");
 });
 
-test("a late answer for the last visit never reaches this one", async ({ page }) => {
+test("a late answer goes to the page it was asked for, never to this one", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
   await reader(page, dolo, async (r) => {
@@ -144,11 +81,34 @@ test("a late answer for the last visit never reaches this one", async ({ page })
   });
   await page.goto("/");
   await type(page, "first visit, Dolo 650");
-  await page.getByRole("button", { name: "Blank page" }).click();
+  await newPatient(page);
   await type(page, "second visit, nothing to give");
+  const waiting = page.getByRole("navigation", { name: "Pages not finished" });
+  await expect(waiting).toContainText("still being read");
   release();
-  await expect(page.getByText("A late answer for the last visit came in and was ignored.")).toBeVisible();
+  await expect(waiting).not.toContainText("still being read");
   await expect(paper(page).getByText("Dolo")).toHaveCount(0);
+  await waiting.getByRole("button").click();
+  await expect(paper(page).getByText("Dolo").first()).toBeVisible();
+});
+
+test("one visit has one reading on its way at a time, and the newest words go next", async ({ page }) => {
+  let now = 0;
+  let most = 0;
+  const seen: number[] = [];
+  await reader(page, dolo, async (r) => {
+    most = Math.max(most, ++now);
+    seen.push(r.segments.length);
+    await new Promise((done) => setTimeout(done, 1500));
+    now--;
+  });
+  await page.goto("/");
+  await newPatient(page);
+  for (const text of ["Cough", "Cold", "Fever", "Dolo 650"]) await type(page, text);
+  await expect(paper(page).getByText(/Dolo/).first()).toBeVisible();
+  expect(most).toBe(1);
+  // The first words, then everything said while they were being read.
+  expect(seen).toEqual([1, 4]);
 });
 
 test("a failed reader keeps the words and lets the doctor place them", async ({ page }) => {
@@ -186,9 +146,9 @@ test("a second patient can be parted from the first", async ({ page }) => {
   await type(page, "Dolo 650. Aaiye, baithiye. Pet dard hai.");
   await expect(page.getByText("Is this a new patient?")).toBeVisible();
   await page.getByRole("button", { name: "Start their page here" }).click();
-  await expect(page.getByText(/page is not finished/)).toBeVisible();
   await expect(paper(page).getByText(/Dolo/).first()).toBeVisible();
-  await page.getByRole("button", { name: "Open it" }).click();
+  // Their page has no name yet, so it waits under its first words.
+  await page.getByRole("button", { name: /^“Aaiye, baithiye/ }).click();
   await expect(paper(page).getByText(/Dolo/)).toHaveCount(0);
 });
 
@@ -224,7 +184,7 @@ test("typing, changing and printing work with no connection after the first load
   await context.setOffline(true);
   await page.reload();
   await expect(paper(page)).toBeVisible();
-  await page.getByRole("button", { name: "Blank page" }).click();
+  await page.getByRole("button", { name: "New patient" }).click();
   await page.getByRole("button", { name: "Add a medicine" }).click();
   await page.getByLabel("Medicine line").fill("Dolo 650 TDS after food 3 days");
   await page.getByRole("button", { name: "Add", exact: true }).click();
@@ -320,7 +280,7 @@ test("a question nobody answered is marked on the paper", async ({ page }) => {
 
 test("someone who has used the pad opens on a page of their own, never the sample", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Blank page" }).click();
+  await page.getByRole("button", { name: "New patient" }).click();
   await page.reload();
   await expect(paper(page)).toBeVisible();
   await expect(paper(page).getByText("Nitrofurantoin")).toHaveCount(0);
@@ -365,4 +325,34 @@ test("a photo of a strip only ever fills what is already taken", async ({ page }
   await expect(paper(page).locator("ol.orders").getByText(/telma/i)).toHaveCount(0);
   await paper(page).getByRole("button", { name: /telma/i }).first().click();
   await expect(page.getByAltText("The photo these words were read from")).toBeVisible();
+  // Nobody spoke, so there is no last word to count from.
+  await expect(page.locator(".status-text")).not.toContainText("seconds");
+});
+
+test("what was heard and not used is in sight without scrolling", async ({ page }) => {
+  await page.goto("/");
+  test.skip((page.viewportSize()?.width ?? 0) < 1020, "A phone shows the orders first");
+  await expect(page.locator(".tray-tab")).toHaveCount(1);
+  const covered = await page.locator(".tray-tab").evaluate((tab) => {
+    const box = tab.getBoundingClientRect();
+    return !tab.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+  expect(covered).toBe(false);
+  // And nothing rests on the paper, where it would hide a button.
+  expect(await page.locator(".foot").evaluate((foot) => getComputedStyle(foot).position)).toBe("static");
+});
+
+test("Tamil speech carries a warning, and typed Tamil doesn't", async ({ page }) => {
+  await reader(page, dolo);
+  await page.goto("/");
+  await newPatient(page);
+  const warning = page.getByText("Tamil speech is still experimental.");
+  await expect(warning).toHaveCount(0);
+  await page.getByRole("button", { name: /Change the patient/ }).click();
+  await page.locator("dialog.panel").getByText("தமிழ்").click();
+  await page.locator("dialog.panel").getByRole("button", { name: "Save" }).click();
+  await expect(warning).toBeVisible();
+  await type(page, "காய்ச்சல். Dolo 650");
+  await expect(paper(page).getByText(/Dolo/).first()).toBeVisible();
+  await expect(warning).toHaveCount(0);
 });

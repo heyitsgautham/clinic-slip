@@ -8,9 +8,11 @@ import {
   blankPatient,
   changePatient,
   EMPTY_PROPOSAL,
+  hearWords,
   isCurrentReply,
   newVisit,
   openAsks,
+  placeOf,
   putSegment,
   secondPatientAt,
   splitVisit,
@@ -73,6 +75,21 @@ describe("late replies", () => {
   });
 });
 
+describe("a stretch that comes again", () => {
+  it("takes the place of the shorter one, and so does its time", () => {
+    const short = hearWords(fresh(), segment("s1", "Tablet Telma"), 1000, 1500);
+    const whole = hearWords(short, segment("s1", "Tablet Telma 40, one in the morning"), 6000, 6400);
+    expect(whole.segments.map((s) => s.text)).toEqual(["Tablet Telma 40, one in the morning"]);
+    expect(whole.timings).toEqual([{ segmentId: "s1", endedAt: 6000, heardAt: 6400 }]);
+    // An answer about the shorter one is about words that aren't there now.
+    expect(isCurrentReply(whole, { visitId: "a", revision: short.revision })).toBe(false);
+  });
+  it("changes nothing when it says the same again", () => {
+    const once = hearWords(fresh(), segment("s1", "Tablet Telma 40"), 1000, 1500);
+    expect(hearWords(once, segment("s1", "Tablet Telma 40"), null, 9000)).toBe(once);
+  });
+});
+
 describe("a second patient", () => {
   const text = "Paanch din baad aana. Aaiye, baithiye. Naam? Pet dard hai.";
   const heard = (): Visit => ({
@@ -92,6 +109,42 @@ describe("a second patient", () => {
     // An answer about the unsplit words must not land on either half.
     expect(isCurrentReply(halves!.first, { visitId: "a", revision: 1 })).toBe(false);
     expect(isCurrentReply(halves!.second, { visitId: "a", revision: 1 })).toBe(false);
+  });
+
+  describe("whose words are still on their way", () => {
+    const text = "Dolo 650. Aaiye, baithiye. Naam?";
+    const cut = { segmentId: "s1", start: text.indexOf("Aaiye"), end: text.length };
+    const { first, second } = splitVisit(putSegment(fresh(), segment("s1", text, 1000)), cut, {
+      id: "b",
+      patient: blankPatient("q", "hi"),
+      newSegmentId: "s2",
+    })!;
+    const pages = [second, first];
+    const goes = (words: Segment) => {
+      const place = placeOf(pages, "a", words);
+      return place && [place.id, place.segment.id, place.segment.text];
+    };
+
+    it("puts only the new patient's part of a longer stretch on their page", () => {
+      expect(goes(segment("s1", `${text} Sunita. Cetzine 10.`, 1000))).toEqual(["b", "s2", "Aaiye, baithiye. Naam? Sunita. Cetzine 10."]);
+      // Heard again as a whole, the first patient's words can be spelled another way.
+      expect(goes(segment("s1", "Dollar 650. Aaiye, baithiye. Naam? Sunita.", 1000))).toEqual([
+        "b",
+        "s2",
+        "Aaiye, baithiye. Naam? Sunita.",
+      ]);
+    });
+    it("puts nothing anywhere when the two can't be told apart", () => {
+      expect(goes(segment("s1", "Dolo 650 come sit your name Sunita", 1000))).toBeNull();
+    });
+    it("sends earlier words to the first page and later ones to the second, even after a reload", () => {
+      expect(goes(segment("s0", "Khansi hai", 200))).toEqual(["a", "s0", "Khansi hai"]);
+      expect(goes(segment("s9", "Cetzine 10 HS", 5000))).toEqual(["b", "s9", "Cetzine 10 HS"]);
+      expect(placeOf(JSON.parse(JSON.stringify(pages)), "a", segment("s9", "Cetzine", 5000))?.id).toBe("b");
+    });
+    it("leaves other visits alone", () => {
+      expect(placeOf(pages, "z", segment("s1", text, 1000))).toEqual({ id: "z", segment: segment("s1", text, 1000) });
+    });
   });
 
   it("stops asking once the doctor says it is the same patient", () => {

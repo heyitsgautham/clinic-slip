@@ -20,6 +20,7 @@ export function Handover({
   unread,
   asks,
   onClose,
+  onPrinted,
   onFinish,
 }: {
   visit: Visit;
@@ -33,6 +34,8 @@ export function Handover({
   /** Questions still open. They don't stop a print, but the paper says so. */
   asks: number;
   onClose: () => void;
+  /** The sheet went to the printer, from here or from the browser's own menu. */
+  onPrinted: () => void;
   onFinish: () => void;
 }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -46,10 +49,13 @@ export function Handover({
   }, [open]);
 
   useEffect(() => {
-    const after = () => setPrinted(true);
+    const after = () => {
+      setPrinted(true);
+      if (!blocked) onPrinted();
+    };
     window.addEventListener("afterprint", after);
     return () => window.removeEventListener("afterprint", after);
-  }, []);
+  });
 
   const pages = blocked ? (
     <p className="print-blocked">
@@ -60,6 +66,12 @@ export function Handover({
   ) : (
     <PrintPages visit={visit} pad={pad} settings={settings} />
   );
+
+  const print = () => {
+    // Some browsers never say when printing ended, so asking for it counts.
+    onPrinted();
+    window.print();
+  };
 
   const noPrint = open && isInApp(navigator.userAgent);
 
@@ -139,7 +151,7 @@ export function Handover({
                         ? "Printed? Finish the visit to delete its sound."
                         : "This is the paper as it will come out."}
               </p>
-              <button type="button" className={`btn ${printed ? "" : "btn-main"}`} onClick={() => window.print()} autoFocus>
+              <button type="button" className={`btn ${printed ? "" : "btn-main"}`} onClick={print} autoFocus>
                 <Printer /> Print
               </button>
               <button type="button" className={`btn ${printed ? "btn-main" : ""}`} onClick={onFinish}>

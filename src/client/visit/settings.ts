@@ -1,6 +1,7 @@
 // The doctor's own pad: letterhead, paper, usual words, and what it learned from their corrections.
 
 import { z } from "zod";
+import { alike, sound } from "@/domain/text";
 import type { Pad } from "@/domain/types";
 import type { Visit } from "./visit";
 
@@ -72,6 +73,10 @@ export function hintsFor(visit: Visit, settings: Settings): string[] {
   return [...new Set(names)].filter((name) => /\p{L}{2}/u.test(name)).slice(0, USUAL_LIMIT);
 }
 
+/** Below this, two names don't sound alike, so the doctor changed the medicine and corrected nobody's hearing. */
+const MISHEARD = 0.5;
+const letters = (name: string) => sound(name.replace(/[\d.]+\s*(?:mg|mcg|ml|g|iu|units?)?/gi, " "));
+
 /**
  * What a finished visit teaches the pad.
  * Only names the doctor let stand and words they typed themselves. Nothing is learned from a patient's words.
@@ -96,8 +101,10 @@ export function learn(settings: Settings, visit: Visit, pad: Pad): Settings {
       const heard = at && segment ? segment.text.slice(at.start, at.end).trim() : "";
       // The name on the page, not the tapped answer. An answer can be "yes", and a yes is not a name.
       const meant = line?.name.text.trim() ?? "";
-      // A long stretch of speech is not a misheard name.
-      if (heard && meant && heard.split(/\s+/).length <= 4 && heard.toLowerCase() !== meant.toLowerCase()) {
+      // A long stretch of speech is not a misheard name. Neither is a name that sounds like another medicine altogether:
+      // "Mox" changed to Azithral is a new choice, and learning it would put Azithral on every later "Mox".
+      const misheard = heard.split(/\s+/).length <= 4 && alike(letters(heard), letters(meant)) >= MISHEARD;
+      if (heard && meant && misheard && heard.toLowerCase() !== meant.toLowerCase()) {
         corrections[heard.toLowerCase()] = meant;
       }
     }

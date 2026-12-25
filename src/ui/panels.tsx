@@ -2,12 +2,22 @@
 
 import { useId, useState } from "react";
 import type { Edit, FactLine, FactSection, Field, MedicineLine, Pad, Patient, TrayItem } from "@/domain/types";
-import { setPatient, setPrevious, useStore, type Finished } from "@/client/visit/store";
-import type { Asked, Visit } from "@/client/visit/visit";
+import {
+  caseOf,
+  peopleSeen,
+  setPatient,
+  setPrevious,
+  startPage,
+  throwAway,
+  toggleOffPaper,
+  useStore,
+  type Finished,
+} from "@/client/visit/store";
+import { isOffPaper, type Asked, type Visit } from "@/client/visit/visit";
+import { hasContent, mustAsk, pageName, whoIs } from "@/client/visit/who";
 import { Choices, clock, Proof } from "./bits";
-import { ageSex, longDate, VITALS } from "./format";
+import { ageSex, ageText, fromDate, longDate, parseAge, parseWeight, VITALS } from "./format";
 import { Bin } from "./icons";
-import { withHeard } from "./Paper";
 
 type Common = {
   visit: Visit;
@@ -29,7 +39,10 @@ const FIELDS = [
   { key: "condition", label: "Only if", hint: "if pain" },
   { key: "side", label: "Side", hint: "left, right, both" },
   { key: "route", label: "Where it goes", hint: "on the skin" },
+  { key: "asSaid", label: "In your words", hint: "in a glass of water" },
 ] as const;
+
+const NOT_SAID: Field<unknown> = { value: null, text: "", state: "blank", evidence: [] };
 
 export function LinePanel({
   visit,
@@ -57,7 +70,7 @@ export function LinePanel({
       <h3 className="panel-h">Change this line</h3>
       <ul className="fix">
         {FIELDS.map((f) => {
-          const field = line[f.key] as Field<unknown>;
+          const field = (line[f.key] ?? NOT_SAID) as Field<unknown>;
           return editing === f.key ? (
             <li key={f.key} className="fix-open">
               <FixForm
@@ -170,12 +183,35 @@ function FixForm({
 
 // ---------- One written line ----------
 
+/** What a doctor may want to know and not want printed. An allergy or an order always prints. */
+const CAN_STAY_OFF = new Set<FactSection>(["complaints", "history", "findings", "diagnosis"]);
+
 export function FactPanel({ visit, line, section, onEdit, close }: Common & { line: FactLine; section: FactSection }) {
   const id = useId();
   const [text, setText] = useState(line.text);
+  const off = isOffPaper(visit, line);
   return (
     <>
-      <Proof visit={visit} evidence={line.evidence} />
+      {line.since ? (
+        <p className="quiet">Written down on {longDate(line.since)}. Nobody has said it again today.</p>
+      ) : (
+        <Proof visit={visit} evidence={line.evidence} />
+      )}
+      {CAN_STAY_OFF.has(section) && !visit.sampleId && (
+        <p className="off-choice">
+          <span>{off ? "This line is not printed on either half." : "This line prints on the chemist’s half."}</span>
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={() => {
+              toggleOffPaper(line);
+              close();
+            }}
+          >
+            {off ? "Print it after all" : "Keep it off the paper"}
+          </button>
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -355,30 +391,102 @@ function Vitals({ visit }: { visit: Visit }) {
 
 // ---------- The patient ----------
 
-export function PatientPanel({ visit, close }: Common) {
+/** What the doctor asked for that would change whose page this is. */
+type Handing = { to: string; stay: string; onNew: () => void; onStay: () => void };
+
+export function PatientPanel({ visit, pad, close }: Common) {
   const { finished } = useStore();
-  const heard = withHeard(visit);
-  const [p, setP] = useState<Patient>(heard);
-  const number = (text: string, max: number) => {
-    const n = Number(text.replace(",", "."));
-    return text.trim() && n > 0 && n <= max ? n : null;
+  const who = whoIs(visit, pad);
+  const typed = visit.patient;
+  // An old weight is shown as old. Putting it in the box would save it as today's.
+  const kgToday = who.weightSince ? null : who.weightKg;
+  const [name, setName] = useState(who.name);
+  const [age, setAge] = useState(who.ageYears === null ? "" : inBox(who.ageYears));
+  const [kg, setKg] = useState(kgToday === null ? "" : String(kgToday));
+  const [sex, setSex] = useState(who.sex);
+  const [lang, setLang] = useState(typed.lang);
+  const [wrong, setWrong] = useState<{ age?: string; kg?: string }>({});
+  const [handing, setHanding] = useState<Handing | null>(null);
+  const [throwing, setThrowing] = useState(false);
+  const wrongAge = useId();
+  const wrongKg = useId();
+
+  if (handing) return <WhosePage visit={visit} pad={pad} now={who.name} {...handing} onBack={() => setHanding(null)} />;
+
+  const save = () => {
+    const ageYears = parseAge(age);
+    const weightKg = parseWeight(kg);
+    if (ageYears === undefined || weightKg === undefined) {
+      setWrong({
+        age: ageYears === undefined ? "Age needs a number, such as 45, 8 months or 10 days." : undefined,
+        kg: weightKg === undefined ? "Weight needs a number in kg, such as 14." : undefined,
+      });
+      return;
+    }
+    // What was heard stays heard until the doctor changes it. Saving a value that was in doubt settles it.
+    const mine = <T,>(before: T | null, heard: T | null, now: T | null, doubt?: boolean) =>
+      before === null && now === heard && !doubt ? null : now;
+    const next: Patient = {
+      ...typed,
+      name: !typed.name && name.trim() === who.name && !who.doubt.name ? "" : name.trim(),
+      ageYears: mine(typed.ageYears, who.ageYears, age === inBox(who.ageYears) ? who.ageYears : ageYears, who.doubt.ageYears),
+      weightKg: mine(typed.weightKg, kgToday, weightKg, who.doubt.weightKg),
+      sex: mine(typed.sex, who.sex, sex, who.doubt.sex),
+      lang,
+    };
+    const keep = () => {
+      setPatient(next);
+      close();
+    };
+    if (!mustAsk(visit, who.name, { name })) return keep();
+    const mineOnly = (field: "ageYears" | "weightKg" | "sex") => (next[field] !== typed[field] ? next[field] : null);
+    setHanding({
+      to: name.trim(),
+      stay: `Same person, change the name to ${name.trim()}`,
+      onNew: () => {
+        // Only what was typed just now is about the new patient.
+        const patient = { name: name.trim(), ageYears: mineOnly("ageYears"), weightKg: mineOnly("weightKg"), sex: mineOnly("sex"), lang };
+        void startPage({ patient: patient as Partial<Patient> }).then(close);
+      },
+      onStay: keep,
+    });
   };
+
+  const pick = (before: Finished) => {
+    // A sample or a hard case is nobody's page, so the person picked gets one of their own.
+    if (visit.sampleId || caseOf(visit)) return void startPage({ before }).then(close);
+    const { id: patientId, name: theirs } = before.visit.patient;
+    const link = () => {
+      setPrevious(before);
+      close();
+    };
+    if (!mustAsk(visit, who.name, { name: theirs, patientId })) return link();
+    const to = theirs || "this patient";
+    setHanding({
+      to,
+      stay: `It is all ${theirs ? `${theirs}’s` : "about this patient"}, keep it on this page`,
+      onNew: () => void startPage({ before }).then(close),
+      onStay: link,
+    });
+  };
+
+  const others = peopleSeen(finished).filter((f) => f.visit.patient.id !== typed.id);
   return (
     <>
       <form
         className="patient-form"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setPatient(p);
-          close();
+          save();
         }}
       >
         <label className="span-2">
           <span className="label">Name, invented</span>
           <input
             className="field"
-            value={p.name}
-            onChange={(e) => setP({ ...p, name: e.target.value })}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
             placeholder="Such as Asha K."
             maxLength={60}
             autoComplete="off"
@@ -386,13 +494,15 @@ export function PatientPanel({ visit, close }: Common) {
           />
         </label>
         <label>
-          <span className="label">Age in years</span>
+          <span className="label">Age</span>
           <input
             className="field"
-            inputMode="decimal"
-            defaultValue={p.ageYears ?? ""}
-            onChange={(e) => setP({ ...p, ageYears: number(e.target.value, 120) })}
-            placeholder="Such as 45, or 0.5"
+            value={age}
+            onChange={(e) => setAge(e.target.value)}
+            placeholder="45, or 8 months"
+            maxLength={24}
+            aria-invalid={Boolean(wrong.age)}
+            aria-describedby={wrong.age ? wrongAge : undefined}
           />
         </label>
         <label>
@@ -400,26 +510,35 @@ export function PatientPanel({ visit, close }: Common) {
           <input
             className="field"
             inputMode="decimal"
-            defaultValue={p.weightKg ?? ""}
-            onChange={(e) => setP({ ...p, weightKg: number(e.target.value, 300) })}
-            placeholder="Such as 14"
+            value={kg}
+            onChange={(e) => setKg(e.target.value)}
+            placeholder={who.weightSince ? `${who.weightKg} ${fromDate(who.weightSince)}` : "Such as 14"}
+            maxLength={12}
+            aria-invalid={Boolean(wrong.kg)}
+            aria-describedby={wrong.kg ? wrongKg : undefined}
           />
         </label>
+        {(wrong.age || wrong.kg) && (
+          <div className="span-2 wrong" role="alert">
+            {wrong.age && <p id={wrongAge}>{wrong.age}</p>}
+            {wrong.kg && <p id={wrongKg}>{wrong.kg}</p>}
+          </div>
+        )}
         <fieldset className="span-2 pick">
           <legend className="label">Sex</legend>
-          {(["F", "M", "other"] as const).map((sex) => (
-            <label key={sex} className="pick-one">
-              <input type="radio" name="sex" checked={p.sex === sex} onChange={() => setP({ ...p, sex })} />
-              <span>{{ F: "Female", M: "Male", other: "Other" }[sex]}</span>
+          {(["F", "M", "other"] as const).map((one) => (
+            <label key={one} className="pick-one">
+              <input type="radio" name="sex" checked={sex === one} onChange={() => setSex(one)} />
+              <span>{{ F: "Female", M: "Male", other: "Other" }[one]}</span>
             </label>
           ))}
         </fieldset>
         <fieldset className="span-2 pick">
           <legend className="label">Patient reads</legend>
-          {(["hi", "ta", "en"] as const).map((lang) => (
-            <label key={lang} className="pick-one">
-              <input type="radio" name="lang" checked={p.lang === lang} onChange={() => setP({ ...p, lang })} />
-              <span lang={lang}>{{ hi: "हिन्दी", ta: "தமிழ்", en: "English" }[lang]}</span>
+          {(["hi", "ta", "en"] as const).map((one) => (
+            <label key={one} className="pick-one">
+              <input type="radio" name="lang" checked={lang === one} onChange={() => setLang(one)} />
+              <span lang={one}>{{ hi: "हिन्दी", ta: "தமிழ்", en: "English" }[one]}</span>
             </label>
           ))}
         </fieldset>
@@ -429,38 +548,117 @@ export function PatientPanel({ visit, close }: Common) {
           </button>
         </div>
       </form>
-      {!visit.previous && finished.length > 0 && (
+      {others.length > 0 && (
         <>
           <h3 className="panel-h">Seen before</h3>
           <ul className="fix">
-            {finished.slice(0, 8).map((f) => (
-              <Before key={f.visit.id} finished={f} onPick={close} />
+            {others.slice(0, 8).map((f) => (
+              <li key={f.visit.id}>
+                <button type="button" className="fix-row" onClick={() => pick(f)}>
+                  <span>
+                    {f.visit.patient.name || "No name"} <small>{ageSex(f.visit.patient)}</small>
+                  </span>
+                  <small>{longDate(f.visit.date)}</small>
+                </button>
+              </li>
             ))}
           </ul>
         </>
+      )}
+      {!visit.sampleId && (hasContent(visit) || typed.name) && (
+        <div className="throw">
+          {throwing ? (
+            <>
+              <p>Everything on this page goes, with its sound. It can’t be brought back.</p>
+              <div className="panel-acts">
+                <button
+                  type="button"
+                  className="btn btn-pen"
+                  onClick={() => {
+                    throwAway();
+                    close();
+                  }}
+                >
+                  <Bin /> Throw it away
+                </button>
+                <button type="button" className="btn" onClick={() => setThrowing(false)}>
+                  Keep it
+                </button>
+              </div>
+            </>
+          ) : (
+            <button type="button" className="btn btn-plain btn-small" onClick={() => setThrowing(true)}>
+              <Bin size={18} /> Throw this page away
+            </button>
+          )}
+        </div>
       )}
     </>
   );
 }
 
-function Before({ finished, onPick }: { finished: Finished; onPick: () => void }) {
-  const p = finished.visit.patient;
+/** An age as it would be typed, so opening and saving the box changes nothing. */
+const inBox = (years: number | null) => (years === null ? "" : ageText(years).replace(/ y$/, ""));
+
+/** What is on a page, in a line or two, so nobody has to remember. */
+function onPage(visit: Visit, pad: Pad): string[] {
+  const medicines = pad.medicines
+    .filter((m) => m.status !== "cancelled")
+    .map((m) => [m.name.text, m.strength.text].filter(Boolean).join(" "));
+  const facts = [
+    ...pad.allergies.map((a) => `Allergy: ${a.text}`),
+    ...pad.complaints.map((c) => c.text),
+    ...pad.history.map((h) => h.text),
+  ];
+  const all = [...medicines, ...facts].filter(Boolean);
+  return all.length ? all : visit.segments.length ? [pageName(visit)] : [];
+}
+
+/** Asked before a page that has anything on it can go to somebody else. */
+function WhosePage({
+  visit,
+  pad,
+  now,
+  to,
+  stay,
+  onNew,
+  onStay,
+  onBack,
+}: Handing & { visit: Visit; pad: Pad; now: string; onBack: () => void }) {
+  const list = onPage(visit, pad);
   return (
-    <li>
-      <button
-        type="button"
-        className="fix-row"
-        onClick={() => {
-          setPrevious(finished);
-          onPick();
-        }}
-      >
-        <span>
-          {p.name || "No name"} <small>{ageSex(p)}</small>
-        </span>
-        <small>{longDate(finished.visit.date)}</small>
-      </button>
-    </li>
+    <div className="whose">
+      <p>
+        <b>
+          {visit.printedAt ? "This page was printed" : "This page already has something on it"}
+          {now && ` for ${now.replace(/\.$/, "")}`}.
+        </b>
+      </p>
+      {list.length > 0 && (
+        <ul className="whose-list">
+          {list.slice(0, 8).map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+          {list.length > 8 && <li>and {list.length - 8} more</li>}
+        </ul>
+      )}
+      <div className="whose-acts">
+        <button type="button" className="btn btn-main" onClick={onNew} autoFocus>
+          Start a new page for {to}
+        </button>
+        <button type="button" className="btn" onClick={onStay}>
+          {stay}
+        </button>
+        <button type="button" className="btn btn-plain" onClick={onBack}>
+          Go back
+        </button>
+      </div>
+      <p className="quiet">
+        {visit.printedAt
+          ? "A new page finishes this visit and keeps it under “Seen before”."
+          : "This page is kept, and waits at the foot of the screen."}
+      </p>
+    </div>
   );
 }
 
@@ -471,15 +669,15 @@ export function TrayPanel({ visit, pad, onEdit, close }: Common) {
     return (
       <p className="quiet">
         {visit.segments.length
-          ? "Every medical word that was heard is on the page."
-          : "Nothing has been heard yet. Anything left off the page will be listed here, with the reason."}
+          ? "We noticed no words left over. Read the page before you sign."
+          : "Nothing has been heard yet. Words we notice but don’t use will be listed here, with the reason."}
       </p>
     );
   }
   const sorted = [...pad.tray].sort((a, b) => Number(b.important) - Number(a.important));
   return (
     <>
-      <p className="quiet">These words were heard and left off the page. Nothing disappears without being listed here.</p>
+      <p className="quiet">Words we noticed but didn’t use. Read the page before you sign.</p>
       <ul className="tray">
         {sorted.map((item) => (
           <TrayRow key={item.id} item={item} visit={visit} onEdit={onEdit} close={close} />

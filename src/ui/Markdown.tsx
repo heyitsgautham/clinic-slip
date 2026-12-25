@@ -58,9 +58,17 @@ export function blocksOf(source: string): Block[] {
   return blocks.filter((b) => b.lines.length);
 }
 
+/** Each table is named after the heading above it, because a screen reader lists them all and has to tell them apart. */
+function tableName(blocks: Block[], at: number): string {
+  const heading = blocks.slice(0, at).findLast((b) => b.kind === "heading");
+  const number = blocks.slice(0, at + 1).filter((b) => b.kind === "table").length;
+  return `${heading ? `${heading.lines[0].replace(/[*`]/g, "")}, table` : "Table"} ${number}`;
+}
+
 /** Headings start under the page's own, so the outline stays in order. */
 export function Markdown({ source, under = 2 }: { source: string; under?: number }) {
-  return blocksOf(source).map((b, i) => {
+  const blocks = blocksOf(source);
+  return blocks.map((b, i) => {
     switch (b.kind) {
       case "heading": {
         const Tag = `h${Math.min(6, Math.max(under + 1, (b.level ?? 1) + under - 1))}` as "h3" | "h4" | "h5" | "h6";
@@ -86,7 +94,7 @@ export function Markdown({ source, under = 2 }: { source: string; under?: number
         const [head, ...rest] = b.lines;
         const body = rest.filter((r) => !/^[\s|:-]+$/.test(r));
         return (
-          <div key={i} className="wide-table" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
+          <div key={i} className="wide-table" tabIndex={0} role="region" aria-label={tableName(blocks, i)}>
             <table>
               <thead>
                 <tr>

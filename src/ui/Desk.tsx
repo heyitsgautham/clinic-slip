@@ -18,10 +18,9 @@ type TryProps = {
   busy: boolean;
   onSample: (id: string) => void;
   onCase: (c: HardCase) => void;
-  onBlank: () => void;
 };
 
-export function TryList({ visit, busy, onSample, onCase, onBlank }: TryProps) {
+export function TryList({ visit, busy, onSample, onCase }: TryProps) {
   return (
     <nav className="try" aria-label="Visits to try" inert={busy}>
       <h2>Samples</h2>
@@ -39,12 +38,6 @@ export function TryList({ visit, busy, onSample, onCase, onBlank }: TryProps) {
             </button>
           </li>
         ))}
-        <li>
-          <button type="button" className="try-item" onClick={onBlank}>
-            <b>Blank page</b>
-            <small>Speak, type, or add audio or a photo.</small>
-          </button>
-        </li>
       </ul>
       <h2>
         Hard cases<span className="wide-only">, run live</span>
@@ -67,11 +60,16 @@ export function TryList({ visit, busy, onSample, onCase, onBlank }: TryProps) {
 
 export type Typed = { text: string; doctorOnly: boolean };
 
+/** The most words one visit can hold. The reader refuses more than this. */
+const MOST_LETTERS = 40_000;
+const countOf = (n: number) => n.toLocaleString("en-IN");
+
 export function TypePanel({
   start,
   about,
   patient,
   offline,
+  used,
   onWrite,
   onPatient,
 }: {
@@ -79,18 +77,22 @@ export function TypePanel({
   about: HardCase | null;
   patient: Patient;
   offline: boolean;
+  /** Letters already on this visit. */
+  used: number;
   onWrite: (typed: Typed) => void;
   onPatient: () => void;
 }) {
   const id = useId();
   const [text, setText] = useState(start);
   const [doctorOnly, setDoctorOnly] = useState(false);
+  const over = text.trim().length + used - MOST_LETTERS;
+  const wrong = useId();
   const who = [ageSex(patient), patient.weightKg === null ? "no weight" : `${patient.weightKg} kg`].filter(Boolean).join(", ");
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (text.trim()) onWrite({ text: text.trim(), doctorOnly });
+        if (text.trim() && over <= 0) onWrite({ text: text.trim(), doctorOnly });
       }}
     >
       {about && (
@@ -109,11 +111,18 @@ export function TypePanel({
         onChange={(e) => setText(e.target.value)}
         placeholder={"Dolo 650 TDS after food 3 days, review 5 days\n\nor a whole conversation, in English, Hindi or Tamil"}
         data-first
-        maxLength={12000}
+        aria-invalid={over > 0}
+        aria-describedby={over > 0 ? wrong : undefined}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
         }}
       />
+      {over > 0 && (
+        <p id={wrong} className="wrong" role="alert">
+          Too long by {countOf(over)} letters. One visit can hold {countOf(MOST_LETTERS)}
+          {used > 0 && `, and ${countOf(used)} are already on this page`}. Nothing has been cut. Take some out, or paste it as two visits.
+        </p>
+      )}
       <label className="check">
         <input type="checkbox" checked={doctorOnly} onChange={(e) => setDoctorOnly(e.target.checked)} />
         <span>All of this is the doctor speaking</span>
@@ -133,7 +142,7 @@ export function TypePanel({
         </p>
       )}
       <div className="panel-acts">
-        <button type="submit" className="btn btn-main" disabled={!text.trim()}>
+        <button type="submit" className="btn btn-main" disabled={!text.trim() || over > 0}>
           Write it on the page
         </button>
       </div>
@@ -165,6 +174,8 @@ export type BarProps = {
   empty: boolean;
   /** The count of open questions. Beside print on a desk, above the buttons on a phone. */
   asks: React.ReactNode;
+  /** What was heard and not used. Only on a desk, where there is room beside the status. */
+  tray: React.ReactNode;
   onMic: () => void;
   onType: () => void;
   onAudio: (file: File) => void;
@@ -177,17 +188,20 @@ export function Bar(p: BarProps) {
   const on = p.recording && !p.paused;
   return (
     <div className="bar on-desk">
-      <div className="bar-status">
-        {p.recording ? (
-          <p className="recording">
-            <span className={p.paused ? "rec-light rec-paused" : "rec-light"} aria-hidden="true" />
-            <b>{p.paused ? "Paused" : "Recording"}</b> <span className="rec-clock">{p.clock}</span>
-            <span className="rec-level" aria-hidden="true">
-              <i style={{ transform: `scaleX(${Math.min(1, p.level)})` }} />
-            </span>
-          </p>
-        ) : null}
-        <div className="status-text">{p.children}</div>
+      <div className="bar-top">
+        {p.tray}
+        <div className="bar-status">
+          {p.recording ? (
+            <p className="recording">
+              <span className={p.paused ? "rec-light rec-paused" : "rec-light"} aria-hidden="true" />
+              <b>{p.paused ? "Paused" : "Recording"}</b> <span className="rec-clock">{p.clock}</span>
+              <span className="rec-level" aria-hidden="true">
+                <i style={{ transform: `scaleX(${Math.min(1, p.level)})` }} />
+              </span>
+            </p>
+          ) : null}
+          <div className="status-text">{p.children}</div>
+        </div>
       </div>
       <div className="bar-row">
         <button type="button" className="way way-type" onClick={p.onType}>

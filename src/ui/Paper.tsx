@@ -1,20 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import type { Edit, FactLine, FactSection, Mark, MedicineLine, Pad, Patient } from "@/domain/types";
+import { Fragment, useId, useState } from "react";
+import type { Edit, FactLine, FactSection, Mark, MedicineLine, Pad } from "@/domain/types";
+import { reasonText } from "@/domain/review";
 import { changesSince } from "@/client/visit/changes";
 import type { Settings } from "@/client/visit/settings";
-import { asksOf, countMedicines, secondPatientAt, type Asked, type Visit } from "@/client/visit/visit";
-import { Bit, Choices } from "./bits";
+import { asksOf, countMedicines, isOffPaper, keepMark, keepOf, visitMarks, type Asked, type Visit } from "@/client/visit/visit";
+import { someoneElseAt, whoIs } from "@/client/visit/who";
+import { Bit, Choices, TrayButton } from "./bits";
 import {
   ageSex,
   conditionInEnglish,
-  countedByTime,
   dayDate,
+  fromDate,
+  howMuch,
   inDays,
   isDenied,
   isOpenStop,
   longDate,
+  needsStrength,
   plural,
   REASONS,
   shortDate,
@@ -41,6 +45,8 @@ type Props = {
   onUndo: (edit: Edit) => void;
   /** False on the first paint, so a finished page doesn't perform. */
   live: boolean;
+  /** On a phone the way to what wasn't used is at the foot of the paper. On a desk it is in the dock. */
+  tray?: boolean;
 };
 
 export function Paper(props: Props) {
@@ -114,7 +120,11 @@ export function Paper(props: Props) {
           </div>
         </div>
       </div>
-      <Foot pad={pad} open={open} hours={settings.letterhead.hours} />
+      <Foot pad={pad}>{props.tray && <TrayButton pad={pad} onOpen={() => open({ kind: "tray" })} />}</Foot>
+      <div className="foot-rest">
+        {pad.medicines.length > 1 && <p>Checked for the same ingredient twice. Not checked for interactions between medicines.</p>}
+        <p className="hours">{settings.letterhead.hours}</p>
+      </div>
     </article>
   );
 }
@@ -137,14 +147,14 @@ function Letterhead({ settings: { letterhead: l } }: { settings: Settings }) {
 }
 
 function PatientStrip({ visit, pad, open }: { visit: Visit; pad: Pad; open: Props["open"] }) {
-  const p = withHeard(visit);
-  const who = ageSex(p);
+  const p = whoIs(visit, pad);
+  const kg = p.weightKg === null ? "" : `${p.weightKg} kg`;
   return (
     <div className="patient">
       <button type="button" className="patient-line" onClick={() => open({ kind: "patient" })}>
-        <Slot label="Patient" value={p.name} wide />
-        <Slot label="Age / sex" value={who} />
-        <Slot label="Weight" value={p.weightKg === null ? "" : `${p.weightKg} kg`} />
+        <Slot label="Patient" value={p.name} doubt={p.doubt.name} wide />
+        <Slot label="Age / sex" value={ageSex(p)} doubt={p.doubt.ageYears || p.doubt.sex} />
+        <Slot label="Weight" value={kg} doubt={p.doubt.weightKg} since={p.weightSince} />
         <Slot label="Date" value={longDate(visit.date)} />
         <span className="sr">Change the patient</span>
       </button>
@@ -159,6 +169,8 @@ function PatientStrip({ visit, pad, open }: { visit: Visit; pad: Pad; open: Prop
               onClick={() => open({ kind: "fact", section: "allergies", id: a.id })}
             >
               {a.text}
+              {a.since && <small> {fromDate(a.since)}</small>}
+              {a.state === "check" && <span className="sr"> (check this)</span>}
             </button>
           ))
         ) : (
@@ -171,18 +183,15 @@ function PatientStrip({ visit, pad, open }: { visit: Visit; pad: Pad; open: Prop
   );
 }
 
-/** Age and weight that were spoken fill the strip until the doctor types their own. */
-export const withHeard = (visit: Visit): Patient => ({
-  ...visit.patient,
-  ageYears: visit.patient.ageYears ?? visit.proposal.patient.ageYears,
-  weightKg: visit.patient.weightKg ?? visit.proposal.patient.weightKg,
-});
-
-function Slot({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
+function Slot({ label, value, doubt, since, wide }: { label: string; value: string; doubt?: boolean; since?: string; wide?: boolean }) {
   return (
     <span className={`slot ${wide ? "slot-wide" : ""}`}>
       <span className="slot-label">{label}</span>
-      <span className={value ? "slot-value" : "slot-value slot-empty"}>{value || <span className="sr">not given</span>}</span>
+      <span className={value ? "slot-value" : "slot-value slot-empty"}>
+        {value ? <span className={doubt ? "doubt" : ""}>{value}</span> : <span className="sr">not given</span>}
+        {doubt && <span className="sr"> (check this)</span>}
+        {since && <small> {fromDate(since)}</small>}
+      </span>
     </span>
   );
 }
@@ -202,6 +211,7 @@ function Facts({
   before = [],
   open,
   view,
+  visit,
 }: Props & { section: FactSection; title: string; lines: FactLine[]; before?: string[] }) {
   return (
     <section className="facts" aria-label={title}>
@@ -223,7 +233,9 @@ function Facts({
             >
               <span className={line.state === "check" ? "doubt" : ""}>{line.text}</span>
               {line.state === "check" && <span className="sr"> (check this)</span>}
+              {line.since && <small> {fromDate(line.since)}</small>}
               {line.note && <small> {line.note}</small>}
+              {isOffPaper(visit, line) && <small className="off-paper"> not printed</small>}
             </button>
           </li>
         ))}
@@ -246,14 +258,16 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 
 const STATUS_WORD: Partial<Record<MedicineLine["status"], string>> = { continue: "Continue", changed: "Changed" };
 
-function Medicine({ line, number, open, view, onEdit, onUndo, visit }: Props & { line: MedicineLine; number?: number }) {
+function Medicine({ line, number, open, view, onEdit, onUndo, visit, pad }: Props & { line: MedicineLine; number?: number }) {
   const isOrder = number !== undefined;
   const stops = line.marks.filter((m) => m.level === "stop");
   const openStops = stops.filter(isOpenStop);
   const { questions, why, alone } = asksOf(line);
   // A stop already explains the value it is about, so the same choice isn't offered twice.
   const stopChoices = openStops.length ? questions : [];
+  const strengths = line.strength.text ? [] : (line.strength.choices ?? []);
   const notes = line.marks.filter((m) => m.level === "note");
+  const { timing, amount } = howMuch(line);
   const pick = (key: Asked) => (text: string) => onEdit({ kind: "field", lineId: line.id, field: key, text });
 
   return (
@@ -286,8 +300,8 @@ function Medicine({ line, number, open, view, onEdit, onUndo, visit }: Props & {
         </span>
         <span className="med-when">
           <Bit field={conditionInEnglish(line)} />
-          <Bit field={line.timing} gap={isOrder ? "when" : undefined} />
-          {!countedByTime(line) && <Bit field={line.amount} />}
+          <Bit field={timing} gap={isOrder ? "when" : undefined} />
+          {amount && <Bit field={amount} />}
           {line.saidTwice && (
             <small className="told">
               <Tick size={14} /> told the patient
@@ -304,6 +318,12 @@ function Medicine({ line, number, open, view, onEdit, onUndo, visit }: Props & {
         </span>
       </button>
 
+      {line.asSaid?.text && (
+        <p className="med-step">
+          <span>as said</span> “<Bit field={line.asSaid} />”
+        </p>
+      )}
+
       {line.steps?.map((step, i) => (
         <p key={i} className="med-step">
           <span>then</span> {step.text}
@@ -311,13 +331,19 @@ function Medicine({ line, number, open, view, onEdit, onUndo, visit }: Props & {
       ))}
 
       {stops.map((mark) => (
-        <Stop key={mark.code} mark={mark} line={line} {...{ onEdit, onUndo, open, visit }}>
+        <Stop key={mark.code + mark.message} mark={mark} line={line} {...{ onEdit, onUndo, open, visit, pad }}>
           {stopChoices.map(({ key, field }) => (
             <div key={key} className="ask-row">
               <span>{field.question}</span>
               {field.choices && <Choices choices={field.choices} onPick={pick(key)} />}
             </div>
           ))}
+          {mark.code === "child-dose" && strengths.length > 0 && (
+            <div className="ask-row">
+              <span>{line.strength.question}</span>
+              <Choices choices={strengths} onPick={pick("strength")} />
+            </div>
+          )}
         </Stop>
       ))}
 
@@ -362,11 +388,7 @@ function Medicine({ line, number, open, view, onEdit, onUndo, visit }: Props & {
           <div key={mark.code} className="ask">
             <Question text={mark.message}>
               <div className="choices">
-                <button
-                  type="button"
-                  className="choice"
-                  onClick={() => onEdit({ kind: "keep", lineId: line.id, code: mark.code, reason: "Checked" })}
-                >
+                <button type="button" className="choice" onClick={() => onEdit(keepMark(mark, "Checked"))}>
                   <b>It’s right</b>
                 </button>
                 <button type="button" className="choice" onClick={() => open({ kind: "line", id: line.id })}>
@@ -393,24 +415,52 @@ function Question({ text, children }: { text: string; children?: React.ReactNode
   );
 }
 
-/** Creams, sprays and the like are often said without a strength, and that is complete. */
-const needsStrength = (line: MedicineLine) => !/cream|gel|lotion|ointment|powder|spray|balm|soap|shampoo/i.test(line.form.text);
+/** The words behind a stop. For the lines it names, only what they don't already show, unless that is all there is. */
+function wordsBehind(visit: Visit, pad: Pad, mark: Mark, line?: MedicineLine): string[] {
+  const words = (evidence: Mark["evidence"]) => [
+    ...new Set(
+      evidence
+        .map(
+          (e) =>
+            visit.segments
+              .find((s) => s.id === e.segmentId)
+              ?.text.slice(e.start, e.end)
+              .trim() ?? "",
+        )
+        .filter(Boolean),
+    ),
+  ];
+  const elsewhere = mark.evidence.filter(
+    (e) => !line?.evidence.some((own) => own.segmentId === e.segmentId && own.start < e.end && e.start < own.end),
+  );
+  const heard = (line && words(elsewhere).length ? words(elsewhere) : words(mark.evidence)).map((w) => `Heard: “${w}”`);
+  if (mark.code !== "allergy") return heard;
+  // An allergy from an earlier visit, or one the doctor typed, has no words from today to quote.
+  const real = pad.allergies.filter((a) => !isDenied(a.text));
+  const quoted = real.some((a) => a.evidence.some((e) => mark.evidence.some((m) => m.segmentId === e.segmentId && m.start === e.start)));
+  return [...(quoted ? [] : real.map((a) => `On file${a.since ? ` ${fromDate(a.since)}` : ""}: “${a.text}”`)), ...heard];
+}
 
-export function Stop({
+/**
+ * A red stop: why, in whose words, and what can be done about it.
+ * One about a single medicine sits under it. One about several, or about the whole visit, sits above them all and names each.
+ */
+function Stop({
   mark,
   line,
   onEdit,
   onUndo,
   open,
   visit,
+  pad,
   children,
-}: Pick<Props, "onEdit" | "onUndo" | "open" | "visit"> & { mark: Mark; line?: MedicineLine; children?: React.ReactNode }) {
+}: Pick<Props, "onEdit" | "onUndo" | "open" | "visit" | "pad"> & { mark: Mark; line?: MedicineLine; children?: React.ReactNode }) {
   const [asking, setAsking] = useState(false);
   const [own, setOwn] = useState("");
-  const lineId = line?.id ?? mark.lineIds[0] ?? "visit";
+  const whyId = useId();
 
   if (mark.kept) {
-    const kept = visit.edits.find((e) => e.kind === "keep" && e.lineId === lineId && e.code === mark.code);
+    const kept = keepOf(visit.edits, mark);
     return (
       <p className="kept">
         <span>
@@ -425,15 +475,12 @@ export function Stop({
     );
   }
 
-  // The other half of a clash, such as the allergy, was said somewhere else. Its own words explain the stop best.
-  const because = mark.evidence
-    .filter((e) => !line?.evidence.some((own) => own.segmentId === e.segmentId && own.start < e.end && e.start < own.end))
-    .map((e) => visit.segments.find((s) => s.id === e.segmentId)?.text.slice(e.start, e.end) ?? "")
-    .filter((words, i, all) => words && all.indexOf(words) === i);
+  const because = wordsBehind(visit, pad, mark, line);
+  const about = line ? [line] : pad.medicines.filter((m) => mark.lineIds.includes(m.id));
 
   const keep = (reason: string) => {
     const clean = reason.trim();
-    if (clean) onEdit({ kind: "keep", lineId, code: mark.code, reason: clean });
+    if (clean) onEdit(keepMark(mark, clean));
   };
 
   return (
@@ -444,7 +491,7 @@ export function Stop({
           <b>Stop.</b> {mark.message}
           {because.map((words) => (
             <span key={words} className="stop-words">
-              Heard: “{words}”
+              {words}
             </span>
           ))}
         </span>
@@ -458,7 +505,7 @@ export function Stop({
             keep(own);
           }}
         >
-          <p className="reasons-q" id={`why-${lineId}-${mark.code}`}>
+          <p className="reasons-q" id={whyId}>
             Why keep it? This is printed for the chemist.
           </p>
           <div className="choices">
@@ -473,7 +520,7 @@ export function Stop({
               className="field"
               value={own}
               onChange={(e) => setOwn(e.target.value)}
-              aria-labelledby={`why-${lineId}-${mark.code}`}
+              aria-labelledby={whyId}
               placeholder="Or type a reason"
               maxLength={120}
             />
@@ -484,21 +531,21 @@ export function Stop({
         </form>
       ) : (
         <div className="stop-acts">
-          {mark.code === "child-dose" && withHeard(visit).weightKg === null && (
+          {mark.code === "child-dose" && !line && whoIs(visit, pad).weightKg === null && (
             <button type="button" className="btn btn-pen btn-small" onClick={() => open({ kind: "patient" })}>
               Add the weight
             </button>
           )}
-          {line && (
-            <button type="button" className="btn btn-pen btn-small" onClick={() => open({ kind: "line", id: line.id })}>
-              Change it
-            </button>
-          )}
-          {line && (
-            <button type="button" className="btn btn-pen btn-small" onClick={() => onEdit({ kind: "remove", lineId: line.id })}>
-              Take it off
-            </button>
-          )}
+          {about.map((m) => (
+            <Fragment key={m.id}>
+              <button type="button" className="btn btn-pen btn-small" onClick={() => open({ kind: "line", id: m.id })}>
+                Change {line ? "it" : titleOf(m)}
+              </button>
+              <button type="button" className="btn btn-pen btn-small" onClick={() => onEdit({ kind: "remove", lineId: m.id })}>
+                Take {line ? "it off" : `off ${titleOf(m)}`}
+              </button>
+            </Fragment>
+          ))}
           <button type="button" className="btn btn-pen btn-small" onClick={() => setAsking(true)}>
             Keep it
           </button>
@@ -508,24 +555,45 @@ export function Stop({
   );
 }
 
+const titleOf = (m: MedicineLine) => [m.name.text, m.strength.text].filter(Boolean).join(" ") || "this medicine";
+
+/** Everything the rules say about the visit, or about several medicines at once. A stop hidden here once left a red count with no way out. */
 function VisitMarks({ pad, onEdit, onUndo, open, visit }: Props) {
-  // A mark about a line is shown on that line.
   // The question about a second patient has its own buttons at the foot of the screen.
-  const second = secondPatientAt(visit);
-  const loose = pad.marks.filter(
-    (m) =>
-      !m.lineIds.some((id) => pad.medicines.some((l) => l.id === id)) &&
-      !(second && m.evidence.some((e) => e.segmentId === second.segmentId && e.start === second.start)),
+  const second = someoneElseAt(visit, pad);
+  const marks = visitMarks(pad).filter(
+    (m) => !(second && m.evidence.some((e) => e.segmentId === second.segmentId && e.start === second.start)),
   );
-  return loose.map((mark) =>
-    mark.level === "stop" ? (
-      <Stop key={mark.code + mark.message} mark={mark} {...{ onEdit, onUndo, open, visit }} />
-    ) : (
-      <div key={mark.code + mark.message} className={mark.level === "amber" ? "ask ask-visit" : "med-note"}>
-        {mark.level === "amber" ? <Question text={mark.message} /> : mark.message}
+  return marks.map((mark) => {
+    const key = mark.code + mark.message;
+    if (mark.level === "stop") return <Stop key={key} mark={mark} {...{ onEdit, onUndo, open, visit, pad }} />;
+    if (mark.level === "note") {
+      return (
+        <p key={key} className="med-note">
+          {mark.message}
+        </p>
+      );
+    }
+    if (mark.kept) return null;
+    return (
+      <div key={key} className="ask ask-visit">
+        <Question text={mark.message}>
+          <div className="choices">
+            <button type="button" className="choice" onClick={() => onEdit(keepMark(mark, "Checked"))}>
+              <b>It’s right</b>
+            </button>
+            {pad.medicines
+              .filter((m) => mark.lineIds.includes(m.id))
+              .map((m) => (
+                <button key={m.id} type="button" className="choice" onClick={() => open({ kind: "line", id: m.id })}>
+                  <b>Change {titleOf(m)}</b>
+                </button>
+              ))}
+          </div>
+        </Question>
       </div>
-    ),
-  );
+    );
+  });
 }
 
 function Review({ pad, open, onEdit }: Props) {
@@ -540,6 +608,7 @@ function Review({ pad, open, onEdit }: Props) {
           <button type="button" className="fact" onClick={() => open({ kind: "review" })}>
             <span className={review.state === "check" ? "doubt" : ""}>{text}</span>
             {review.value && <small> {dayDate(review.value.date)}</small>}
+            {review.value?.reason && <span className="review-if">{reasonText(review.value.reason, "en")}</span>}
           </button>
         ) : (
           <span className="gap">when</span>
@@ -556,7 +625,7 @@ function Review({ pad, open, onEdit }: Props) {
   );
 }
 
-function Foot({ pad, open, hours }: { pad: Pad; open: Props["open"]; hours: string }) {
+function Foot({ pad, children }: { pad: Pad; children: React.ReactNode }) {
   const c = countMedicines(pad);
   const words = [
     c.news && `${c.news} new`,
@@ -566,19 +635,13 @@ function Foot({ pad, open, hours }: { pad: Pad; open: Props["open"]; hours: stri
     c.cancelled && `${c.cancelled} cancelled`,
     c.taking && `${c.taking} already taking`,
   ].filter(Boolean);
-  const important = pad.tray.some((t) => t.important);
   return (
     <footer className="foot">
       <p className="counts">
         <b>{plural(c.heard, "medicine")} heard</b>
         {words.length > 0 && `: ${words.join(", ")}`}
       </p>
-      <button type="button" className={`tray-tab ${important ? "tray-important" : ""}`} onClick={() => open({ kind: "tray" })}>
-        {important && <Ask size={18} />}
-        Heard, not used <b>{pad.tray.length}</b>
-      </button>
-      {c.heard > 1 && <p className="unchecked">Medicines are not checked against each other for interactions.</p>}
-      <p className="hours">{hours}</p>
+      {children}
     </footer>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { Choice, Evidence, Field, Segment } from "@/domain/types";
+import { useEffect, useState } from "react";
+import type { Choice, Evidence, Field, Pad, Segment } from "@/domain/types";
 import { momentOf, photoFor, play, soundFor, stopPlaying } from "@/client/visit/sound";
 import type { Visit } from "@/client/visit/visit";
-import { Play, Square } from "./icons";
+import { Ask, Play, Square } from "./icons";
 
 /** Keeps "1 mg" on one line, because a number alone at the end of a line can be misread. */
 const holdUnits = (text: string) => text.replace(/(\d) (mg|mcg|ml|g|IU|units?|%)(?![a-z])/gi, "$1\u00a0$2");
@@ -172,16 +172,24 @@ function Photo({ segmentId }: { segmentId: string }) {
   return url ? <img src={url} alt="The photo these words were read from" className="proof-photo" /> : null;
 }
 
+/** The way to what was heard and left off the page. On a desk it is in the dock, where it is always in sight. */
+export function TrayButton({ pad, onOpen }: { pad: Pad; onOpen: () => void }) {
+  const important = pad.tray.some((t) => t.important);
+  return (
+    <button type="button" className={`tray-tab ${important ? "tray-important" : ""}`} onClick={onOpen}>
+      {important && <Ask size={18} />}
+      Heard, not used <b>{pad.tray.length}</b>
+    </button>
+  );
+}
+
 /** Tells a screen reader about new lines and stops, without moving focus or making a sound. */
 export function Announcer({ message }: { message: string }) {
   const [said, setSaid] = useState("");
-  const last = useRef("");
   useEffect(() => {
-    if (message && message !== last.current) {
-      last.current = message;
-      const id = window.setTimeout(() => setSaid(message), 400);
-      return () => window.clearTimeout(id);
-    }
+    // An empty page clears it at once, so nothing here can still name the last patient's medicines.
+    const id = window.setTimeout(() => setSaid(message), message ? 400 : 0);
+    return () => window.clearTimeout(id);
   }, [message]);
   return (
     <p className="sr" role="status">

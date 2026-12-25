@@ -46,7 +46,39 @@ export type Visit = {
   timings: Timing[];
   /** The doctor said it is still the same patient. */
   samePatient?: boolean;
+  /** A weight from an earlier visit, used until somebody weighs the patient again. */
+  weightFrom?: { kg: number; since: string };
+  /** The name said on this page, kept for the list of waiting pages. */
+  heardName?: string;
+  /** Set when the page went to the printer. After that, nothing new goes on it without a question. */
+  printedAt?: string;
+  /** Lines the doctor keeps on the page and off the paper. */
+  offPaper?: { id: string; text: string }[];
+  /** Finished while some of its words were still on their way. It signs itself once they are in, unless they changed the page. */
+  finishedAt?: string;
+  /** What was on the page at that moment. */
+  atFinish?: string;
+  /** More was heard after the doctor finished it, so it came back to be looked at. */
+  grew?: boolean;
+  /** Where this page was parted from another, or another from it. Both pages keep it, because words can still come for either. */
+  parted?: Parted;
+  /** People this patient was offered as, and isn't. */
+  notThese?: string[];
   signedAt?: string;
+};
+
+/** One visit cut in two. Sound from before the cut comes back under the old visit, and may hold words of both patients. */
+export type Parted = {
+  from: string;
+  to: string;
+  /** Anything said from this moment on belongs to the new page. */
+  sinceMs: number;
+  /** The stretch that was cut, and the id its second part has on the new page. */
+  segmentId: string;
+  tailId: string;
+  /** Its words before the cut and after it. */
+  head: string;
+  tail: string;
 };
 
 export const EMPTY_PROPOSAL: Proposal = {
@@ -75,6 +107,10 @@ export const blankPatient = (id: string, lang: Patient["lang"]): Patient => ({
   lang,
 });
 
+export const isOffPaper = (visit: Visit, line: { id: string; text: string }): boolean =>
+  // Reading the words again can give the line a new id, and it must not slip back onto the paper.
+  (visit.offPaper ?? []).some((o) => o.id === line.id || o.text.toLowerCase() === line.text.toLowerCase());
+
 export function newVisit(input: { id: string; date: string; patient: Patient; previous?: PreviousVisit | null }): Visit {
   return {
     id: input.id,
@@ -101,6 +137,18 @@ export function putSegment(visit: Visit, segment: Segment): Visit {
   // Evidence points into the text, so an answer about the old text can't be used.
   const floor = known && known.text !== segment.text ? revision : visit.floor;
   return { ...visit, segments, revision, floor };
+}
+
+/**
+ * Puts heard words on a visit, with the moment the last of them was said.
+ * The same stretch comes again when the doctor paused inside an order and went on. It then holds the whole order,
+ * so it takes the place of the shorter one, and its time does too.
+ */
+export function hearWords(visit: Visit, segment: Segment, endedAt: number | null, heardAt: number): Visit {
+  const known = visit.segments.find((s) => s.id === segment.id);
+  if (known?.text === segment.text && JSON.stringify(known.heard) === JSON.stringify(segment.heard)) return visit;
+  const others = visit.timings.filter((t) => t.segmentId !== segment.id);
+  return { ...putSegment(visit, segment), timings: [...others, { segmentId: segment.id, endedAt, heardAt }] };
 }
 
 /** Whether a reply belongs to this visit and is newer than what is on screen. */
@@ -139,7 +187,7 @@ export function addEdit(visit: Visit, edit: Edit): Visit {
     if (e.kind !== edit.kind) return false;
     if (e.kind === "field" && edit.kind === "field") return e.lineId === edit.lineId && e.field === edit.field;
     if (e.kind === "fact" && edit.kind === "fact") return e.lineId === edit.lineId;
-    if (e.kind === "keep" && edit.kind === "keep") return e.lineId === edit.lineId && e.code === edit.code;
+    if (e.kind === "keep" && edit.kind === "keep") return e.lineId === edit.lineId && e.code === edit.code && e.message === edit.message;
     return e.kind === "review";
   };
   return { ...visit, edits: [...visit.edits.filter((e) => !same(e)), edit] };
@@ -186,16 +234,53 @@ export function splitVisit(
   const after = visit.segments.slice(index + 1);
   const revision = visit.revision + 1;
   const kept: Segment[] = head ? [...before, { ...cut, text: head, heard: [] }] : before;
+  const tailId = head ? next.newSegmentId : cut.id;
+  const parted: Parted = {
+    from: visit.id,
+    to: next.id,
+    sinceMs: cut.startMs,
+    segmentId: cut.id,
+    tailId,
+    head: cut.text.slice(0, at.start),
+    tail,
+  };
   return {
-    first: { ...visit, segments: kept, revision, floor: revision, samePatient: undefined },
+    first: { ...visit, segments: kept, revision, floor: revision, samePatient: undefined, parted },
     second: {
       ...newVisit({ id: next.id, date: visit.date, patient: next.patient }),
       // A cut segment gets its own id, so its evidence can't point at the first half.
-      segments: [{ ...cut, id: head ? next.newSegmentId : cut.id, text: tail, heard: [] }, ...after],
+      segments: [{ ...cut, id: tailId, text: tail, heard: [] }, ...after],
       revision: 1,
       floor: 1,
+      parted,
     },
   };
+}
+
+/** Where the new patient's words begin in a stretch that came again after it was cut. Null when that can't be told. */
+function tailOf(text: string, { head, tail }: Parted): string | null {
+  if (text.startsWith(head)) return text.slice(head.length);
+  // Heard again as a whole, the first part can be spelled differently. The words the cut was made at still show the place.
+  const opening = tail.split(/\s+/).slice(0, 3).join(" ").toLowerCase();
+  const at = opening ? text.toLowerCase().indexOf(opening) : -1;
+  return at < 0 ? null : text.slice(at);
+}
+
+/**
+ * The page some words belong to, and what of them goes there.
+ * Words recorded before two patients were parted still arrive under the first one. Null when they can't be told apart,
+ * because one patient's words must never go on the other's page.
+ */
+export function placeOf(pages: Visit[], visitId: string, segment: Segment): { id: string; segment: Segment } | null {
+  const cuts = pages.flatMap((v) => (v.parted?.from === visitId ? [v.parted] : []));
+  const through = cuts.find((c) => c.segmentId === segment.id);
+  if (through) {
+    const text = tailOf(segment.text, through);
+    if (text === null) return null;
+    return { id: through.to, segment: through.head ? { ...segment, id: through.tailId, text, heard: [] } : segment };
+  }
+  const after = cuts.filter((c) => segment.startMs >= c.sinceMs).sort((a, b) => b.sinceMs - a.sinceMs)[0];
+  return { id: after?.to ?? visitId, segment };
 }
 
 export type Counts = {
@@ -227,14 +312,15 @@ export function openStops(pad: Pad) {
   const seen = new Set<string>();
   return marks.filter((m) => {
     if (m.level !== "stop" || m.kept) return false;
-    const key = `${m.code}:${m.lineIds.join()}`;
+    // A child with no weight and no syrup strength has two stops with the same code on the same line.
+    const key = `${m.code}:${m.lineIds.join()}:${m.message}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
 }
 
-export const ASKED = ["name", "strength", "form", "amount", "timing", "food", "duration", "condition", "route", "side"] as const;
+export const ASKED = ["name", "strength", "form", "amount", "timing", "food", "duration", "condition", "route", "side", "asSaid"] as const;
 export type Asked = (typeof ASKED)[number];
 
 /** Marks that only say why a value is in doubt. The question beside the value is what gets answered. */
@@ -245,8 +331,11 @@ export function asksOf(line: MedicineLine) {
   // A stopped medicine needs only one answer: whether it really stops. A cancelled one needs none.
   const asked: readonly Asked[] = line.status === "cancelled" ? [] : line.status === "stopped" ? ["name"] : ASKED;
   const questions = asked.flatMap((key) => {
-    const field = line[key] as Field<unknown>;
-    return field.state === "check" && field.question ? [{ key, field }] : [];
+    const field = line[key] as Field<unknown> | undefined;
+    if (field?.state !== "check") return [];
+    // Words kept as they were said may come with no question of their own.
+    const question = field.question ?? (key === "asSaid" ? "Printed in your own words. Is the rest of the line right?" : undefined);
+    return question ? [{ key, field: { ...field, question } }] : [];
   });
   const settled = line.status === "cancelled" || line.status === "stopped";
   const ambers = settled ? [] : line.marks.filter((m) => m.level === "amber" && !m.kept);
@@ -254,9 +343,49 @@ export function asksOf(line: MedicineLine) {
   return { questions, why: ambers.filter(isWhy), alone: ambers.filter((m) => !isWhy(m)) };
 }
 
+const sameMark = (a: Mark, b: Mark) => a.code === b.code && a.message === b.message;
+
+/** Marks about the whole visit, or about several lines at once, that no single line is already showing. */
+export const visitMarks = (pad: Pad): Mark[] =>
+  pad.marks.filter((m) => !pad.medicines.some((line) => line.marks.some((k) => sameMark(k, m))));
+
 /** Questions the page is asking in amber. They never stop a print, and a line that is stopped is counted there instead. */
 export const openAsks = (pad: Pad): number =>
   pad.medicines
     .filter((m) => !m.marks.some((k) => k.level === "stop" && !k.kept))
     .map(asksOf)
-    .reduce((sum, a) => sum + a.questions.length + a.alone.length, pad.review.state === "check" ? 1 : 0);
+    .reduce((sum, a) => sum + a.questions.length + a.alone.length, pad.review.state === "check" ? 1 : 0) +
+  visitMarks(pad).filter((m) => m.level === "amber" && !m.kept).length;
+
+/** Keeps one mark, and no other. */
+export const keepMark = (mark: Mark, reason: string): Edit => ({
+  kind: "keep",
+  lineId: mark.lineIds[0] ?? "visit",
+  code: mark.code,
+  reason,
+  message: mark.message,
+});
+
+/** The doctor's own answer to this mark. A dose that has changed since has a new message, and is asked about again. */
+export const keepOf = (edits: Edit[], mark: Mark) =>
+  edits.find(
+    (e): e is Extract<Edit, { kind: "keep" }> =>
+      e.kind === "keep" &&
+      e.code === mark.code &&
+      (mark.lineIds.includes(e.lineId) || !mark.lineIds.length) &&
+      (!e.message || e.message === mark.message),
+  );
+
+/**
+ * The rules find a kept mark by its code and line, so keeping "no weight" would also keep "no syrup strength" on the same medicine.
+ * Only what the doctor answered stays closed.
+ */
+export function onlyKept(pad: Pad, edits: Edit[]): Pad {
+  const fix = (m: Mark): Mark => {
+    const answer = m.kept && keepOf(edits, m);
+    return m.kept ? { ...m, kept: answer ? { reason: answer.reason } : undefined } : m;
+  };
+  const medicines = pad.medicines.map((m) => ({ ...m, marks: m.marks.map(fix) }));
+  const next = { ...pad, medicines, marks: pad.marks.map(fix) };
+  return { ...next, canPrint: openStops(next).length === 0 };
+}

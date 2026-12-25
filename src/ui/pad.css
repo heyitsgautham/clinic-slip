@@ -241,6 +241,19 @@
   text-underline-offset: 0.2em;
 }
 
+.slot-value small,
+.allergy-name small {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.allergy-name small {
+  display: inline-block;
+  margin-left: 0.35rem;
+}
+
 .allergy-denied {
   color: var(--ink);
   font-weight: 500;
@@ -332,6 +345,18 @@
 .fact small {
   color: var(--ink-soft);
   font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.fact .off-paper {
+  padding: 0 0.35rem;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+}
+
+.review-if {
+  display: block;
   font-weight: 400;
 }
 
@@ -465,12 +490,12 @@
 
 .unchecked {
   display: inline-block;
-  margin-left: 0.45rem;
   border-bottom: 1px dashed var(--pencil);
 }
 
-.unchecked:first-child {
-  margin-left: 0;
+/* Space after, so a word that wraps still starts at the edge. */
+.med-under > :not(:last-child) {
+  margin-right: 0.45rem;
 }
 
 .not-checked {
@@ -530,7 +555,7 @@
   font-weight: 500;
 }
 
-.med-step span {
+.med-step > span:first-child {
   color: var(--press-soft);
   font-weight: 600;
 }
@@ -633,6 +658,11 @@
 .stop-words {
   display: block;
   font-weight: 400;
+}
+
+.rx-head + .stop,
+.rx-head + .ask-visit {
+  margin-top: 0.5rem;
 }
 
 .group .ask,
@@ -829,16 +859,19 @@
   background: var(--marker);
 }
 
-.unchecked {
-  flex-basis: 100%;
+.foot-rest {
+  padding: 0.15rem 1.5rem 0.6rem 1.75rem;
+  color: var(--ink-soft);
   font-size: 0.8125rem;
 }
 
+.foot-rest p {
+  margin: 0;
+}
+
 .hours {
-  flex-basis: 100%;
   padding-top: 0.2rem;
   color: var(--press-soft);
-  font-size: 0.8125rem;
   text-align: center;
 }
 
@@ -1274,7 +1307,70 @@
   color: var(--ink-soft);
 }
 
+/* A refused value, said beside the box it belongs to. */
+.wrong {
+  margin: 0.4rem 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  background: var(--pen-pale);
+  color: #7c1510;
+  font-weight: 500;
+}
+
+.wrong p {
+  margin: 0;
+}
+
+.field[aria-invalid="true"] {
+  border-color: var(--pen);
+}
+
+.off-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.throw {
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.throw p,
+.whose p {
+  margin: 0 0 0.6rem;
+}
+
+.whose-list {
+  margin: 0 0 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--press-line);
+  list-style: none;
+  font-weight: 500;
+}
+
+.whose-acts {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.whose-acts .btn {
+  white-space: normal;
+  text-align: left;
+}
+
 /* ---------- Under the thumb ---------- */
+
+/* Keyboard focus never lands behind the dock, however tall it is now. */
+:root:has(.dock) {
+  scroll-padding-bottom: calc(var(--dock, 6.6rem) + 1.5rem);
+}
 
 .dock {
   position: fixed;
@@ -1291,6 +1387,43 @@
   max-width: 82rem;
   margin-inline: auto;
   padding: 0.35rem 1.5rem calc(0.6rem + env(safe-area-inset-bottom));
+}
+
+/* The status stays in the middle, whatever is beside it. */
+.bar-top {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.bar-top .tray-tab {
+  justify-self: start;
+  min-height: 2rem;
+  margin: 0;
+  padding-block: 0;
+  border-color: var(--desk-edge);
+  color: var(--desk-ink);
+  font-size: 0.9375rem;
+}
+
+.bar-top .tray-tab:hover {
+  background: var(--desk);
+}
+
+.bar-top .tray-tab b {
+  background: var(--desk);
+}
+
+.bar-top .tray-important,
+.bar-top .tray-important:hover {
+  border-color: var(--marker);
+  background: var(--marker-pale);
+  color: var(--marker-ink);
+}
+
+.bar-top .tray-important b {
+  background: var(--marker);
 }
 
 .bar-status {
@@ -1494,6 +1627,39 @@
   gap: 0.4rem;
 }
 
+/* Pages with nobody's Finish on them yet. One line, however many there are. */
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem max(1.5rem, calc((100vw - 82rem) / 2 + 1.5rem));
+  border-bottom: 1px solid var(--desk-edge);
+  color: var(--desk-soft);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.waiting ul {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.waiting small {
+  color: var(--desk-soft);
+  font-weight: 500;
+}
+
+.waiting .desk-btn {
+  min-height: 2rem;
+  padding-block: 0;
+  font-size: 0.875rem;
+}
+
 .unread[open] {
   flex-basis: 100%;
 }
@@ -1605,8 +1771,7 @@
   }
 
   .sheet-head {
-    flex-wrap: nowrap;
-    gap: 0.5rem;
+    gap: 0.35rem 0.5rem;
     margin: 0.1rem 0.75rem 0.5rem 1rem;
     font-size: 0.875rem;
     line-height: 1.35;
@@ -1800,7 +1965,11 @@
   }
 
   .foot {
-    padding: 0.5rem 1rem 0.75rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .foot-rest {
+    padding-inline: 1rem;
   }
 
   .tray-tab {
@@ -1812,6 +1981,7 @@
   }
 
   .bar-status {
+    grid-column: 1 / -1;
     flex-wrap: wrap;
     gap: 0 0.75rem;
     min-height: 2.9rem;
@@ -1885,8 +2055,13 @@
     border-radius: 8px;
   }
 
-  .notice {
-    padding: 0.6rem 1rem;
+  .notice,
+  .waiting {
+    padding-inline: 1rem;
+  }
+
+  .waiting {
+    padding-block: 0.15rem;
   }
 
   .notice p {

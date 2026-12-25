@@ -53,6 +53,23 @@ it("never learns a yes as a medicine", () => {
   expect(medicines).toEqual(["Telma"]);
 });
 
+it("never learns a medicine the doctor swapped on purpose", () => {
+  const swapped = (heard: string, meant: string) => {
+    const changed = visit({
+      segments: [{ id: "s", source: "mic", startMs: 0, endMs: 1, text: `${heard} 500 BD`, heard: [] }],
+      edits: [{ kind: "field", lineId: "m", field: "name", text: meant }],
+    });
+    const lines = [
+      { id: "m", status: "new", name: field(meant, "doctor", [{ segmentId: "s", start: 0, end: heard.length }]), evidence: [] },
+    ];
+    return learn(DEFAULT_SETTINGS, changed, pad(lines)).habits.corrections;
+  };
+  expect(swapped("Mox", "Azithral")).toEqual({});
+  expect(swapped("Crocin", "Calpol")).toEqual({});
+  expect(swapped("zerodal", "Zerodol")).toEqual({ zerodal: "Zerodol" });
+  expect(swapped("ओमेज", "Omez")).toEqual({ ओमेज: "Omez" });
+});
+
 it("keeps one copy of a word, newest first", () => {
   expect(toFront(["Dolo", "Omez"], "omez")).toEqual(["omez", "Dolo"]);
   expect(toFront(["Dolo"], "  ")).toEqual(["Dolo"]);

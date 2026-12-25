@@ -6,7 +6,7 @@ import { plural } from "./format";
 
 /** The gap between two moments, or why there isn't one. */
 function Took({ from, to }: { from: number | null; to?: number }) {
-  if (from === null) return <span className="not-measured">not measured</span>;
+  if (from === null || (to !== undefined && to < from)) return <span className="not-measured">not measured</span>;
   if (!to) return <span className="not-measured">not yet</span>;
   return <>{((to - from) / 1000).toFixed(1)} s</>;
 }
@@ -29,8 +29,8 @@ export function ThisVisit() {
   return (
     <>
       <p>
-        Your open visit has {plural(rows.length, "piece")} of speech or text. Each time is counted from the last word of that piece, on this
-        device’s own clock.
+        Your open visit has {plural(rows.length, "piece")} of speech or text. Each time is counted from the last sound of that piece, or
+        from when you added it, on this device’s own clock. In a noisy room the last sound can come later than the last word.
       </p>
       <div className="wide-table" tabIndex={0} role="region" aria-label="Times for this visit">
         <table>

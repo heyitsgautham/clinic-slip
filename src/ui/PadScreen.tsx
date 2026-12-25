@@ -10,37 +10,51 @@ import {
   addWords,
   begin,
   buildFor,
+  carryOn,
+  caseOf,
   clearTrouble,
-  dropAside,
   edit,
   finish,
   getState,
   hasUnread,
+  isStuck,
+  markPrinted,
+  micOff,
+  notThese,
   openBlank,
   now,
   openSample,
+  openWaiting,
   ownVisit,
   retryNow,
   samePatient,
+  seenBefore,
+  setPrevious,
   settled,
+  soundOwed,
   splitHere,
-  swap,
+  startPage,
+  stillArriving,
   undoEdit,
   usePad,
   useStore,
 } from "@/client/visit/store";
 import { useListening } from "@/client/visit/useListening";
-import { countMedicines, openAsks, openStops, secondPatientAt, type Visit } from "@/client/visit/visit";
+import { countMedicines, openAsks, openStops, type Visit } from "@/client/visit/visit";
+import { pageName, someoneElseAt, whoIs } from "@/client/visit/who";
 import type { HardCase } from "@/samples/cases";
 import { sampleAfter } from "@/samples/visits";
-import { Announcer } from "./bits";
+import { Announcer, TrayButton } from "./bits";
 import { Bar, RepeatHint, TryList, TypePanel, waitingWords, type Typed } from "./Desk";
 import { Handover } from "./Handover";
 import { Credit } from "./Credit";
-import { Ask, Cross, Play, Square, Undo } from "./icons";
-import { plural } from "./format";
+import { Ask, Cross, Play, Plus, Square, Undo } from "./icons";
+import { plural, shortDate } from "./format";
 import { Paper, type View } from "./Paper";
 import { AddPanel, FactPanel, LinePanel, PatientPanel, PlaceWords, ReviewPanel, TrayPanel } from "./panels";
+
+/** A browser that is still asking about the microphone after this long needs another way in beside it. */
+const MIC_LATE_MS = 6000;
 
 const PHONE = "(max-width: 1019px)";
 const watchPhone = (tell: () => void) => {
@@ -72,21 +86,28 @@ const useOnline = () =>
 
 export function PadScreen() {
   const store = useStore();
-  const { visit, settings, aside, trouble, reading, slow, photo, ready } = store;
+  const { visit, settings, waiting, finished, trouble, reading, slow, photo, ready } = store;
   const phone = usePhone();
   const online = useOnline();
   const [view, setView] = useState<View | null>(null);
-  const [hard, setHard] = useState<HardCase | null>(null);
+  const hard = caseOf(visit);
+  /** What the doctor asked for on a page that is already printed. It goes ahead once they say whose page it is for. */
+  const [held, setHeld] = useState<{ go: () => void } | null>(null);
   const [handing, setHanding] = useState(false);
   const [live, setLive] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  /** A line about what just happened. It goes as soon as anything on the page changes. */
+  const [said, setSaid] = useState<{ text: string; at: string } | null>(null);
+  const setNote = (text: string | null) => setSaid(text === null ? null : { text, at: pageAt(getState().visit) });
+  const note = said?.at === pageAt(visit) ? said.text : null;
   const replay = useReplay(visit);
   const listening = useListening();
 
   const shown = replay.visit ?? visit;
   const pad = usePad(shown);
   const stops = openStops(pad);
-  const second = replay.visit ? null : secondPatientAt(visit);
+  const second = replay.visit ? null : someoneElseAt(visit, pad);
+  const who = whoIs(visit, pad);
+  const before = seenBefore(visit, who.name, finished);
   const empty = !hasAnything(pad);
   const asks = openAsks(pad);
 
@@ -102,10 +123,60 @@ export function PadScreen() {
     return () => window.clearTimeout(id);
   }, [store.lateAt]);
 
-  const open = useCallback((next: View) => {
-    setView(next);
+  const [micLate, setMicLate] = useState(false);
+  useEffect(() => {
+    if (!listening.starting) return;
+    const id = window.setTimeout(() => setMicLate(true), MIC_LATE_MS);
+    return () => {
+      window.clearTimeout(id);
+      setMicLate(false);
+    };
+  }, [listening.starting]);
+
+  // The dock grows with what it has to say. Its height keeps the keyboard's focus clear of it.
+  const dock = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = dock.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => document.documentElement.style.setProperty("--dock", `${el.offsetHeight}px`));
+    watch.observe(el);
+    return () => watch.disconnect();
   }, []);
-  const close = useCallback(() => setView(null), []);
+
+  const close = useCallback(() => {
+    setView(null);
+    setHeld(null);
+  }, []);
+
+  /** A printed page is finished work. Anything new on it needs a word from the doctor first. */
+  const unlessPrinted = (go: () => void) => {
+    if (!visit.printedAt) return go();
+    setView(null);
+    setHeld({ go });
+  };
+  const open = (next: View) => {
+    const adds = next.kind === "add" && next.section !== "allergies";
+    if (adds) unlessPrinted(() => setView(next));
+    else {
+      setHeld(null);
+      setView(next);
+    }
+  };
+
+  // Back on the browser, or a swipe on a phone, leaves the print view and not the visit.
+  const showPrint = () => {
+    window.history.pushState({ ...window.history.state, print: true }, "");
+    setHanding(true);
+  };
+  const hidePrint = () => {
+    if (window.history.state?.print) window.history.back();
+    setHanding(false);
+  };
+  useEffect(() => {
+    const back = () => setHanding(false);
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
 
   const change = (e: Edit) => {
     setLive(true);
@@ -120,25 +191,36 @@ export function PadScreen() {
 
   const onSample = (id: string) => {
     start();
-    setHard(null);
-    setView(null);
+    close();
     openSample(id);
     window.scrollTo({ top: 0 });
   };
 
   const onCase = (c: HardCase) => {
     start();
-    setHard(c);
+    setHeld(null);
     openBlank(c.patient, null, c.id);
     setView({ kind: "type", text: c.text });
   };
 
-  const onBlank = () => {
+  const onNew = async () => {
+    if (listening.recording) {
+      // The page being left keeps its own last words, so nobody waits for those. Only for the microphone to be off.
+      void listening.finish();
+      await micOff();
+    }
     start();
-    setHard(null);
-    setView(null);
-    openBlank();
+    close();
+    await startPage();
+    window.scrollTo({ top: 0 });
   };
+
+  const onType = () =>
+    unlessPrinted(() => {
+      // On a hard case this opens its own words again, so what is typed can't land on that patient by surprise.
+      const shownCase = caseOf(getState().visit);
+      setView({ kind: "type", text: shownCase ? (getState().visit.segments.at(-1)?.text ?? shownCase.text) : undefined });
+    });
 
   const onWrite = ({ text, doctorOnly }: Typed) => {
     start();
@@ -158,40 +240,48 @@ export function PadScreen() {
       },
       now(),
     );
-    setTyped(text);
     setView(null);
   };
-  const [typed, setTyped] = useState("");
 
   /** Opens a visit of the doctor's own at once, so the sound that follows belongs to it. */
   const openOwn = () => {
     flushSync(() => {
       start();
-      setHard(null);
-      setView(null);
+      close();
       ownVisit();
     });
   };
 
   const stopListening = async () => {
-    if (!(await listening.finish())) setNote("Heard nothing to write.");
+    const { id } = getState().visit;
+    const heard = await listening.finish();
+    // Offline, the words are only late. And a page with something on it did hear something.
+    const { visit: page } = getState();
+    if (!heard && navigator.onLine && page.id === id && !page.segments.length && !soundOwed(page)) setNote("Heard nothing to write.");
   };
 
-  const onMic = async () => {
-    if (listening.recording && !listening.paused) return stopListening();
-    if (!listening.paused) openOwn();
-    await listening.start();
+  const onMic = () => {
+    if (listening.recording && !listening.paused) return void stopListening();
+    if (listening.paused) return void listening.start();
+    unlessPrinted(() => {
+      openOwn();
+      void listening.start();
+    });
   };
 
-  const onAudio = async (file: File) => {
-    openOwn();
-    if (!(await listening.upload(file))) setNote("Heard nothing to write in that file.");
-  };
+  const onAudio = (file: File) =>
+    unlessPrinted(() => {
+      openOwn();
+      void listening.upload(file).then((heard) => {
+        if (!heard) setNote("Heard nothing to write in that file.");
+      });
+    });
 
-  const onPhoto = (file: File) => {
-    openOwn();
-    void addPhoto(file);
-  };
+  const onPhoto = (file: File) =>
+    unlessPrinted(() => {
+      openOwn();
+      void addPhoto(file);
+    });
 
   const onPrint = async () => {
     if (replay.visit) return goTo("[data-stop]");
@@ -200,17 +290,18 @@ export function PadScreen() {
     await settled();
     const { visit: ready, settings: own } = getState();
     if (openStops(buildFor(ready, own)).length) return goTo("[data-stop]");
-    setHanding(true);
+    showPrint();
   };
 
   const onFinish = async () => {
-    setHanding(false);
-    setHard(null);
-    setView(null);
+    hidePrint();
+    close();
     const sample = Boolean(visit.sampleId);
-    await finish();
+    const signed = await finish();
     setLive(true);
-    setNote(sample ? "A blank page, ready for a visit of your own." : "Visit finished. Its sound and photos are deleted from this device.");
+    if (sample) setNote("A blank page, ready for a visit of your own.");
+    else if (signed) setNote("Visit finished. Its sound and photos are deleted from this device.");
+    else setNote("Its last words are still being read. It finishes by itself once they are in.");
   };
 
   const status = useMemo(() => {
@@ -223,14 +314,18 @@ export function PadScreen() {
     if (listening.paused) return "Paused. Everything said so far is saved.";
     if (listening.recording) return "Lines appear a moment after you pause.";
     if (listening.opening) return "Opening the file…";
-    if (listening.waiting > 0) return `Listening. ${waitingWords(listening.waiting)}.`;
+    if (listening.waiting > 0) return `Writing down the sound. ${waitingWords(listening.waiting)}.`;
     if (photo) return "Reading the photo…";
     if (slow) return "Slow just now. Your words are saved, and you can keep going.";
-    if (reading > 0) return "Writing…";
-    if (store.lateAt !== null && store.lateAt !== lateSeen) return "A late answer for the last visit came in and was ignored.";
+    if (reading) return "Writing…";
+    if (store.lateAt !== null && store.lateAt !== lateSeen) return "A late answer came in for a page that is gone, and was ignored.";
     if (note) return note;
+    // Nothing was written, so there is no time to be proud of.
+    if (!visit.sampleId && visit.segments.length > 0 && !hasUnread(visit) && empty && !saidWho(pad)) {
+      return pad.tray.length ? "Nothing went on the page. See “Heard, not used”." : "Nothing to write down in that.";
+    }
     const took = lastTook(visit);
-    if (took !== null && !visit.sampleId) return `On the page ${took.toFixed(1)} seconds after the last word.`;
+    if (took) return took;
     if (!empty) return null;
     return (
       <>
@@ -253,11 +348,31 @@ export function PadScreen() {
     lateSeen,
     note,
     visit,
+    pad,
   ]);
 
-  const panel = panelFor();
+  const letGo = async (first: Promise<void> | void) => {
+    await first;
+    setHeld(null);
+    held?.go();
+  };
+  const waitingFor = (w: Visit) => {
+    if (w.grew) return "more was heard";
+    if (isStuck(w)) return "not all read yet";
+    return stillArriving(w) ? "still being read" : null;
+  };
+  const panel = held
+    ? {
+        title: "This page was printed",
+        body: <PrintedAsk name={who.name} onNext={() => void letGo(startPage())} onMore={() => void letGo(carryOn())} />,
+      }
+    : panelFor();
   const askChip = asks > 0 && !listening.recording && !replay.visit && (
-    <button type="button" className="open-asks" onClick={() => goTo(".ask")}>
+    <button
+      type="button"
+      className="open-asks"
+      onClick={() => goTo(".ask") || document.querySelector<HTMLElement>(".notice button")?.focus()}
+    >
       <Ask size={18} /> {plural(asks, "question")} on the page
     </button>
   );
@@ -300,6 +415,7 @@ export function PadScreen() {
               about={hard}
               patient={visit.patient}
               offline={!online}
+              used={hard ? 0 : ownLetters(visit)}
               onWrite={onWrite}
               onPatient={() => open({ kind: "patient" })}
             />
@@ -314,7 +430,8 @@ export function PadScreen() {
         <header className="top">
           <h1>Parcha</h1>
           <p className="top-note">
-            <b>Demo. Invented patients only.</b> Sound, words and photos go to outside services to be read. The sound here is deleted at sign-off.
+            <b>Demo. Invented patients only.</b> Sound, words and photos go to outside services to be read. The sound here is deleted at
+            sign-off.
           </p>
           {/* Leaving the page would hide the recording light, so the links wait. They keep their place, so nothing moves. */}
           <nav className="top-links" aria-label="Pages" style={{ visibility: listening.recording ? "hidden" : undefined }}>
@@ -324,13 +441,14 @@ export function PadScreen() {
         </header>
 
         <main className="work">
-          {phone && <TryList visit={visit} busy={listening.recording} onSample={onSample} onCase={onCase} onBlank={onBlank} />}
+          {phone && <TryList visit={visit} busy={listening.recording} onSample={onSample} onCase={onCase} />}
           <div className="paper-side">
             <SheetHead
               visit={visit}
               replay={replay}
               hard={hard}
-              onEditCase={() => setView({ kind: "type", text: typed || hard?.text })}
+              onEditCase={onType}
+              onNew={() => void onNew()}
               onTry={(text) => {
                 start();
                 ownVisit();
@@ -346,11 +464,12 @@ export function PadScreen() {
               onEdit={change}
               onUndo={undoEdit}
               live={live || replay.visit !== null}
+              tray={phone}
             />
           </div>
           {!phone && !panel && (
             <aside className="rail">
-              <TryList visit={visit} busy={listening.recording} onSample={onSample} onCase={onCase} onBlank={onBlank} />
+              <TryList visit={visit} busy={listening.recording} onSample={onSample} onCase={onCase} />
             </aside>
           )}
           <PanelBox phone={phone} title={panel?.title ?? null} onClose={close}>
@@ -360,7 +479,7 @@ export function PadScreen() {
         <Credit />
       </div>
 
-      <div className="dock on-desk">
+      <div className="dock on-desk" ref={dock}>
         {listening.trouble ? (
           <Notice title={listening.trouble.title} text={listening.trouble.text} onClose={listening.clear}>
             {listening.trouble.copyLink && <CopyLink />}
@@ -403,7 +522,7 @@ export function PadScreen() {
               Same patient
             </button>
           </Notice>
-        ) : trouble?.code === "bad-photo" ? (
+        ) : trouble && ["bad-photo", "parted"].includes(trouble.code) ? (
           <Notice title={trouble.message} onClose={clearTrouble} />
         ) : trouble && trouble.code !== "offline" ? (
           <Notice title={trouble.message} text="Try again, or put the words on the page by hand.">
@@ -412,24 +531,57 @@ export function PadScreen() {
             </button>
             <Unread visit={visit} onEdit={change} />
           </Notice>
-        ) : aside ? (
-          <Notice title={`${aside.patient.name || "Another patient"}’s page is not finished.`} text="Nothing on it is lost.">
-            <button
-              type="button"
-              className="btn btn-small"
-              onClick={() => {
-                start();
-                setView(null);
-                swap();
-              }}
-            >
-              Open it
+        ) : micLate ? (
+          <Notice
+            title="The microphone hasn’t started."
+            text="Look for a question from the browser and allow it. Or type, or add an audio file or a photo."
+          >
+            <button type="button" className="btn btn-main btn-small" onClick={onType}>
+              Type instead
             </button>
-            <button type="button" className="btn btn-plain btn-small" onClick={dropAside}>
-              Drop it
+          </Notice>
+        ) : listening.cut?.visitId === visit.id ? (
+          <Notice title="Recording stopped." text={cutWords(listening.cut, online)}>
+            <button type="button" className="btn btn-small" onClick={listening.clearCut}>
+              OK
+            </button>
+          </Notice>
+        ) : before.length > 0 && !replay.visit ? (
+          <Notice
+            title={`${before[0].visit.patient.name} was here on ${shortDate(before[0].visit.date)}.`}
+            text="Is this the same person? Their allergies and last medicines would come across."
+          >
+            <button type="button" className="btn btn-main btn-small" onClick={() => setPrevious(before[0])}>
+              Same person
+            </button>
+            <button type="button" className="btn btn-small" onClick={() => notThese(before.map((f) => f.visit.patient.id))}>
+              Someone else
             </button>
           </Notice>
         ) : null}
+        {waiting.length > 0 && !listening.recording && (
+          <nav className="waiting" aria-label="Pages not finished">
+            <span>Not finished</span>
+            <ul>
+              {waiting.map((w) => (
+                <li key={w.id}>
+                  <button
+                    type="button"
+                    className="desk-btn"
+                    onClick={() => {
+                      start();
+                      close();
+                      openWaiting(w.id);
+                    }}
+                  >
+                    {pageName(w)}
+                    {waitingFor(w) && <small>{waitingFor(w)}</small>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         <Bar
           recording={listening.recording}
           paused={listening.paused}
@@ -439,12 +591,10 @@ export function PadScreen() {
           stops={stops.length}
           empty={empty || (replay.visit !== null && !stops.length)}
           asks={askChip}
-          onMic={() => void onMic()}
-          onType={() => {
-            setHard(null);
-            setView({ kind: "type" });
-          }}
-          onAudio={(file) => void onAudio(file)}
+          tray={!phone && <TrayButton pad={pad} onOpen={() => open({ kind: "tray" })} />}
+          onMic={onMic}
+          onType={onType}
+          onAudio={onAudio}
           onPhoto={onPhoto}
           onPrint={() => void onPrint()}
         >
@@ -460,9 +610,10 @@ export function PadScreen() {
         settings={settings}
         open={handing}
         blocked={stops.length}
-        unread={hasUnread(visit)}
+        unread={hasUnread(visit) || soundOwed(visit)}
         asks={asks}
-        onClose={() => setHanding(false)}
+        onClose={hidePrint}
+        onPrinted={markPrinted}
         onFinish={() => void onFinish()}
       />
     </>
@@ -470,11 +621,17 @@ export function PadScreen() {
 }
 
 /** Brings the first thing that needs an answer into view, and puts the keyboard there. */
-function goTo(selector: string) {
+function goTo(selector: string): boolean {
   const first = document.querySelector<HTMLElement>(`.paper ${selector}`);
   first?.scrollIntoView({ block: "center", behavior: "smooth" });
   first?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+  return first !== null;
 }
+
+/** Letters that will share a page with whatever is typed next. */
+const ownLetters = (visit: Visit) => (visit.sampleId ? 0 : visit.segments.reduce((n, s) => n + s.text.length, 0));
+
+const saidWho = (pad: Pad) => pad.allergies.length > 0 || Object.values(pad.who ?? {}).some(Boolean);
 
 const hasAnything = (pad: Pad) =>
   pad.medicines.length +
@@ -486,9 +643,33 @@ const hasAnything = (pad: Pad) =>
     pad.history.length >
     0 || pad.review.state !== "blank";
 
-const lastTook = (visit: Visit): number | null => {
+/** What a reload did to a recording. The sound was saved, and the doctor has to start the microphone again by hand. */
+const cutWords = ({ seconds, reading }: { seconds: number; reading: boolean }, online: boolean): string => {
+  if (!reading) return "Check that your last words are on the page, then tap Speak to carry on.";
+  const saved =
+    seconds === 0
+      ? "What you said was saved and is"
+      : seconds === 1
+        ? "1 second was saved and is"
+        : `${seconds} seconds were saved and are`;
+  return online ? `${saved} being read.` : `${saved} waiting for the connection.`;
+};
+
+const pageAt = (visit: Visit) => `${visit.id}:${visit.revision}`;
+
+/** How long the last words took. Nothing when nobody timed them, because a guess would be worse than no number. */
+const lastTook = (visit: Visit): string | null => {
   const t = visit.timings.at(-1);
-  return t?.shownAt && t.endedAt !== null ? (t.shownAt - t.endedAt) / 1000 : null;
+  const source = visit.segments.find((s) => s.id === t?.segmentId)?.source;
+  if (visit.sampleId || !t?.shownAt || t.endedAt === null || t.shownAt < t.endedAt || source === "photo") return null;
+  return `On the page ${((t.shownAt - t.endedAt) / 1000).toFixed(1)} seconds after ${source === "mic" ? "the last sound" : "you added it"}.`;
+};
+
+const TAMIL = /[\u0B80-\u0BFF]/;
+/** Tamil speech is misheard more often than Hindi or English. Typed Tamil isn't heard at all, so it needs no warning. */
+const tamilSpeech = (visit: Visit): boolean => {
+  const spoken = visit.segments.filter((s) => s.source === "mic" || s.source === "upload");
+  return visit.patient.lang === "ta" ? spoken.length > 0 || visit.segments.length === 0 : spoken.some((s) => TAMIL.test(s.text));
 };
 
 const snippet = (visit: Visit, at: { segmentId: string; start: number }) => {
@@ -510,12 +691,14 @@ function SheetHead({
   replay,
   hard,
   onEditCase,
+  onNew,
   onTry,
 }: {
   visit: Visit;
   replay: ReturnType<typeof useReplay>;
   hard: HardCase | null;
   onEditCase: () => void;
+  onNew: () => void;
   onTry: (text: string) => void;
 }) {
   if (replay.visit) {
@@ -535,25 +718,31 @@ function SheetHead({
       </div>
     );
   }
-  const ran = hard && visit.caseId === hard.id && visit.segments.length > 0 ? hard : null;
+  const ran = hard && visit.segments.length > 0 ? hard : null;
   const last = visit.edits.at(-1);
+  const tamil = tamilSpeech(visit) && <span className="tamil"> Tamil speech is still experimental. Please read each line.</span>;
   return (
     <div className="sheet-head">
       {visit.sampleId === "repeat" ? (
         <RepeatHint onTry={onTry} />
       ) : visit.sampleId ? (
         <p>
-          <b>A finished sample.</b> Tap any line for the words behind it<span className="wide-only">, and hear them</span>.
+          <b>A finished sample.</b> Tap any line for the words behind it<span className="wide-only">, and hear them</span>.{tamil}
         </p>
       ) : ran ? (
         <p>
           <b>What to look for.</b> {ran.watch}
+        </p>
+      ) : visit.grew ? (
+        <p>
+          <b>More was heard after you finished this.</b> Check the page, then print it again.{tamil}
         </p>
       ) : (
         <p>
           {visit.segments.length + visit.edits.length > 0
             ? "Tap any line for the words behind it, or to change it."
             : "A blank page. Speak, type, or tap a + to write by hand."}
+          {tamil}
         </p>
       )}
       <div className="sheet-acts">
@@ -575,7 +764,28 @@ function SheetHead({
             </span>
           </button>
         )}
+        <button type="button" className="desk-btn desk-new" onClick={onNew}>
+          <Plus size={18} /> New patient
+        </button>
       </div>
+    </div>
+  );
+}
+
+/** A printed page left open is how one patient's medicines once printed under the next one's name. */
+function PrintedAsk({ name, onNext, onMore }: { name: string; onNext: () => void; onMore: () => void }) {
+  return (
+    <div className="whose">
+      <p>Is this for the next patient, or more for the same one?</p>
+      <div className="whose-acts">
+        <button type="button" className="btn btn-main" onClick={onNext} autoFocus>
+          Next patient
+        </button>
+        <button type="button" className="btn" onClick={onMore}>
+          More for {name || "the same patient"}
+        </button>
+      </div>
+      <p className="quiet">The next patient gets a clean page. This visit is then finished, and its sound is deleted.</p>
     </div>
   );
 }

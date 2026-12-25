@@ -9,6 +9,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts", "evals/**/*.test.ts", "bench/**/*.test.ts"],
+    // Saved copies of old runs hold tests of their own.
+    exclude: ["**/node_modules/**", "evals/.runs/**", "bench/speech/.cache/**"],
     environment: "node",
   },
 });
