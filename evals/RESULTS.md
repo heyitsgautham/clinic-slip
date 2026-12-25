@@ -104,7 +104,7 @@ Each model got one try per case, with no help from the next one. The instruction
 
 - **gemma4 is left out.** It had a silent mistake in 9 of our cases, against 0, 2, 2 for the others, and it costs three to five times as much. When the other three are full, the words wait a second or two and are sent again. A late page is better than a wrong one.
 - **All of them run on Sarvam's servers**, so an outage there would stop every one.
-- **Google is off.** gemini-3.5-flash stays as the last resort, but billing is switched off on its project, so every call answers 403 and it is skipped for ten minutes. No Google model was called in the later rounds.
+- **Google is the last resort for reading.** gemini-3.5-flash is asked only when the other three fail. Its billing was off during these runs, so no Google model was called in the later rounds.
 
 ## When many people speak at once
 
@@ -304,6 +304,7 @@ None.
 - **messy-back-pain-porter** (messy-visit). Runs: seen, seen, seen.
   - missed: complaint: back.*2
 - **messy-asthma-inhaler** (messy-visit). Runs: seen, seen, seen.
+  - over-asked: Foracort timing: 2-0-2 or 2-0-1?
   - missed: Asthalin condition: jab zaroorat ho
 - **messy-dengue-worry** (messy-visit). Runs: seen, seen, seen.
   - missed: absent: bleed

@@ -301,7 +301,7 @@ Each model got one try per case, with no help from the next one. The instruction
 
 - **${MODELS[DROPPED].id} is left out.** It had a silent mistake in ${chain.find((m) => !m.used)!.all.casesWithSilent} of our cases, against ${chain.filter((m) => m.used).map((m) => m.all.casesWithSilent).join(", ")} for the others, and it costs three to five times as much. When the other three are full, the words wait a second or two and are sent again. A late page is better than a wrong one.
 - **All of them run on Sarvam's servers**, so an outage there would stop every one.
-- **Google is off.** ${MODELS[OFF].id} stays as the last resort, but billing is switched off on its project, so every call answers 403 and it is skipped for ten minutes. No Google model was called in the later rounds.
+- **Google is the last resort for reading.** ${MODELS[OFF].id} is asked only when the other three fail. Its billing was off during these runs, so no Google model was called in the later rounds.
 
 ## When many people speak at once
 

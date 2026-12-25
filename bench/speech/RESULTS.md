@@ -5,11 +5,11 @@ Every request went through the same code the app uses, in `src/server/listen/`.
 
 ## What listens today
 
-**Sarvam Saaras v4 (codemix) first, and Deepgram Nova-3 Medical second.**
+**Gemini 3.5 Flash first, and Deepgram Nova-3 Medical second.** Sarvam Saaras v4 (codemix) steps in when one of them fails.
 For Tamil, Deepgram's general Nova-3 set to Tamil takes the second place, because the medical one doesn't know Tamil.
-Gemini did better in our first test, but its billing is switched off, so it is not used. That comparison is further down.
+Gemini did better in our first test, which is further down. Its billing was off for most of 25 December, so the longer tests were run on the spare pair, Sarvam and Deepgram.
 
-These numbers are for today's pair, run through the whole listening step, for a doctor whose pad has learned nothing yet.
+These numbers are for that spare pair, run through the whole listening step, for a doctor whose pad has learned nothing yet.
 Every clip was cut at its pauses the way the app cuts it.
 
 | Set | Listener | Names right | Strength + unit | Numbers | Timing | No / nahi kept | Word errors |
@@ -235,7 +235,7 @@ Bugs these runs found, now fixed:
 
 ## The first comparison, with Gemini
 
-If Gemini's billing comes back, this is the better pair: Gemini 3.5 Flash with hints, then Deepgram Nova-3 Medical with hints, with Sarvam stepping in if one fails.
+This is the better pair, and the one in use: Gemini 3.5 Flash with hints, then Deepgram Nova-3 Medical with hints, with Sarvam stepping in if one fails.
 The setting is `LISTENERS=gemini:gemini-3.5-flash+hints,deepgram:nova-3-medical+hints,sarvam:codemix+hints`.
 
 - Both got the name right 94% of the time in Hindi, 89% in English and 90% on our own noisy clips. No other pair did better on any of the three.
