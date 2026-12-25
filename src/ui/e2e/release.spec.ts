@@ -553,6 +553,26 @@ test("a browser that can't talk between tabs still keeps, finishes and finds pag
   await expect(chips(page).getByRole("button", { name: /Ramu Naik/ })).toBeVisible();
 });
 
+test("a patient typed in at the instant of a reload is still there", async ({ page }) => {
+  await newPatient(page);
+  // A busy computer: the database never gets to finish a write before the page is gone.
+  await page.evaluate(() => {
+    const change = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (this: IDBDatabase, ...args: Parameters<typeof change>) {
+      if (args[1] === "readwrite") return { objectStore: () => ({ get: () => ({}), put: () => ({}), delete: () => ({}) }) } as unknown as IDBTransaction;
+      return change.apply(this, args);
+    } as typeof change;
+  });
+  await type(page, "Asha Bhonsale 47 F. Tab Telma 40 OD 30 days.");
+  await expect(orders(page).getByText(/Telma/).first()).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await page.reload();
+    await expect(strip(page)).toContainText("Asha Bhonsale");
+    await expect(orders(page).locator("li.med")).toHaveCount(1);
+  }
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("parcha-unsaved")))).toEqual([]);
+});
+
 test("a double click on Write it on the page opens nothing underneath", async ({ page }) => {
   await newPatient(page);
   await page.getByRole("button", { name: "Type or paste" }).click();

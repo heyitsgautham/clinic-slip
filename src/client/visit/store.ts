@@ -381,6 +381,7 @@ export async function begin() {
   begun = true;
   // Listening comes first, so nothing another tab does while this one is reading is missed.
   tabs.listen(hear);
+  window.addEventListener("pagehide", pages.noteUnsaved);
   const [savedSettings, saved, finished] = await Promise.all([db.read("kv", "settings"), pages.load(), db.readAll("finished")]);
   const parsed = settingsSchema.safeParse(savedSettings);
   const settings = parsed.success ? parsed.data : DEFAULT_SETTINGS;

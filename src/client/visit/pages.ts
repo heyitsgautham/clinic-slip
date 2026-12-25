@@ -2,7 +2,7 @@
 
 import * as db from "./db";
 import { mergeVisit } from "./merge";
-import { tell } from "./tabs";
+import { tell, thisTab } from "./tabs";
 import type { Visit } from "./visit";
 
 const SHAPE = 1;
@@ -73,6 +73,52 @@ export function accept(n: number, visit: Visit): boolean {
   return true;
 }
 
+// ---------- Saves cut off by a reload ----------
+
+const UNSAVED = "parcha-unsaved:";
+/** `base` is the copy the change was made on, and null for a page that was never stored. */
+type CutOff = { base: { n: number; visit: Visit } | null; visit: Visit };
+
+/** Pages with a save still to come. */
+const unsaved = new Map<string, () => Visit | undefined>();
+
+/**
+ * The browser drops a database write that is still running when a page is reloaded or closed.
+ * A patient typed in just before a reload was lost that way, so what is not stored yet is written down at once.
+ */
+export function noteUnsaved() {
+  const left = [...unsaved].flatMap(([id, current]): CutOff[] => {
+    const visit = current();
+    return visit && !visit.signedAt && !isClosed(id) ? [{ base: shared.get(id) ?? null, visit }] : [];
+  });
+  if (left.length) quietly(() => localStorage.setItem(UNSAVED + thisTab, JSON.stringify(left)));
+}
+
+const unsavedNotes = () => quietly(() => Object.keys(localStorage).filter((k) => k.startsWith(UNSAVED))) ?? [];
+
+/** Puts back what a reload cut off. A note goes only once its pages are stored. */
+async function putBack(): Promise<void> {
+  for (const note of unsavedNotes()) {
+    const left: unknown = quietly(() => JSON.parse(localStorage.getItem(note) ?? "[]"));
+    const stored = await Promise.all(
+      (Array.isArray(left) ? (left as CutOff[]) : []).map(({ base, visit }) =>
+        db.change("kv", key(visit.id), (old) => {
+          // A page that was stored and is gone now was finished or thrown away since.
+          if (isClosed(visit.id) || (base && !isSaved(old))) return undefined;
+          const theirs = isSaved(old) && old.n !== base?.n ? old.visit : null;
+          return {
+            shape: SHAPE,
+            n: Math.max(isSaved(old) ? old.n : 0, base?.n ?? 0) + 1,
+            at: Date.now(),
+            visit: theirs ? mergeVisit(base?.visit ?? null, visit, theirs) : visit,
+          };
+        }),
+      ),
+    );
+    if (stored.every(Boolean)) quietly(() => localStorage.removeItem(note));
+  }
+}
+
 /**
  * Saves a page as it is when its turn comes, one save at a time.
  * If another tab saved it since, the two are put together first, and `merged` is told about it.
@@ -100,10 +146,13 @@ export function save(id: string, current: () => Visit | undefined, merged: (from
     tell({ kind: "page", n: next.n, visit: next.visit });
   });
   queues.set(id, turn);
+  unsaved.set(id, current);
+  void turn.then(() => queues.get(id) === turn && unsaved.delete(id));
 }
 
 /** Takes a page out of the database, once any save of it that is under way has ended. */
 export function forget(id: string) {
+  unsaved.delete(id);
   const turn = (queues.get(id) ?? Promise.resolve()).then(async () => {
     shared.delete(id);
     await db.drop("kv", key(id));
@@ -113,6 +162,8 @@ export function forget(id: string) {
 
 export function forgetAll() {
   shared.clear();
+  unsaved.clear();
+  for (const note of unsavedNotes()) quietly(() => localStorage.removeItem(note));
   for (const store of [() => sessionStorage.removeItem(OPEN), () => localStorage.removeItem(LAST), () => localStorage.removeItem(CLOSED)]) {
     quietly(store);
   }
@@ -121,6 +172,7 @@ export function forgetAll() {
 /** Every unfinished page, the latest first. */
 export async function load(): Promise<Visit[]> {
   await fromBefore();
+  await putBack();
   const saved = (await db.readFrom("kv", PREFIX)).filter(isSaved).sort((a, b) => b.at - a.at);
   const gone = new Set(closed());
   for (const { n, visit } of saved) {
