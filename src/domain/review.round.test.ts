@@ -473,6 +473,7 @@ describe("small rules that must not hide a big one", () => {
     expect(typed("Amlong 5 ½-0-0").timing.value).toMatchObject({ morning: 0.5 });
     expect(typed("Amlong 5 1/2-0-1/2").timing.value).toMatchObject({ morning: 0.5, night: 0.5 });
   });
+  test("रात्रि is night", () => expect(typed("Cetrizine 10 रात्रि 1, 5 days")).toMatchObject({ timing: { text: "0-0-1" }, duration: { text: "5 days" } }));
   test("NKA is no allergy", () => expect(allergyIn("NKA")).toBeNull());
 });
 

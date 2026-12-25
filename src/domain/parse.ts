@@ -30,7 +30,7 @@ export const SLOTS = {
   morning: "subah|subha|subeh|savere|sawere|morning|mornings|breakfast|nashta|nashte|naashta|naashte|nasta|सुबह|सवेरे|नाश्ते|kaalai|kalai|kaalaiyil|kaalaila|kalaila|kaalaiyilum|kaalaiyum|காலை|காலையும்|காலையிலும்|காலையில்|காலையில|காலையிலே|காலைல|காலேல|qam",
   noon: "dopahar|dopeher|dupahar|dophar|afternoon|noon|lunch|दोपहर|दुपहर|madhiyam|mathiyam|madhyanam|mathyanam|மதியம்|மதியமும்|மதியத்திலும்|மத்தியானம்|மதியானம்|மதியத்துக்கு",
   evening: "shaam|sham|shyam|evening|evenings|शाम|saayangalam|sayangalam|saayandhiram|sayanthiram|maalai|மாலை|மாலையும்|மாலையிலும்|மாலையில்|மாலையில|சாயங்காலம்|சாயந்திரம்|சாயந்தரம்",
-  night: "raat|raath|night|nights|nightly|bedtime|bed|dinner|hs|sone|sote|sleep|sleeping|रात|सोने|सोते|iravu|raathiri|rathiri|raatri|nightu|iravilum|raathiriyum|இரவு|இரவும்|இரவிலும்|ராத்திரியும்|இரவில்|ராத்திரி|ராத்திரில|ராத்திரியில|இரவுல|இரவுக்கு|நைட்டு|தூங்கும்|thoonga|thoongum|thoongurathukku|thoongarathukku|thoongarthukku|padukkum|padukka|தூங்க|தூங்கறதுக்கு|தூங்குவதற்கு|படுக்கும்|படுக்க|படுக்கறதுக்கு|qhs",
+  night: "raat|raath|night|nights|nightly|bedtime|bed|dinner|hs|sone|sote|sleep|sleeping|रात|रात्रि|ratri|सोने|सोते|iravu|raathiri|rathiri|raatri|nightu|iravilum|raathiriyum|இரவு|இரவும்|இரவிலும்|ராத்திரியும்|இரவில்|ராத்திரி|ராத்திரில|ராத்திரியில|இரவுல|இரவுக்கு|நைட்டு|தூங்கும்|thoonga|thoongum|thoongurathukku|thoongarathukku|thoongarthukku|padukkum|padukka|தூங்க|தூங்கறதுக்கு|தூங்குவதற்கு|படுக்கும்|படுக்க|படுக்கறதுக்கு|qhs",
 } as const;
 type Slot = keyof typeof SLOTS;
 const SLOT_ORDER: Slot[] = ["morning", "noon", "evening", "night"];
