@@ -24,6 +24,10 @@ export function toLines(segments: Segment[]): Line[] {
   return lines;
 }
 
+/** A listening service sometimes writes "TabletAzithral" as one word. Only a form word may be split off like that. */
+const FORM = "tablets?|tab(?!let)|capsules?|cap(?!sule)|syrup|syp|injection|inj(?!ection)|ointment|cream|drops|lotion|inhaler|spray|टैबलेट|कैप्सूल|सिरप|इंजेक्शन|மாத்திரை|டேப்லெட்";
+const isForm = new RegExp(`^(?:${FORM})$`, "iu");
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -37,8 +41,8 @@ export function pattern(words: string, gap = 0): RegExp | null {
   const digit = (s: string | undefined) => /\p{N}/u.test(s ?? "");
   const first = tokens[0];
   const last = tokens[tokens.length - 1];
-  const before = digit(first[0]) ? "(?<!\\p{N}|\\p{N}[.,/]|(?<!\\p{L})\\.)" : "(?<![\\p{L}\\p{M}])";
-  const after = digit(last[last.length - 1]) ? "(?!\\p{N}|[.,/]\\p{N})" : "(?![\\p{L}\\p{M}])";
+  const before = digit(first[0]) ? "(?<!\\p{N}|\\p{N}[.,/]|(?<!\\p{L})\\.)" : `(?:(?<![\\p{L}\\p{M}])|(?<=(?<![\\p{L}\\p{M}])(?:${FORM})))`;
+  const after = digit(last[last.length - 1]) ? "(?!\\p{N}|[.,/]\\p{N})" : isForm.test(last) ? "" : "(?![\\p{L}\\p{M}])";
   return new RegExp(before + tokens.map(escape).join(gap ? `[^\\p{L}\\p{M}\\p{N}]*(?:[\\p{L}\\p{M}\\p{N}]+[^\\p{L}\\p{M}\\p{N}]+){0,${gap}}` : "[^\\p{L}\\p{M}\\p{N}]*") + after, "iu");
 }
 

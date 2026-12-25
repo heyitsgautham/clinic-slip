@@ -1,24 +1,32 @@
 // Scores saved proposals again without asking a model: sh evals/env.sh evals/rescore.ts evals/.runs/name.json [tuning|held-back] [quiet]
 import { readFileSync } from "node:fs";
-import { cases } from "./cases";
+import { toLines } from "@/server/extract/locate";
+import { toProposal } from "@/server/extract/wire";
+import { segmentsOf } from "./case";
+import { blind, cases } from "./cases";
 import { padFor, scorePad } from "./pad";
 import { summary, type Result } from "./run";
 import { scoreProposal } from "./score";
 
-const byId = new Map(cases.map((c) => [c.id, c]));
-export const rescore = (results: Result[]): Result[] =>
+const byId = new Map([...cases, ...blind].map((c) => [c.id, c]));
+/** `asSaved` keeps the proposal the reader's code made at the time, to compare it with today's. */
+export const rescore = (results: Result[], asSaved = false): Result[] =>
   results.map((r) => {
     const c = byId.get(r.id);
-    return c && r.proposal ? { ...r, problems: scorePad(c, padFor(c, r.proposal)), reader: scoreProposal(c, r.proposal) } : r;
+    // Older runs saved only the finished proposal.
+    const proposal = c && r.reply && !asSaved ? toProposal(r.reply, toLines(segmentsOf(c))).proposal : r.proposal;
+    return c && proposal ? { ...r, proposal, problems: scorePad(c, padFor(c, proposal), proposal), reader: scoreProposal(c, proposal) } : r;
   });
 
 if (process.argv[1]?.endsWith("rescore.ts")) {
   const [file, half, quiet] = process.argv.slice(2);
+  // "reader" in place of "quiet" lists what the reader got wrong, before the pad.
+  const reader = quiet === "reader";
   const results = rescore(JSON.parse(readFileSync(file, "utf8")) as Result[]).filter((r) => !half || half === "all" || r.split === half);
-  if (!quiet) {
-    for (const r of results.filter((r) => r.problems.length)) {
+  if (!quiet || reader) {
+    for (const r of results.filter((r) => (reader ? r.reader : r.problems).length)) {
       console.log(`${r.problems.some((p) => p.silent) ? "SILENT" : "      "} ${r.id}`);
-      for (const p of r.problems) console.log(`         ${p.silent ? "!" : "-"} ${p.type}: ${p.what}`);
+      for (const p of reader ? r.reader : r.problems) console.log(`         ${p.silent ? "!" : "-"} ${p.type}: ${p.what}`);
     }
   }
   console.log(JSON.stringify(summary(results)));

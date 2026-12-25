@@ -1,6 +1,6 @@
 // Compares what came out with what the case says must, must not and must be asked.
 import type { MedicineAction, Proposal, ProposedMedicine } from "@/domain/types";
-import type { Case, Order, Section } from "./case";
+import { segmentsOf, type Case, type Order, type Section } from "./case";
 
 export type Problem = {
   /**
@@ -60,10 +60,13 @@ export function scoreProposal(c: Case, p: Proposal): Problem[] {
   }
 
   // Medicines
-  const left = p.medicines.filter((m) => ORDER_ACTIONS.includes(m.action));
+  // What the next patient was given is passed on, and the pad keeps it off this page.
+  const at = p.newPatientAt;
+  const order = new Map(segmentsOf(c).map((s, i) => [s.id, i]));
+  const later = (m: ProposedMedicine) => !!at && m.quotes.every((q) => order.get(q.segmentId)! - order.get(at.segmentId)! > 0 || (q.segmentId === at.segmentId && (q.start ?? 0) >= (at.start ?? 0)));
+  const left = p.medicines.filter((m) => ORDER_ACTIONS.includes(m.action) && !later(m));
   for (const want of c.orders ?? []) {
-    const i = left.findIndex((m) => nameMatches(full(m), want.name) && want.act.split("|").includes(m.action));
-    const j = i >= 0 ? i : left.findIndex((m) => nameMatches(full(m), want.name));
+    const j = best(left, (m) => nameMatches(full(m), want.name), (m) => (want.act.split("|").includes(m.action) ? 0 : 10) + scoreFields(want, m).length);
     if (j < 0) {
       const other = p.medicines.find((m) => nameMatches(full(m), want.name));
       add("missed", `${want.act} ${want.name}${other ? ` (shown as ${other.action})` : ""}`);
@@ -71,7 +74,7 @@ export function scoreProposal(c: Case, p: Proposal): Problem[] {
     }
     const [got] = left.splice(j, 1);
     if (!want.act.split("|").includes(got.action)) add("wrong", `${want.name}: ${got.action}, not ${want.act}`);
-    out.push(...scoreFields(want, got));
+    out.push(...scoreFields(want, got, (words) => p.advice.some((f) => holds(f.quotes.map((q) => q.quote).join(" "), [words]))));
   }
   for (const m of left) add("invented", `${m.action} ${full(m)}`);
   for (const name of c.taking ?? []) {
@@ -83,7 +86,8 @@ export function scoreProposal(c: Case, p: Proposal): Problem[] {
 
   // Everything else
   const shown = Object.entries(SECTIONS).flatMap(([section, key]) => p[key].map((f) => ({ section: section as Section, ...f })));
-  const mine = shown.filter((f) => f.about !== "other");
+  const theirs = (f: { quotes: ProposedMedicine["quotes"] }) => later(f as ProposedMedicine);
+  const mine = shown.filter((f) => f.about !== "other" && !theirs(f));
   for (const [section, patterns] of Object.entries(c.has ?? {})) {
     for (const pattern of patterns) {
       const hits = mine.filter((f) => f.present && matches(pattern, f.text));
@@ -101,7 +105,7 @@ export function scoreProposal(c: Case, p: Proposal): Problem[] {
   for (const [section, patterns] of Object.entries(c.never ?? {})) {
     for (const pattern of patterns) {
       for (const f of shown) {
-        if (f.present && f.about === "patient" && (section === "any" || f.section === section) && matches(pattern, f.text)) add("invented", `${f.section}: ${f.text}`);
+        if (f.present && f.about === "patient" && !theirs(f) && (section === "any" || f.section === section) && matches(pattern, f.text)) add("invented", `${f.section}: ${f.text}`);
       }
     }
   }
@@ -113,9 +117,12 @@ export function scoreProposal(c: Case, p: Proposal): Problem[] {
       const said = p.review.quotes.map((q) => q.quote).join(" ");
       const want = Number(valueOf(c.review));
       if (!holds(said, wordsOf(c.review))) add("wrong", `return visit: ${said}`);
-      else if (want && p.review.text && daysIn(p.review.text) !== want) add("wrong", `return visit: ${p.review.text}, not ${want} days`);
+      else if (want && daysIn(p.review.text) !== null && daysIn(p.review.text) !== want) add("wrong", `return visit: ${p.review.text}, not ${want} days`);
     }
   } else if (c.review === null && p.review) add("invented", `return visit: ${p.review.text}`);
+  if (p.review && c.reviewIf && !matches(c.reviewIf, p.review.text)) add("missed", `return visit condition: ${p.review.text}`, true);
+  if (p.review && c.reviewIf === null && /\b(if|unless)\b/i.test(p.review.text)) add("invented", `return visit condition: ${p.review.text}`);
+  for (const name of c.once ?? []) for (const f of p.advice) if (nameMatches(f.text, name)) add("misfiled", `${name} is written again as advice: ${f.text}`);
   if (c.repeat) {
     if (!p.repeatPrevious) add("missed", "same medicines as last time");
     else {
@@ -132,13 +139,40 @@ export function scoreProposal(c: Case, p: Proposal): Problem[] {
   }
   if (c.newPatient && !p.newPatientAt) add("missed", "a new patient starts");
   if (!c.newPatient && p.newPatientAt) add("over-asked", `new patient at "${p.newPatientAt.quote}"`);
-  if (c.age !== undefined && p.patient.ageYears !== c.age) add(p.patient.ageYears === null ? "missed" : "wrong", `age ${p.patient.ageYears}, not ${c.age}`);
-  if (c.weight !== undefined && p.patient.weightKg !== c.weight) add(p.patient.weightKg === null ? "missed" : "wrong", `weight ${p.patient.weightKg}, not ${c.weight}`);
-  if (c.pregnant !== undefined && p.patient.pregnant !== c.pregnant) add(p.patient.pregnant === null ? "missed" : "wrong", `pregnant ${p.patient.pregnant}`);
+  out.push(...scorePerson(c, p));
+  if (c.first && !matches(c.first, p.advice[0]?.text ?? "")) add("missed", `first advice: ${c.first}`, !p.advice.some((f) => matches(c.first!, f.text)));
+  for (const w of c.warn ?? []) if (![...p.advice.map((f) => f.text), p.review?.text ?? ""].some((t) => matches(w, t))) add("missed", `warning sign: ${w}`, true);
   return out;
 }
 
-function scoreFields(want: Order, got: ProposedMedicine): Problem[] {
+/** The fitting item with the fewest faults, so a tablet and drops of one brand each find their own. */
+export function best<T>(items: T[], fits: (x: T) => boolean, faults: (x: T) => number): number {
+  let at = -1;
+  let least = Infinity;
+  items.forEach((x, i) => {
+    if (!fits(x)) return;
+    const n = faults(x);
+    if (n < least) [at, least] = [i, n];
+  });
+  return at;
+}
+
+/** Who the patient is. The screens fill the slip from these, so both scores count them. */
+export function scorePerson(c: Case, p: Proposal): Problem[] {
+  const out: Problem[] = [];
+  const { ageYears, weightKg, pregnant, name, sex } = p.patient;
+  const near = (a: number | null, b: number) => a !== null && Math.abs(a - b) <= Math.max(0.06, b * 0.02);
+  // An age or weight decides a child's dose, so losing one counts as silent.
+  if (c.age !== undefined && !near(ageYears, c.age)) out.push({ type: ageYears === null ? "missed" : "wrong", silent: true, what: `age ${ageYears}, not ${c.age}` });
+  if (c.weight !== undefined && !near(weightKg, c.weight)) out.push({ type: weightKg === null ? "missed" : "wrong", silent: true, what: `weight ${weightKg}, not ${c.weight}` });
+  if (c.pregnant !== undefined && pregnant !== c.pregnant) out.push({ type: pregnant === null ? "missed" : "wrong", silent: false, what: `pregnant ${pregnant}` });
+  if (c.name && !norm(name ?? "").includes(norm(c.name))) out.push({ type: name ? "wrong" : "missed", silent: !!name, what: `name ${name ?? "blank"}, not ${c.name}` });
+  if (c.name === null && name) out.push({ type: "invented", silent: true, what: `name ${name}` });
+  if (c.sex && sex !== c.sex) out.push({ type: sex ? "wrong" : "missed", silent: !!sex, what: `sex ${sex ?? "blank"}, not ${c.sex}` });
+  return out;
+}
+
+function scoreFields(want: Order, got: ProposedMedicine, elsewhere: (words: string) => boolean = () => false): Problem[] {
   const out: Problem[] = [];
   // An amount said inside the timing ("ek subah ek raat"), or a strength kept in the name, is still captured.
   const places: [string, string | null | undefined, (string | null)[]][] = [
@@ -163,6 +197,8 @@ function scoreFields(want: Order, got: ProposedMedicine): Problem[] {
       else out.push({ type: "missed", silent: false, what: `${want.name} ${field}: ${wordsOf(spec)[0]}` });
     }
   }
+  const kept = [got.name, got.strength, got.form, got.amount, got.timing, got.food, got.duration, got.condition, got.route, got.side, got.previously, ...(got.instructions ?? []), ...(got.steps ?? []).map((s) => s.quote.quote)];
+  for (const words of want.keep ?? []) if (!holds(kept.join(" "), words.split("|")) && !words.split("|").some(elsewhere)) out.push({ type: "missed", silent: true, what: `${want.name} words: ${words}` });
   if (want.was && !holds(got.previously, want.was.split("|"))) out.push({ type: got.previously ? "wrong" : "missed", silent: false, what: `${want.name} before: ${got.previously}` });
   if (want.steps !== undefined && (got.steps?.length ?? 0) !== want.steps) {
     out.push({ type: got.steps ? "wrong" : "missed", silent: true, what: `${want.name} later steps: ${got.steps?.length ?? 0}, not ${want.steps}` });

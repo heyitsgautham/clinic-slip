@@ -138,7 +138,8 @@ export const council: Case[] = [
     kind: "brand-names",
     from: "opus 34, fable 9",
     text: "Tab Zorvexin 500 BD for 5 days",
-    orders: [{ name: "Zorvexin", act: "start", s: "500", t: "BD = 1-0-1", d: "5 days = 5", ask: ["name"], marks: ["not-in-list"] }],
+    orders: [{ name: "Zorvexin", act: "start", s: "500", t: "BD = 1-0-1", d: "5 days = 5", marks: ["not-in-list"] }],
+    corrected: "It wanted a question about the name. The page now shows a note for a typed name it doesn't know, and asks only about a spoken one, which may be misheard. We changed what we want here, not a mistake in the case.",
   },
   {
     id: "brand-xl-kept",

@@ -11,9 +11,12 @@ export type Model = {
   thinking?: string;
 };
 
-const sarvam = (id: string): Model => ({ provider: "sarvam", id, ...(id.startsWith("deepseek") ? { thinking: "none" } : {}) });
-/** Sarvam counts requests for each model apart, so four of them carry about four times as many people. Best first. */
-const SARVAM = ["deepseekv4.1-flash-1017-interactive", "deepseekv4.1-flash-1214", "deepseekv4.1-flash-1017", "gemma4"].map(sarvam);
+const sarvam = (id: string): Model => ({ provider: "sarvam", id, thinking: "none" });
+/**
+ * Sarvam counts requests for each model apart, about 72 a minute each, so three carry three times as many people. Best first.
+ * gemma4 is left out on purpose. It made about twice as many silent mistakes, and a page that comes late is better than a wrong one.
+ */
+const SARVAM = ["deepseekv4.1-flash-1017-interactive", "deepseekv4.1-flash-1214", "deepseekv4.1-flash-1017"].map(sarvam);
 const GEMINI: Model = { provider: "gemini", id: "gemini-3.5-flash", location: "asia-south1", thinking: "MINIMAL" };
 
 /**
@@ -74,7 +77,9 @@ export async function askJson<S extends z.ZodType>(ask: Ask<S>, models: Model[])
   let last = new LlmError("No model is set up.", "refused");
   let attempts = 0;
   let again = true;
-  while (queue.length) {
+  let hung = 0;
+  // Two that hang mean the service is down, and a doctor should hear that before four of them have.
+  while (queue.length && hung < 2) {
     const model = queue.shift()!;
     // Another request may have found out meanwhile.
     if (attempts && !awake(model) && queue.some(awake)) continue;
@@ -91,6 +96,7 @@ export async function askJson<S extends z.ZodType>(ask: Ask<S>, models: Model[])
     } catch (e) {
       last = e instanceof LlmError ? e : asLlmError(e, model);
       if (last.kind === "denied") resting.set(model.id, Date.now() + DENIED_MS);
+      if (last.kind === "timeout") hung++;
       if (last.kind === "limited") resting.set(model.id, Date.now() + last.restMs);
       if (again && (last.kind === "busy" || last.kind === "bad-reply")) {
         again = false;

@@ -1,39 +1,60 @@
 // Writes evals/results.json and evals/RESULTS.md from the saved runs. Asks no model.
 //   sh evals/env.sh evals/report.ts
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { cases } from "./cases";
-import { segmentsOf, type Kind } from "./case";
+import { blind, cases } from "./cases";
+import { roundOf, segmentsOf, type Case, type Kind } from "./case";
+import { mislabelled } from "./mislabelled";
+import { padFor } from "./pad";
 import { MODELS, summary, type Result } from "./run";
 import { rescore } from "./rescore";
 
-const CHOSEN = "deepseek-interactive";
-const FALLBACK = "gemini-3.5-flash";
+/** In the order the app asks them. */
+const [CHOSEN, ...BACKUPS] = ["deepseek-interactive", "deepseek-1214", "deepseek-1017"];
+/** Tested as a fourth, and left out for its silent mistakes. */
+const DROPPED = "gemma4";
+const CHAIN = [CHOSEN, ...BACKUPS, DROPPED];
+const OFF = "gemini-3.5-flash";
 const RUNS = 3;
 /** The first run's held-back result before the corrections marked in the cases. */
-const BEFORE = { right: 74, silent: 3 };
+const BEFORE = { right: 74, silent: 3, cases: 90 };
+/** Credits spent before the later rounds began. */
+const FIRST_ROUND_CREDITS = 189.4;
+/**
+ * The first final run as it was counted when it ended, before anyone read a failure. The reader and the page were both
+ * changed after that, so nothing counted later is a clean test, and these numbers can't be made again.
+ */
+const UNSEEN = { heldBackNew: { right: 82, cases: 96, silent: 3 }, outside: { right: 69, cases: 80, silent: 7 }, heldBackFirstRound: { right: 76, cases: 90, silent: 3 }, tuning: { right: 216, cases: 238, silent: 4 } };
 /** Silent mistakes found by reading the first run's pads by eye. */
 const FOUND = 4;
-const COMPARED = [CHOSEN, "deepseek-1214", "gemma4", "sarvam-105b", FALLBACK, "gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+/** What the outside testers counted by hand on the first release, on everything they typed. */
+const TESTERS = { safety: { silent: 52, inputs: 172 }, reviewer: { silent: 19, inputs: 78 }, ours: { silent: 4, cases: 232 } };
+const EARLIER = [CHOSEN, "deepseek-1214", "gemma4", "sarvam-105b", OFF, "gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
-const load = (name: string, tag: string): Result[] | null => {
-  const file = `evals/.runs/${name}-${tag}.json`;
-  return existsSync(file) ? rescore(JSON.parse(readFileSync(file, "utf8")) as Result[]) : null;
+/** `asSaved` keeps what the reader made of an answer on the day. Otherwise today's reader goes over it again. */
+const load = (name: string, tag: string, asSaved = false): Result[] | null => {
+  // The cases about two people on one page came later, so their answers are in files of their own.
+  const files = [`${name}-${tag}`, ...(tag.startsWith("f-") ? [`${name}-${tag.replace("f-", "w-")}`] : [])].map((f) => `evals/.runs/${f}.json`).filter(existsSync);
+  return files.length ? rescore(files.flatMap((f) => JSON.parse(readFileSync(f, "utf8")) as Result[]), asSaved) : null;
 };
+const some = (list: (Result[] | null)[]) => list.filter((r) => r !== null);
 
 type Half = "tuning" | "held-back";
-const half = (r: Result[], h: Half) => summary(r.filter((x) => x.split === h));
+/** "later" is the second and third round. Their held-back halves are the only ones whose failures nobody has read. */
+const part = (r: Result[], h: Half, rounds?: "first" | "later") => summary(r.filter((x) => x.split === h && (!rounds || (roundOf(x.id) === 1) === (rounds === "first"))));
 const verdict = (r: Result) => (r.error ? "no answer" : r.problems.some((p) => p.silent) ? "silent" : r.problems.length ? "seen" : "right");
 
-const runs = Array.from({ length: RUNS }, (_, i) => load(CHOSEN, `freeze${i + 1}`)).filter((r) => r !== null);
-if (!runs.length) throw new Error("Run the cases first.");
-const first = runs[0];
-const byId = new Map(cases.map((c) => [c.id, c]));
-const each = first.map((r) => {
+const runs = some(Array.from({ length: RUNS }, (_, i) => load(CHOSEN, `f-${i + 1}`)));
+const outside = some(Array.from({ length: RUNS }, (_, i) => load(CHOSEN, `fb-${i + 1}`)));
+if (!runs.length || !outside.length) throw new Error("Run the cases first.");
+const byId = new Map([...cases, ...blind].map((c) => [c.id, c]));
+const verdictsOf = (all: Result[][], id: string) => all.map((run) => verdict(run.find((x) => x.id === id)!));
+const entry = (all: Result[][]) => (r: Result) => {
   const c = byId.get(r.id)!;
   return {
     id: r.id,
     kind: r.kind,
     split: r.split,
+    round: roundOf(r.id),
     from: c.from,
     input: segmentsOf(c).map((s) => (s.source === "photo" ? `[photo] ${s.text}` : s.text)).join("\n"),
     ...(c.medical ? { medical: c.medical } : {}),
@@ -41,30 +62,86 @@ const each = first.map((r) => {
     reader: r.reader,
     ms: r.ms,
     ...(r.error ? { error: "The model gave no answer." } : {}),
-    runs: runs.map((run) => verdict(run.find((x) => x.id === r.id)!)),
+    runs: verdictsOf(all, r.id),
   };
-});
+};
+const each = runs[0].map(entry(runs));
+const eachOutside = outside[0].map(entry(outside)).map((r) => ({ ...r, split: "outside" as const }));
 
-const models = COMPARED.flatMap((name) => {
-  const r = name === CHOSEN ? first : load(name, "freeze1");
+// ---------- Does the same visit give the same slip? ----------
+/** Every medicine line as a doctor would read it. */
+const slip = (c: Case, r: Result) =>
+  r.proposal
+    ? JSON.stringify(padFor(c, r.proposal).medicines.map((m) => [m.status, m.name.text, m.strength.text, m.amount.text, m.timing.text, m.food.text, m.duration.text, m.condition.text, m.asSaid?.text ?? "", (m.steps ?? []).map((x) => x.text)]))
+    : "no answer";
+const steadiness = (all: Result[][], keep: (r: Result) => boolean) => {
+  const ids = all[0].filter(keep).map((r) => r.id);
+  const everySame = (f: (r: Result) => string) => ids.filter((id) => new Set(all.map((run) => f(run.find((x) => x.id === id)!))).size === 1).length;
+  return {
+    cases: ids.length,
+    sameSlip: everySame((r) => slip(byId.get(r.id)!, r)),
+    sameVerdict: everySame(verdict),
+    rightEveryTime: ids.filter((id) => verdictsOf(all, id).every((v) => v === "right")).length,
+    silentOnce: all[0].filter((r) => ids.includes(r.id) && r.problems.some((p) => p.silent)).length,
+    silentEver: ids.filter((id) => verdictsOf(all, id).includes("silent")).length,
+  };
+};
+const steady = {
+  firstRound: steadiness(runs, (r) => roundOf(r.id) === 1),
+  laterRounds: steadiness(runs, (r) => roundOf(r.id) !== 1),
+  outside: steadiness(outside, () => true),
+};
+
+// ---------- All four models on the final set ----------
+const chain = CHAIN.flatMap((name) => {
+  const r = load(name, "f-1");
+  const b = load(name, "fb-1");
+  if (!r || !b) return [];
+  return [{ name, id: MODELS[name].id, used: name !== DROPPED, all: summary(r), heldBackLater: part(r, "held-back", "later"), outside: summary(b) }];
+});
+const models = EARLIER.flatMap((name) => {
+  // All of these come from the first round, so every model had the same cases and the same instructions.
+  const r = load(name, "freeze1");
   if (!r) return [];
   const m = MODELS[name];
-  return [{ name, id: m.id, provider: m.provider, location: m.location ?? null, thinking: m.thinking ?? "off by default", tuning: half(r, "tuning"), heldBack: half(r, "held-back"), all: summary(r) }];
+  return [{ name, id: m.id, provider: m.provider, location: m.location ?? null, thinking: m.thinking ?? "off by default", tuning: part(r, "tuning"), heldBack: part(r, "held-back"), all: summary(r) }];
 });
-const kinds = [...new Set(cases.map((c) => c.kind))].map((kind: Kind) => ({ kind, ...summary(first.filter((r) => r.kind === kind)) }));
-const steady = each.filter((r) => new Set(r.runs).size === 1).length;
+const kinds = [...new Set(cases.map((c) => c.kind))].map((kind: Kind) => ({ kind, ...summary(runs[0].filter((r) => r.kind === kind)) }));
 type PhotoRun = { id: string; problems: Result["problems"]; ms: number | null }[];
 const photos: Record<string, PhotoRun[]> = existsSync("evals/.runs/photos.json") ? (JSON.parse(readFileSync("evals/.runs/photos.json", "utf8")) as Record<string, PhotoRun[]>) : {};
 const spend = readFileSync("evals/.runs/spend.tsv", "utf8").trim().split("\n").map((l) => l.split("\t"));
 const spent = (currency: string) => spend.filter((s) => s[4] === currency).reduce((n, s) => n + Number(s[3]), 0);
 
+/** The later cases with the reader as first released, and now, both on today's pad. Cases that got no answer then, from a shared rate limit, are left out of both. */
+const released = some(["r2base-tune", "r2base-held", "released-round3", "released-blind"].map((tag) => load(CHOSEN, tag, true))).flat().filter((r) => !r.error);
+const compare = (keep: (r: Result) => boolean, now: Result[]) => {
+  const then = released.filter(keep);
+  return { before: summary(then), after: summary(now.filter((r) => then.some((x) => x.id === r.id))) };
+};
+const isOutside = (r: Result) => r.id.startsWith("blind-");
+const beforeAfter = {
+  heldBack: compare((r) => !isOutside(r) && r.split === "held-back", runs[0]),
+  tuning: compare((r) => !isOutside(r) && r.split === "tuning", runs[0]),
+  outside: compare(isOutside, outside[0]),
+};
+const caught = mislabelled(runs.flat(), cases);
+
 const out = {
-  version: 1,
+  version: 2,
   ranAt: spend.at(-1)![0],
   chosen: { name: CHOSEN, ...MODELS[CHOSEN] },
-  fallback: { name: FALLBACK, ...MODELS[FALLBACK] },
-  totals: { all: summary(first), tuning: half(first, "tuning"), heldBack: half(first, "held-back") },
-  repeat: { runs: runs.map((r) => ({ all: summary(r), tuning: half(r, "tuning"), heldBack: half(r, "held-back") })), sameEveryTime: steady },
+  backups: BACKUPS.map((name) => ({ name, ...MODELS[name] })),
+  lastResort: { name: OFF, ...MODELS[OFF], off: "Google billing is switched off, so it answers 403 and is skipped." },
+  totals: { all: summary(runs[0]), tuning: part(runs[0], "tuning"), heldBack: part(runs[0], "held-back"), heldBackNew: part(runs[0], "held-back", "later"), heldBackFirstRound: part(runs[0], "held-back", "first") },
+  /** Counted when the run ended, before anyone read a failure. The honest numbers. `totals` came after the fixes. */
+  whenTheRunEnded: UNSEEN,
+  /** Two testers' exact sentences, never tuned on. Apart from `results`, which holds our own cases. */
+  outside: { counted: TESTERS, now: summary(outside[0]), results: eachOutside },
+  beforeAfter,
+  steady,
+  mislabelled: caught,
+  chain,
+  repeat: { runs: runs.map((r, i) => ({ all: summary(r), tuning: part(r, "tuning"), heldBack: part(r, "held-back"), heldBackNew: part(r, "held-back", "later"), outside: outside[i] ? summary(outside[i]) : null })) },
   models,
   kinds,
   photos: Object.fromEntries(Object.entries(photos).map(([k, v]) => [k, v.map((run) => run.map(({ id, problems, ms }) => ({ id, problems, ms })))])),
@@ -75,90 +152,158 @@ writeFileSync("evals/results.json", JSON.stringify(out, null, 1) + "\n");
 
 // ---------- The same numbers for people ----------
 const s = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
-const pct = (a: number, b: number) => `${a} of ${b} (${Math.round((100 * a) / b)}%)`;
-const table = (head: string[], rows: (string | number)[][]) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
-const failures = (h: Half) =>
-  each
-    .filter((r) => r.split === h && r.runs.some((v) => v !== "right"))
+const pct = (a: number, b: number) => (b ? `${a} of ${b} (${Math.round((100 * a) / b)}%)` : "not run");
+const table = (header: string[], rows: (string | number)[][]) => [`| ${header.join(" | ")} |`, `|${header.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+const failures = (list: { id: string; kind: string; runs: string[] }[], all: Result[][]) =>
+  list
+    .filter((r) => r.runs.some((v) => v !== "right"))
     .map((r) => {
       const seen = new Map<string, boolean>();
-      for (const run of runs) for (const p of run.find((x) => x.id === r.id)!.problems) seen.set(`${p.type}: ${p.what}`, p.silent);
+      for (const run of all) for (const p of run.find((x) => x.id === r.id)!.problems) seen.set(`${p.type}: ${p.what}`, p.silent);
       return `- **${r.id}** (${r.kind}). Runs: ${r.runs.join(", ")}.${[...seen].map(([what, silent]) => `\n  - ${silent ? "Silent. " : ""}${what.replace(/\|/g, "/")}`).join("")}`;
     })
-    .join("\n");
-const { all, tuning, heldBack } = out.totals;
+    .join("\n") || "None.";
+const { all, tuning, heldBackNew, heldBackFirstRound } = out.totals;
+const now = out.outside.now;
 const medical = cases.filter((c) => c.medical);
+const count = (r: 1 | 2 | 3) => cases.filter((c) => roundOf(c.id) === r).length;
 /** Fact problems start with their section, such as "complaint: ...". Anything else silent is about a medicine or the print. */
-const medicineSilent = runs.flat().flatMap((x) => x.problems).filter((p) => p.silent && !/^(complaint|history|allergy|finding|diagnosis|test|advice|return visit|unsure)\b/.test(p.what)).length;
-const corrected = cases.filter((c) => c.corrected);
+const medicineSilent = (list: Result[]) => list.flatMap((x) => x.problems).filter((p) => p.silent && !/^(complaint|history|allergy|finding|diagnosis|test|advice|return visit|unsure)\b/.test(p.what)).length;
+const corrected = [...cases, ...blind].filter((c) => c.corrected);
+const reader = (r: { readerRight: number; cases: number }) => pct(r.readerRight, r.cases);
 
 const md = `# How well the page reads a visit
 
 ${out.ranAt.slice(0, 10)}. Written by \`evals/report.ts\` from the saved runs, so don't edit it by hand.
-
+${process.argv.includes("provisional") ? "\n**Provisional.** The models' answers are final. The page's own checks are still being changed, so the totals will be counted again from the same answers.\n" : ""}
 ## In short
 
-| | Held back | Tuned on | All |
-|---|---|---|---|
-| Completely right | ${pct(heldBack.right, heldBack.cases)} | ${pct(tuning.right, tuning.cases)} | ${pct(all.right, all.cases)} |
-| Cases with a silent mistake | ${heldBack.casesWithSilent} | ${tuning.casesWithSilent} | ${all.casesWithSilent} |
-| Typical delay | ${s(heldBack.msTypical)} | ${s(tuning.msTypical)} | ${s(all.msTypical)} |
-| Slowest 1 in 20 | ${s(heldBack.ms95)} | ${s(tuning.ms95)} | ${s(all.ms95)} |
+Two outside testers typed their own hard visits into the first release. **About 1 in 4 had a silent mistake that mattered**: ${TESTERS.safety.silent} of ${TESTERS.safety.inputs} for one and ${TESTERS.reviewer.silent} of ${TESTERS.reviewer.inputs} for the other.
+On our own cases that release had ${TESTERS.ours.silent} in ${TESTERS.ours.cases}. We wrote both the cases and the reader, so our number was too kind. Read the ones below the same way.
 
-The held-back column is the honest one, because nobody looked at those failures while the instructions were being written.
-A silent mistake is a wrong value shown as certain, or something said that is neither on the page nor in the tray.
-"Completely right" is strict: one missing complaint or one needless question fails the whole case.
-These numbers are the first of three runs, not the best one.
-Over all ${runs.length} runs, ${medicineSilent} silent mistakes were in a medicine line. The rest were in complaints, tests or the diagnosis.
+| | New, held back | The testers' own sentences | First round, held back | Tuned on |
+|---|---|---|---|---|
+| **When the run ended**, right | ${[UNSEEN.heldBackNew, UNSEEN.outside, UNSEEN.heldBackFirstRound, UNSEEN.tuning].map((x) => pct(x.right, x.cases)).join(" | ")} |
+| **When the run ended**, cases with a silent mistake | ${[UNSEEN.heldBackNew, UNSEEN.outside, UNSEEN.heldBackFirstRound, UNSEEN.tuning].map((x) => x.silent).join(" | ")} |
+| Today, right | ${[heldBackNew, now, heldBackFirstRound, tuning].map((x) => pct(x.right, x.cases)).join(" | ")} |
+| Today, cases with a silent mistake | ${[heldBackNew, now, heldBackFirstRound, tuning].map((x) => x.casesWithSilent).join(" | ")} |
+| Typical delay | ${[heldBackNew, now, heldBackFirstRound, tuning].map((x) => s(x.msTypical)).join(" | ")} |
+| Slowest 1 in 20 | ${[heldBackNew, now, heldBackFirstRound, tuning].map((x) => s(x.ms95)).join(" | ")} |
+
+- **The first two rows are the test.** They were counted when the run ended, before anyone read a failure.
+- **"Today" is not a test.** We then read the failures, fixed the reader and the page for them, and corrected how a few cases are counted. The same saved answers are counted again, so of course they look better. New visits will do worse, and closer to the first two rows. Everything below this table is counted as of today.
+- **New, held back** is the fairest of our own cases, because nobody looked at those failures before the run. ${heldBackNew.cases - UNSEEN.heldBackNew.cases} of them were added after it.
+- **The testers' own sentences** are the ones they reported as wrong, word for word. We knew the faults and wrote other sentences to fix them, and these ran only at the end. A new tester would find new faults.
+- **First round, held back** was unseen once. Its failures were read for the first report, so it was no longer a clean test even then.
+- A silent mistake is a wrong value shown as certain, or something said that is neither on the page nor in the tray.
+- "Completely right" is strict: one missing complaint or one needless question fails the whole case.
+- These are the first of three runs, not the best one.
+
+## Does the same visit give the same slip?
+
+One pass through a test hides a mistake that comes and goes, so every case ran ${runs.length} times.
+
+${table(
+  ["Cases", "Same medicine lines every time", "Right every time", "Silent mistake in the first run", "Silent mistake in any run"],
+  ([["First round", steady.firstRound], ["Later rounds, written to be hard", steady.laterRounds], ["The testers' own sentences", steady.outside]] as const).map(([name, x]) => [name, pct(x.sameSlip, x.cases), pct(x.rightEveryTime, x.cases), x.silentOnce, x.silentEver]),
+)}
+
+## What the later rounds changed
+
+After the first release, typed visits, two blind tests and a voice test each showed new faults. ${count(2)} cases were written for round two and ${count(3)} for round three, in our own words, and half of each were held back.
+
+1. **The whole order.** Every word of an order lands in a field or stands on the line as said: "on both elbows", "not on an empty stomach", "max 3 in a week", "after the test dose".
+2. **"If" and "stop".** "Stop it if you feel giddy", "skip it if you skip the meal" and "stop five days before the operation" keep their condition. An extra dose "if BP goes above 160" no longer makes the daily one conditional.
+3. **Courses.** Each later step is read, to the last one.
+4. **"No" stays "no".** When the English loses one, the doctor's own words are shown.
+5. **Who it is about.** Name, sex, age in months and weight in pounds are read. A second patient in one paste is found in code. An order for "bed number six" on the phone goes to the tray.
+6. **Referrals and warning signs** are found in code when the model leaves them out, and a referral comes first.
+7. **Nothing a person didn't say.** "Does it hurt?" and "yes" is not "tenderness", "rule out dengue" is not a test, and "kal se" is "since yesterday".
+8. **Two people, one page.** "Mummy aap khud ke liye Shelcal" goes to the tray as somebody else's, whatever the model said. "Mummy, aap ise raat ko dena" is still the child's, and "both of you take it" stays on the slip with those words. The ${cases.filter((c) => c.kind === "whose-order").length} cases for this came after the final runs. The instructions did not change. Half were held back until the code was done, and in all five runs of the three models in use, every medicine went to the right person.
+9. **Speech.** "TabletAzithral. 500. Once a day." is one order, and "2. T. Atorva" is the second in a list, not two tablets.
+
+The same cases with the reader as first released and as it is now, both on today's page:
+
+${table(
+  ["Cases", "Right before", "Right now", "Silent before", "Silent now"],
+  ([["New, held back", beforeAfter.heldBack], ["New, tuned on", beforeAfter.tuning], ["The testers' own sentences", beforeAfter.outside]] as const).map(([name, x]) => [name, pct(x.before.right, x.before.cases), pct(x.after.right, x.after.cases), x.before.casesWithSilent, x.after.casesWithSilent]),
+)}
+
+Cases that got no answer from the first release, because of a shared rate limit, are left out of both sides.
+The testers' sentences are there because they failed, so a low "before" is expected. Faults that need a tap, a saved patient or a second visit are not in this set, and warnings about two medicines together are tested in \`src/domain\`.
+
+Two mistakes would be silent if the model made them, so code checks for both. To test that, each saved answer was given the mistake on purpose and today's code went over it:
+
+- A changed dose called "continue": put right in ${caught.change.caught} of ${caught.change.tried}, when the old value was said in the visit.${caught.change.missed.length ? ` Missed: ${[...new Set(caught.change.missed)].join(", ")}.` : ""}
+- A new patient not noticed: found in ${caught.newPatient.caught} of ${caught.newPatient.tried}.${caught.newPatient.missed.length ? ` Missed: ${[...new Set(caught.newPatient.missed)].join(", ")}.` : ""}
+
+## The four models
+
+Under load a visitor can get any model in the app, so all four ran the final set with the same instructions. All are counted with today's code. The app asks the first three, in this order.
+
+${table(
+  ["Model", "All cases, right", "Silent cases", "New held back, right", "Silent cases", "Testers' sentences, right", "Silent cases", "No answer", "Typical", "Slowest 1 in 20"],
+  chain.map((m) => [m.used ? m.id : `${m.id}, not used`, pct(m.all.right, m.all.cases), m.all.casesWithSilent, pct(m.heldBackLater.right, m.heldBackLater.cases), m.heldBackLater.casesWithSilent, pct(m.outside.right, m.outside.cases), m.outside.casesWithSilent, m.all.failed + m.outside.failed, s(m.all.msTypical), s(m.all.ms95)]),
+)}
+
+The page's own checks cause some of these failures. Before the page, the reader's answer alone was right in ${chain.map((m) => `${reader(m.all)} on ${m.id}`).join(", ")}.
+Each model got one try per case, with no help from the next one. The instructions were tuned on the first model only.
+
+- **${MODELS[DROPPED].id} is left out.** It had a silent mistake in ${chain.find((m) => !m.used)!.all.casesWithSilent} of our cases, against ${chain.filter((m) => m.used).map((m) => m.all.casesWithSilent).join(", ")} for the others, and it costs three to five times as much. When the other three are full, the words wait a second or two and are sent again. A late page is better than a wrong one.
+- **All of them run on Sarvam's servers**, so an outage there would stop every one.
+- **Google is off.** ${MODELS[OFF].id} stays as the last resort, but billing is switched off on its project, so every call answers 403 and it is skipped for ten minutes. No Google model was called in the later rounds.
+
+## When many people speak at once
+
+- Sarvam counts requests for each model apart. One model took about 100 at once, then about 72 a minute.
+- When a model says it is full, the next one is asked at once, about 40 ms later. The full one rests for the 1 to 4 seconds it asks for, and the next request starts elsewhere.
+- A spoken visit is read 12 to 25 times a minute, counted with the app's own cutter on three spoken visits. That is 24 to 50 requests, so one model carries 1 to 3 people speaking at the same time and three carry about 4 to 9.
+- One question in place of two would halve that. On the 222 tuning cases of that day it got 14 wrong where two questions got 6, 4 silently where two got 1, and it was slower: 0.57 s against 0.48 s. So it stays at two.
+
+## Settings
+
+- Two questions go out at the same time, one for medicines and one for everything else. The delay is the slower of the two, measured from a laptop in India to the model and back.
+- Temperature 0, thinking off, and a fixed answer shape checked with zod. Every quote and value is then found again in the text, and dropped if it isn't there.
+- Each try stops after 5 seconds plus 2 ms for each character. A hiccup or a broken answer is asked for once more, then the next model gets it.
+- The instructions were frozen before these runs and have not changed since. The reader's code was frozen for the runs and fixed after them, as the first table says.
+- Spent on all tests: about $${out.spend.geminiDollars.toFixed(2)} of Gemini, all in the first round, and ${out.spend.sarvamCredits.toFixed(0)} Sarvam credits, worked out from token counts and list prices. The later rounds used ${(out.spend.sarvamCredits - FIRST_ROUND_CREDITS).toFixed(0)} of those credits.
+
+## Three runs of the same thing
+
+${table(
+  ["Run", "New held back, right", "Silent cases", "Testers' sentences, right", "Silent cases", "All of ours, right", "Silent cases", "Typical"],
+  out.repeat.runs.map((r, i) => [i + 1, pct(r.heldBackNew.right, r.heldBackNew.cases), r.heldBackNew.casesWithSilent, r.outside ? pct(r.outside.right, r.outside.cases) : "not run", r.outside?.casesWithSilent ?? "", pct(r.all.right, r.all.cases), r.all.casesWithSilent, s(r.all.msTypical)]),
+)}
+
+Over all ${runs.length} runs of our own cases, ${medicineSilent(runs.flat())} silent mistakes were in a medicine line, the patient or the new-patient question.
 
 ## What was tested
 
-- ${cases.length} invented visits as text, from the words to the finished pad. ${heldBack.cases} were held back and ${tuning.cases} were used for tuning.
-- ${cases.filter((c) => c.from !== "own").length} come from the four council reports with duplicates merged. The rest were written for this test.
+- ${cases.length} invented visits of our own as text, from the words to the finished page: ${heldBackNew.cases + heldBackFirstRound.cases} held back and ${tuning.cases} used for tuning. ${blind.length} more are the testers' own sentences.
+- ${cases.filter((c) => /opus|fable|astra|neon|scope/.test(c.from)).length} come from four design reports with duplicates merged. The rest were written for this test.
 - The messy visits follow what arXiv 2609.18390 measured in real Indian consultations. The polite ones copy the style of AI-written dialogues.
-- Every second case of each kind was held back. The first held-back run gave a lower total than the tuned half, so ${cases.filter((c) => c.id.startsWith("practice-")).length} new practice cases were written and tuned on, without opening the held-back failures. ${cases.filter((c) => c.id.startsWith("live-")).length} more come from faults seen on the running app.
+- Every second case of each kind was held back. In the first round, the first held-back run gave a lower total than the tuned half, so ${cases.filter((c) => c.id.startsWith("practice-")).length} new practice cases were written and tuned on, without opening the held-back failures. ${cases.filter((c) => c.id.startsWith("live-")).length} more come from faults seen on the running app.
 - ${cases.filter((c) => c.kind === "as-heard").length} cases are written the way the two listeners write speech: Hindi in Devanagari, and numbers as words.
-- After the final runs, ${corrected.length} expected answers turned out to be wrong and were corrected. The instructions and the models' answers were not touched. Before that, the first run had ${BEFORE.right} of ${heldBack.cases} held-back cases right and ${BEFORE.silent} with a silent mistake.
+- After final runs, ${corrected.length} cases were corrected, either in the expected answer or in how it is counted, with the models' answers left as they were. Before the first of these, the first round had ${BEFORE.right} of ${BEFORE.cases} held-back cases right and ${BEFORE.silent} with a silent mistake.
 ${corrected.map((c) => `  - ${c.id}. ${c.corrected}`).join("\n")}
-- After that, every fact in the first run that no expected answer covered was read by eye. That found ${FOUND} more silent mistakes, and the cases and the scoring now count them.
+- In the first round, every fact in the first run that no expected answer covered was read by eye. That found ${FOUND} more silent mistakes, and the cases and the scoring now count them.
 - No doctor has checked the expected answers. ${medical.length} cases need one, listed at the end.
-- The same author wrote the cases and the instructions, which flatters the result. Text cases also skip hearing mistakes, which the speech test covers.
+- Text cases skip hearing mistakes, which the speech test covers.
 
-## The choice
+## By kind, first run
 
-**${MODELS[CHOSEN].id}** on Sarvam's servers reads both the visit and the photos, with **${MODELS[FALLBACK].id}** on Google Cloud as the fallback.
-\`LLM_ROUTE=gemini\` swaps them.
+${table(["Kind", "Cases", "Right", "With a silent mistake", "Typical", "Slowest 1 in 20"], [...kinds].sort((a, b) => a.right / a.cases - b.right / b.cases).map((k) => [k.kind, k.cases, k.right, k.casesWithSilent, s(k.msTypical), s(k.ms95)]))}
+
+## The first comparison, with Google
+
+The first round's ${models[0].all.cases} cases and the instructions of that time, scored with today's page. This is how the models were chosen, before Google was switched off.
 
 ${table(
   ["Model", "Host", "Held back, right", "Held back, silent cases", "Tuned on, right", "Tuned on, silent cases", "No answer", "Typical", "Slowest 1 in 20"],
   models.map((m) => [m.id, m.provider === "gemini" ? `Google, ${m.location}` : "Sarvam", pct(m.heldBack.right, m.heldBack.cases), m.heldBack.casesWithSilent, pct(m.tuning.right, m.tuning.cases), m.tuning.casesWithSilent, m.all.failed, s(m.all.msTypical), s(m.all.ms95)]),
 )}
 
-Each model got one try per case here, with no retry on another model, so "no answer" counts against it.
-The instructions were tuned mostly on the chosen model, so the others may do a little better with their own. Only the chosen model's pads were also read by eye, so the others may hide a few more silent mistakes.
-gemini-3.5-flash is about as accurate and takes twice as long, which is why it is the fallback. gemini-3.7-flash is the most accurate when it answers, but it is far too slow for a live page.
 Low thinking on the chosen model was tried once on the tuning half: 5 times slower (2.6 s typical), 13 of 129 with no answer, and not more accurate.
-
-## Settings
-
-- Two questions go out at the same time, one for medicines and one for everything else. The delay is the slower of the two, measured from a laptop in India to the model and back.
-- Temperature 0, thinking off, and a fixed answer shape checked with zod. Every quote and value is then found again in the text, and dropped if it isn't there.
-- Each try stops after 8 seconds plus 2 ms for each character. A quick failure is tried once more, then the fallback answers.
-- The instructions and code were frozen before these runs. One small change came after: advice that only repeats a "stop this medicine" line is dropped. It has its own test and changes no score.
-- Spent on all tests: about $${out.spend.geminiDollars.toFixed(2)} of Gemini and ${out.spend.sarvamCredits.toFixed(0)} Sarvam credits, worked out from token counts and list prices.
-
-## Three runs of the same thing
-
-${table(
-  ["Run", "Held back, right", "Held back, silent cases", "All, right", "All, silent cases", "Typical"],
-  out.repeat.runs.map((r, i) => [i + 1, pct(r.heldBack.right, r.heldBack.cases), r.heldBack.casesWithSilent, pct(r.all.right, r.all.cases), r.all.casesWithSilent, s(r.all.msTypical)]),
-)}
-
-${steady} of ${each.length} cases ended the same way every time.
-
-## By kind, first run
-
-${table(["Kind", "Cases", "Right", "With a silent mistake", "Typical", "Slowest"], [...kinds].sort((a, b) => a.right / a.cases - b.right / b.cases).map((k) => [k.kind, k.cases, k.right, k.casesWithSilent, s(k.msTypical), s(k.ms95)]))}
 
 ## Photos
 
@@ -174,20 +319,26 @@ ${Object.entries(photos)
   .filter((x, i, a) => a.indexOf(x) === i)
   .join("\n")}
 
-## Every failure, held-back cases
+## Every failure, the testers' own sentences
 
 A case is here if any of the three runs got it wrong.
 
-${failures("held-back")}
+${failures(eachOutside, outside)}
+
+## Every failure, held-back cases
+
+${failures(each.filter((r) => r.split === "held-back"), runs)}
 
 ## Every failure, tuned-on cases
 
-${failures("tuning")}
+${failures(each.filter((r) => r.split === "tuning"), runs)}
 
 ## Expected answers that need someone with medical training
 
 ${medical.map((c) => `- **${c.id}**. ${c.medical}`).join("\n")}
 `;
 writeFileSync("evals/RESULTS.md", md);
-console.log(JSON.stringify(out.totals, null, 1), "steady", steady, "spend", out.spend);
-for (const m of models) console.log(m.name, "held", m.heldBack.right, "/", m.heldBack.cases, "silent", m.heldBack.casesWithSilent, "| tuned", m.tuning.right, "/", m.tuning.cases, "silent", m.tuning.casesWithSilent, "| none", m.all.failed, m.all.msTypical, m.all.ms95);
+const line = (x: ReturnType<typeof summary>) => `${x.right}/${x.cases} right, ${x.casesWithSilent} silent`;
+console.log("new held back", line(heldBackNew), "| testers' sentences", line(now), "| first held back", line(heldBackFirstRound), "| tuned", line(tuning), "| all", line(all));
+for (const m of chain) console.log(m.name, "| all", line(m.all), "reader", m.all.readerRight, "| new held back", line(m.heldBackLater), "| testers", line(m.outside), "|", m.all.msTypical, m.all.ms95, "ms");
+console.log("same slip", JSON.stringify(steady), "credits", out.spend.sarvamCredits);

@@ -1,12 +1,13 @@
 // Runs the cases. Examples:
-//   sh evals/env.sh evals/run.ts --model=gemini-3.5-flash-lite --split=tuning
+//   sh evals/env.sh evals/run.ts --split=tuning --round=2
 //   sh evals/env.sh evals/run.ts --id=tamil-fever --show
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import type { Proposal } from "@/domain/types";
 import { extract } from "@/server/extract";
+import type { Facts, Orders } from "@/server/extract/wire";
 import { LlmError, type Model } from "@/server/llm";
-import { cases } from "./cases";
-import { segmentsOf, split, type Case } from "./case";
+import { blind, cases } from "./cases";
+import { roundOf, segmentsOf, split, type Case } from "./case";
 import { padFor, scorePad } from "./pad";
 import { scoreProposal, type Problem } from "./score";
 
@@ -17,10 +18,11 @@ export const MODELS: Record<string, Model & { in: number; cached: number; out: n
   "gemini-3.5-flash": { provider: "gemini", id: "gemini-3.5-flash", location: "asia-south1", thinking: "MINIMAL", in: 1.65, cached: 0.165, out: 9.9, perMinute: 400 },
   "gemini-3.7-flash": { provider: "gemini", id: "gemini-3.7-flash", location: "global", thinking: "LOW", in: 0.75, cached: 0.075, out: 3.75, perMinute: 400 },
   "gemini-3.8-flash": { provider: "gemini", id: "gemini-3.8-flash", location: "global", thinking: "LOW", in: 0.75, cached: 0.075, out: 3.75, perMinute: 400 },
-  "deepseek-interactive": { provider: "sarvam", id: "deepseekv4.1-flash-1017-interactive", thinking: "none", in: 25, cached: 0.5, out: 105, perMinute: 44 },
+  "deepseek-interactive": { provider: "sarvam", id: "deepseekv4.1-flash-1017-interactive", thinking: "none", in: 25, cached: 0.5, out: 105, perMinute: 60 },
   "deepseek-interactive-low": { provider: "sarvam", id: "deepseekv4.1-flash-1017-interactive", thinking: "low", in: 25, cached: 0.5, out: 105, perMinute: 44 },
-  "deepseek-1214": { provider: "sarvam", id: "deepseekv4.1-flash-1214", thinking: "none", in: 14, cached: 0.25, out: 55, perMinute: 44 },
-  gemma4: { provider: "sarvam", id: "gemma4", in: 35, cached: 10, out: 90, perMinute: 44 },
+  "deepseek-1214": { provider: "sarvam", id: "deepseekv4.1-flash-1214", thinking: "none", in: 14, cached: 0.25, out: 55, perMinute: 60 },
+  "deepseek-1017": { provider: "sarvam", id: "deepseekv4.1-flash-1017", thinking: "none", in: 14, cached: 0.25, out: 55, perMinute: 60 },
+  gemma4: { provider: "sarvam", id: "gemma4", in: 35, cached: 10, out: 90, perMinute: 60 },
   "sarvam-105b": { provider: "sarvam", id: "sarvam-105b", thinking: "none", in: 10, cached: 0.25, out: 25, perMinute: 54 },
 };
 
@@ -37,28 +39,52 @@ export type Result = {
   dropped: string[];
   error?: string;
   proposal?: Proposal;
+  /** The model's own words. evals/rescore.ts turns them into a proposal again after a code change, at no cost. */
+  reply?: Orders & Facts;
 };
+
+/** Each model takes about 72 requests a minute from this account, and other work shares them, so a "too many requests" waits and asks again. */
+async function patiently<T>(ask: () => Promise<T>): Promise<T> {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await ask();
+    } catch (e) {
+      if (tries >= 12 || !(e instanceof LlmError && e.kind === "limited")) throw e;
+      await new Promise((r) => setTimeout(r, 15_000 + Math.random() * 15_000));
+    }
+  }
+}
+
+/** The answer was paid for, so a page that can't be built is a problem of its own and never loses it. */
+function scored(c: Case, p: Proposal): Problem[] {
+  try {
+    return scorePad(c, padFor(c, p), p);
+  } catch (e) {
+    return [{ type: "missed", silent: false, what: `no page: ${e}`.slice(0, 200) }];
+  }
+}
 
 export async function runCase(c: Case, half: Result["split"], model: Model): Promise<{ result: Result; usage?: { input: number; cached: number; output: number } }> {
   const base = { id: c.id, kind: c.kind, split: half };
   try {
-    const r = await extract(
+    const r = await patiently(() => extract(
       {
         segments: segmentsOf(c),
         patient: { ageYears: c.patient?.ageYears ?? null, sex: c.patient?.sex ?? null, weightKg: c.patient?.weightKg ?? null },
         previousMedicines: c.previous ?? [],
       },
       [model],
-    );
+    ));
     return {
       result: {
         ...base,
-        problems: scorePad(c, padFor(c, r.proposal)),
+        problems: scored(c, r.proposal),
         reader: scoreProposal(c, r.proposal),
         ms: r.answer?.ms ?? null,
         attempts: r.answer?.attempts ?? 0,
         dropped: r.dropped.map((d) => `${d.what}: ${d.words}`),
         proposal: r.proposal,
+        reply: r.reply,
       },
       usage: r.answer?.usage,
     };
@@ -100,7 +126,7 @@ export async function runAll(list: Case[], name: string): Promise<{ results: Res
     const wait = started + i * gap - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     running.push(
-      runCase(c, halves.get(c.id)!, model).then(({ result, usage }) => {
+      runCase(c, halves.get(c.id) ?? "held-back", model).then(({ result, usage }) => {
         results.push(result);
         if (usage) cost += ((usage.input - usage.cached) * model.in + usage.cached * model.cached + usage.output * model.out) / 1e6;
       }),
@@ -117,15 +143,17 @@ export async function runAll(list: Case[], name: string): Promise<{ results: Res
 if (process.argv[1]?.endsWith("run.ts")) {
   const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? "true"]));
   const halves = split(cases);
-  const list = cases.filter(
-    (c) => (!args.id || args.id.split(",").includes(c.id)) && (!args.kind || c.kind === args.kind) && (!args.split || args.split === "all" || halves.get(c.id) === args.split),
+  // The testers' own sentences are never tuned on, so they run only when asked for by name.
+  const list = (args.blind ? blind : cases).filter(
+    (c) => (!args.id || args.id.split(",").includes(c.id)) && (!args.kind || c.kind === args.kind) && (!args.round || String(roundOf(c.id)) === args.round) && (!args.split || args.split === "all" || halves.get(c.id) === args.split),
   );
-  for (const name of (args.model ?? "gemini-3.5-flash-lite").split(",")) {
+  for (const name of (args.model ?? "deepseek-interactive").split(",")) {
     const { results, cost } = await runAll(list, name);
     if (!args.quiet) {
-      for (const r of results.filter((r) => r.problems.length || args.show)) {
+      for (const r of results.filter((r) => r.problems.length || (args.reader && r.reader.length) || args.show)) {
         console.log(`${r.problems.some((p) => p.silent) ? "SILENT" : "      "} ${r.id} ${r.error ?? ""}`);
         for (const p of r.problems) console.log(`         ${p.silent ? "!" : "-"} ${p.type}: ${p.what}`);
+        if (args.reader) for (const p of r.reader) console.log(`   reader ${p.silent ? "!" : "-"} ${p.type}: ${p.what}`);
         if (r.dropped.length) console.log(`         dropped ${r.dropped.join(" ; ")}`);
         if (args.show) console.log(JSON.stringify(r.proposal, null, 1));
       }

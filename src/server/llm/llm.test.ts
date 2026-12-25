@@ -110,9 +110,14 @@ test("when one company hangs, the other is asked before its other models", async
   // Three tries: the one that hung, the other company, then the second model.
   expect([answer.model, answer.attempts]).toEqual(["q", 3]);
 });
-test("two companies stand behind each other, with four models that are counted apart", () => {
+test("two models that hang are enough to give up", async () => {
+  serve(hang, hang, () => reply('{"n":1}'));
+  await expect(askJson(ask, ["h1", "h2", "h3"].map((id): Model => ({ provider: "sarvam", id })))).rejects.toMatchObject({ kind: "timeout" });
+  expect(asked).toEqual(["h1", "h2"]);
+});
+test("two companies stand behind each other, with three models that are counted apart", () => {
   expect(new Set(models().map((m) => m.provider)).size).toBe(2);
-  expect(new Set(models().map((m) => m.id)).size).toBe(5);
+  expect(new Set(models().map((m) => m.id)).size).toBe(4);
   const first = models()[0].provider;
   vi.stubEnv("LLM_ROUTE", first === "gemini" ? "sarvam" : "gemini");
   expect(models()[0].provider).not.toBe(first);

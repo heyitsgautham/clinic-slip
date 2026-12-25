@@ -1,21 +1,21 @@
 {
   "about": "Each row takes replies from the reader that led to a fully right pad, breaks one part of the reply, and builds the pad again. same: the pad didn't change, because code found the words itself. shown: every difference is a question, a gap on the paper or an item in the tray. silent: something is missing or different and nothing says so. Rows that start with \"later\" add a correction after the order, in English, Hindi or Tamil, that the reader never picked up. canHurt marks losses that change what a patient takes or hide a reason not to. falseAlarms counts harmless words that made the pad ask anyway. silentBefore is the share that was silent before code read every word itself. No model is asked, so anyone can run this again with evals/losses.ts.",
   "ranAt": "2026-12-25",
-  "replies": 2262,
-  "visits": 227,
+  "replies": 3501,
+  "visits": 412,
   "totals": {
     "canHurt": {
-      "tried": 179010,
-      "same": 4387,
-      "shown": 173276,
-      "silent": 1347,
+      "tried": 289057,
+      "same": 13235,
+      "shown": 272811,
+      "silent": 3011,
       "silentBefore": "89.7%"
     },
     "other": {
-      "tried": 11905,
-      "same": 1007,
-      "shown": 6424,
-      "silent": 4474,
+      "tried": 17112,
+      "same": 1870,
+      "shown": 9544,
+      "silent": 5698,
       "silentBefore": "55.6%"
     }
   },
@@ -23,332 +23,341 @@
     {
       "kind": "new patient dropped",
       "canHurt": true,
-      "tried": 10,
-      "same": 0,
+      "tried": 40,
+      "same": 12,
       "shown": 0,
-      "silent": 10,
+      "silent": 28,
       "silentBefore": "100%"
     },
     {
       "kind": "medicine: change read as continue",
       "canHurt": true,
-      "tried": 170,
-      "same": 28,
-      "shown": 21,
-      "silent": 121,
+      "tried": 260,
+      "same": 40,
+      "shown": 42,
+      "silent": 178,
       "silentBefore": "81.6%"
-    },
-    {
-      "kind": "medicine: later steps dropped",
-      "canHurt": true,
-      "tried": 39,
-      "same": 0,
-      "shown": 28,
-      "silent": 11,
-      "silentBefore": "86.7%"
     },
     {
       "kind": "medicine: cancelled read as start",
       "canHurt": true,
-      "tried": 86,
+      "tried": 110,
       "same": 0,
-      "shown": 70,
-      "silent": 16,
+      "shown": 91,
+      "silent": 19,
       "silentBefore": "68.1%"
     },
     {
       "kind": "medicine: taken back, and that dropped",
       "canHurt": true,
-      "tried": 91,
+      "tried": 115,
       "same": 0,
-      "shown": 75,
-      "silent": 16,
+      "shown": 96,
+      "silent": 19,
       "silentBefore": "66.7%"
     },
     {
-      "kind": "medicine: old strength dropped",
+      "kind": "medicine: side dropped",
       "canHurt": true,
-      "tried": 133,
-      "same": 28,
-      "shown": 85,
-      "silent": 20,
-      "silentBefore": "28.8%"
+      "tried": 87,
+      "same": 68,
+      "shown": 5,
+      "silent": 14,
+      "silentBefore": "81%"
+    },
+    {
+      "kind": "medicine: later steps dropped",
+      "canHurt": true,
+      "tried": 78,
+      "same": 13,
+      "shown": 53,
+      "silent": 12,
+      "silentBefore": "86.7%"
     },
     {
       "kind": "allergies dropped",
       "canHurt": true,
-      "tried": 212,
+      "tried": 314,
       "same": 2,
-      "shown": 186,
-      "silent": 24,
+      "shown": 269,
+      "silent": 43,
       "silentBefore": "13.9%"
-    },
-    {
-      "kind": "medicine: one quote dropped",
-      "canHurt": true,
-      "tried": 1951,
-      "same": 720,
-      "shown": 1019,
-      "silent": 212,
-      "silentBefore": "22.1%"
-    },
-    {
-      "kind": "age dropped",
-      "canHurt": true,
-      "tried": 154,
-      "same": 138,
-      "shown": 0,
-      "silent": 16,
-      "silentBefore": "12.3%"
-    },
-    {
-      "kind": "medicine: quote cut to the name",
-      "canHurt": true,
-      "tried": 3127,
-      "same": 252,
-      "shown": 2678,
-      "silent": 197,
-      "silentBefore": "41.3%"
     },
     {
       "kind": "medicine: condition dropped",
       "canHurt": true,
-      "tried": 314,
-      "same": 41,
-      "shown": 254,
-      "silent": 19,
+      "tried": 463,
+      "same": 303,
+      "shown": 105,
+      "silent": 55,
       "silentBefore": "63.4%"
     },
     {
-      "kind": "medicine: taking read as start",
+      "kind": "medicine: old strength dropped",
       "canHurt": true,
-      "tried": 142,
-      "same": 61,
-      "shown": 74,
-      "silent": 7,
-      "silentBefore": "26%"
+      "tried": 201,
+      "same": 45,
+      "shown": 137,
+      "silent": 19,
+      "silentBefore": "28.8%"
     },
     {
-      "kind": "medicine: amount dropped",
+      "kind": "medicine: one quote dropped",
       "canHurt": true,
-      "tried": 900,
-      "same": 523,
-      "shown": 338,
-      "silent": 39,
-      "silentBefore": "6.1%"
+      "tried": 2967,
+      "same": 981,
+      "shown": 1722,
+      "silent": 264,
+      "silentBefore": "22.1%"
+    },
+    {
+      "kind": "medicine: quote cut to the name",
+      "canHurt": true,
+      "tried": 4638,
+      "same": 296,
+      "shown": 3957,
+      "silent": 385,
+      "silentBefore": "41.3%"
+    },
+    {
+      "kind": "age dropped",
+      "canHurt": true,
+      "tried": 284,
+      "same": 265,
+      "shown": 0,
+      "silent": 19,
+      "silentBefore": "12.3%"
     },
     {
       "kind": "medicine: timing taken from another medicine",
       "canHurt": true,
-      "tried": 1708,
-      "same": 118,
-      "shown": 1516,
-      "silent": 74,
+      "tried": 2526,
+      "same": 468,
+      "shown": 1908,
+      "silent": 150,
       "silentBefore": "4.5%"
     },
     {
       "kind": "return date dropped",
       "canHurt": true,
-      "tried": 755,
-      "same": 2,
-      "shown": 721,
-      "silent": 32,
+      "tried": 1069,
+      "same": 99,
+      "shown": 907,
+      "silent": 63,
       "silentBefore": "13.3%"
+    },
+    {
+      "kind": "medicine: timing dropped",
+      "canHurt": true,
+      "tried": 3782,
+      "same": 3238,
+      "shown": 368,
+      "silent": 176,
+      "silentBefore": "2.2%"
+    },
+    {
+      "kind": "medicine: taking read as start",
+      "canHurt": true,
+      "tried": 195,
+      "same": 98,
+      "shown": 90,
+      "silent": 7,
+      "silentBefore": "26%"
+    },
+    {
+      "kind": "medicine: stop read as start",
+      "canHurt": true,
+      "tried": 338,
+      "same": 14,
+      "shown": 312,
+      "silent": 12,
+      "silentBefore": "55.1%"
+    },
+    {
+      "kind": "medicine: stop read as continue",
+      "canHurt": true,
+      "tried": 338,
+      "same": 13,
+      "shown": 314,
+      "silent": 11,
+      "silentBefore": "55.1%"
     },
     {
       "kind": "medicine dropped",
       "canHurt": true,
-      "tried": 3127,
-      "same": 12,
-      "shown": 3023,
-      "silent": 92,
+      "tried": 4638,
+      "same": 14,
+      "shown": 4487,
+      "silent": 137,
       "silentBefore": "10.1%"
     },
     {
       "kind": "medicine: start read as taking",
       "canHurt": true,
-      "tried": 2209,
-      "same": 6,
-      "shown": 2140,
-      "silent": 63,
+      "tried": 3355,
+      "same": 20,
+      "shown": 3239,
+      "silent": 96,
       "silentBefore": "99%"
     },
     {
-      "kind": "medicine: timing dropped",
+      "kind": "medicine: amount dropped",
       "canHurt": true,
-      "tried": 2538,
-      "same": 99,
-      "shown": 2371,
-      "silent": 68,
-      "silentBefore": "2.2%"
-    },
-    {
-      "kind": "medicine: side dropped",
-      "canHurt": true,
-      "tried": 57,
-      "same": 10,
-      "shown": 46,
-      "silent": 1,
-      "silentBefore": "81%"
+      "tried": 1356,
+      "same": 954,
+      "shown": 366,
+      "silent": 36,
+      "silentBefore": "6.1%"
     },
     {
       "kind": "allergies: yes and no turned round",
       "canHurt": true,
-      "tried": 212,
-      "same": 39,
-      "shown": 171,
-      "silent": 2,
+      "tried": 314,
+      "same": 52,
+      "shown": 254,
+      "silent": 8,
       "silentBefore": "24.3%"
-    },
-    {
-      "kind": "medicine: stop read as taking",
-      "canHurt": true,
-      "tried": 236,
-      "same": 0,
-      "shown": 234,
-      "silent": 2,
-      "silentBefore": "100%"
-    },
-    {
-      "kind": "\"same medicines\" dropped",
-      "canHurt": true,
-      "tried": 124,
-      "same": 28,
-      "shown": 95,
-      "silent": 1,
-      "silentBefore": "0%"
-    },
-    {
-      "kind": "medicine: duration dropped",
-      "canHurt": true,
-      "tried": 1667,
-      "same": 73,
-      "shown": 1581,
-      "silent": 13,
-      "silentBefore": "2.6%"
     },
     {
       "kind": "medicine: duration taken from another medicine",
       "canHurt": true,
-      "tried": 302,
-      "same": 20,
-      "shown": 280,
-      "silent": 2,
+      "tried": 500,
+      "same": 40,
+      "shown": 448,
+      "silent": 12,
       "silentBefore": "3.2%"
     },
     {
-      "kind": "later: timing corrected",
+      "kind": "words to the patient dropped",
       "canHurt": true,
-      "tried": 38415,
+      "tried": 139,
+      "same": 106,
+      "shown": 31,
+      "silent": 2,
+      "silentBefore": "0%"
+    },
+    {
+      "kind": "later: food corrected",
+      "canHurt": true,
+      "tried": 16365,
       "same": 0,
-      "shown": 38253,
-      "silent": 162,
+      "shown": 16183,
+      "silent": 182,
+      "silentBefore": "100%"
+    },
+    {
+      "kind": "medicine: stop read as taking",
+      "canHurt": true,
+      "tried": 338,
+      "same": 0,
+      "shown": 335,
+      "silent": 3,
       "silentBefore": "100%"
     },
     {
       "kind": "later: amount corrected",
       "canHurt": true,
-      "tried": 13065,
+      "tried": 24360,
       "same": 0,
-      "shown": 13019,
-      "silent": 46,
+      "shown": 24169,
+      "silent": 191,
+      "silentBefore": "100%"
+    },
+    {
+      "kind": "later: duration corrected",
+      "canHurt": true,
+      "tried": 49590,
+      "same": 0,
+      "shown": 49203,
+      "silent": 387,
+      "silentBefore": "100%"
+    },
+    {
+      "kind": "medicine: duration dropped",
+      "canHurt": true,
+      "tried": 2450,
+      "same": 2123,
+      "shown": 308,
+      "silent": 19,
+      "silentBefore": "2.6%"
+    },
+    {
+      "kind": "\"same medicines\" dropped",
+      "canHurt": true,
+      "tried": 157,
+      "same": 26,
+      "shown": 130,
+      "silent": 1,
+      "silentBefore": "0%"
+    },
+    {
+      "kind": "later: timing corrected",
+      "canHurt": true,
+      "tried": 63735,
+      "same": 0,
+      "shown": 63449,
+      "silent": 286,
+      "silentBefore": "100%"
+    },
+    {
+      "kind": "later: strength corrected",
+      "canHurt": true,
+      "tried": 45765,
+      "same": 0,
+      "shown": 45654,
+      "silent": 111,
       "silentBefore": "100%"
     },
     {
       "kind": "medicine: strength taken from another medicine",
       "canHurt": true,
-      "tried": 1406,
-      "same": 226,
-      "shown": 1177,
-      "silent": 3,
+      "tried": 1952,
+      "same": 285,
+      "shown": 1663,
+      "silent": 4,
       "silentBefore": "2.1%"
-    },
-    {
-      "kind": "later: strength corrected",
-      "canHurt": true,
-      "tried": 30240,
-      "same": 0,
-      "shown": 30198,
-      "silent": 42,
-      "silentBefore": "100%"
     },
     {
       "kind": "later: medicine taken back",
       "canHurt": true,
-      "tried": 31400,
+      "tried": 52120,
       "same": 0,
-      "shown": 31365,
-      "silent": 35,
+      "shown": 52059,
+      "silent": 61,
       "silentBefore": "100%"
     },
     {
       "kind": "medicine: strength dropped",
       "canHurt": true,
-      "tried": 2046,
-      "same": 1769,
-      "shown": 276,
+      "tried": 3006,
+      "same": 2602,
+      "shown": 403,
       "silent": 1,
       "silentBefore": "0.1%"
     },
     {
       "kind": "\"same medicines except\" dropped",
       "canHurt": true,
-      "tried": 69,
-      "same": 69,
+      "tried": 95,
+      "same": 95,
       "shown": 0,
       "silent": 0,
       "silentBefore": "0%"
     },
     {
-      "kind": "later: duration corrected",
-      "canHurt": true,
-      "tried": 29355,
-      "same": 0,
-      "shown": 29355,
-      "silent": 0,
-      "silentBefore": "100%"
-    },
-    {
-      "kind": "later: food corrected",
-      "canHurt": true,
-      "tried": 11445,
-      "same": 0,
-      "shown": 11445,
-      "silent": 0,
-      "silentBefore": "100%"
-    },
-    {
       "kind": "medicine: food dropped",
       "canHurt": true,
-      "tried": 625,
-      "same": 5,
-      "shown": 620,
+      "tried": 849,
+      "same": 834,
+      "shown": 15,
       "silent": 0,
       "silentBefore": "99.7%"
     },
     {
-      "kind": "medicine: stop read as continue",
-      "canHurt": true,
-      "tried": 236,
-      "same": 0,
-      "shown": 236,
-      "silent": 0,
-      "silentBefore": "55.1%"
-    },
-    {
-      "kind": "medicine: stop read as start",
-      "canHurt": true,
-      "tried": 236,
-      "same": 0,
-      "shown": 236,
-      "silent": 0,
-      "silentBefore": "55.1%"
-    },
-    {
       "kind": "pregnancy dropped",
       "canHurt": true,
-      "tried": 31,
-      "same": 31,
+      "tried": 41,
+      "same": 41,
       "shown": 0,
       "silent": 0,
       "silentBefore": "64.7%"
@@ -356,117 +365,108 @@
     {
       "kind": "weight dropped",
       "canHurt": true,
-      "tried": 73,
-      "same": 10,
-      "shown": 63,
-      "silent": 0,
-      "silentBefore": "0%"
-    },
-    {
-      "kind": "words to the patient dropped",
-      "canHurt": true,
-      "tried": 104,
-      "same": 77,
-      "shown": 27,
+      "tried": 127,
+      "same": 88,
+      "shown": 39,
       "silent": 0,
       "silentBefore": "0%"
     },
     {
       "kind": "diagnosis dropped",
       "canHurt": false,
-      "tried": 361,
-      "same": 0,
-      "shown": 63,
-      "silent": 298,
-      "silentBefore": "92.9%"
-    },
-    {
-      "kind": "advice dropped",
-      "canHurt": false,
-      "tried": 1741,
+      "tried": 515,
       "same": 4,
-      "shown": 303,
-      "silent": 1434,
-      "silentBefore": "84.1%"
-    },
-    {
-      "kind": "history dropped",
-      "canHurt": false,
-      "tried": 985,
-      "same": 61,
-      "shown": 235,
-      "silent": 689,
-      "silentBefore": "82.4%"
+      "shown": 101,
+      "silent": 410,
+      "silentBefore": "92.9%"
     },
     {
       "kind": "findings dropped",
       "canHurt": false,
-      "tried": 618,
+      "tried": 904,
       "same": 5,
-      "shown": 194,
-      "silent": 419,
+      "shown": 319,
+      "silent": 580,
       "silentBefore": "98.3%"
+    },
+    {
+      "kind": "history dropped",
+      "canHurt": false,
+      "tried": 1244,
+      "same": 78,
+      "shown": 377,
+      "silent": 789,
+      "silentBefore": "82.4%"
+    },
+    {
+      "kind": "advice dropped",
+      "canHurt": false,
+      "tried": 2545,
+      "same": 307,
+      "shown": 636,
+      "silent": 1602,
+      "silentBefore": "84.1%"
     },
     {
       "kind": "medicine: route dropped",
       "canHurt": false,
-      "tried": 11,
-      "same": 3,
-      "shown": 1,
-      "silent": 7,
+      "tried": 21,
+      "same": 8,
+      "shown": 2,
+      "silent": 11,
       "silentBefore": "83.3%"
     },
     {
       "kind": "complaints dropped",
       "canHurt": false,
-      "tried": 2716,
-      "same": 78,
-      "shown": 1460,
-      "silent": 1178,
+      "tried": 3957,
+      "same": 109,
+      "shown": 2105,
+      "silent": 1743,
       "silentBefore": "95%"
     },
     {
       "kind": "tests dropped",
       "canHurt": false,
-      "tried": 490,
-      "same": 0,
-      "shown": 288,
-      "silent": 202,
+      "tried": 727,
+      "same": 6,
+      "shown": 460,
+      "silent": 261,
       "silentBefore": "95%"
     },
     {
       "kind": "history: yes and no turned round",
       "canHurt": false,
-      "tried": 985,
-      "same": 90,
-      "shown": 821,
-      "silent": 74,
+      "tried": 1244,
+      "same": 112,
+      "shown": 1040,
+      "silent": 92,
       "silentBefore": "7.7%"
     },
     {
       "kind": "complaints: yes and no turned round",
       "canHurt": false,
-      "tried": 2716,
-      "same": 106,
-      "shown": 2445,
-      "silent": 165,
+      "tried": 3957,
+      "same": 164,
+      "shown": 3591,
+      "silent": 202,
       "silentBefore": "8.3%"
     },
     {
       "kind": "medicine: form dropped",
       "canHurt": false,
-      "tried": 664,
-      "same": 653,
-      "shown": 3,
+      "tried": 1094,
+      "same": 1064,
+      "shown": 22,
       "silent": 8,
       "silentBefore": "1.3%"
     },
     {
       "kind": "findings: yes and no turned round",
       "canHurt": false,
-      "tried": 618,
-      "same": 7,
-      "shown": 611,
+      "tried": 904,
+      "same": 13,
+      "shown": 891,
       "silent": 0,
       "silentBefore": "3.7%"
     }
@@ -474,28 +474,28 @@
   "falseAlarms": [
     {
       "kind": "same order told to the patient",
-      "tried": 4644,
-      "asked": 4
+      "tried": 7602,
+      "asked": 60
     },
     {
       "kind": "past dose",
-      "tried": 11644,
+      "tried": 19050,
       "asked": 0
     },
     {
       "kind": "another medicine's number",
-      "tried": 4610,
+      "tried": 7562,
       "asked": 0
     },
     {
       "kind": "return date",
-      "tried": 7068,
+      "tried": 11538,
       "asked": 0
     },
     {
       "kind": "talk",
-      "tried": 9424,
-      "asked": 0
+      "tried": 15384,
+      "asked": 3
     }
   ]
 }

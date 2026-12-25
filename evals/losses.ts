@@ -188,7 +188,7 @@ export function nearMisses(input: PadInput, before: Pad): Later[] {
 // ---------- The judge ----------
 
 const overlaps = (a: Evidence, b: Evidence) => a.segmentId === b.segmentId && a.start < b.end && b.start < a.end;
-const questions = (pad: Pad) => new Set([...pad.marks.map((m) => m.message), ...pad.medicines.flatMap((l) => l.marks.map((m) => m.message))]);
+const questions = (pad: Pad) => new Set([...pad.marks.map((m) => m.message), ...pad.medicines.flatMap((l) => [...l.marks.map((m) => m.message), ...(l.asSaid?.question ? [l.asSaid.question] : [])])]);
 /** Gaps the paper draws. A missing amount, food, side, route or condition leaves no gap to see. */
 const GAPS = new Set(["name", "strength", "timing", "duration"]);
 const same = (a: Field<unknown>, b: Field<unknown>) => a.text === b.text && a.state === b.state && (a.question ?? "") === (b.question ?? "");
@@ -226,6 +226,17 @@ export function judge(before: Pad, after: Pad): { verdict: Verdict; why?: string
       if (!ORDERS.has(now.status) || asked) continue;
     }
     if (now.status === "cancelled") continue;
+    // An order that prints as it was spoken shows every word of it, whatever a field says.
+    const inWords = (lost: Evidence[]) => (now.asSaid?.evidence ?? []).some((e) => lost.some((x) => overlaps(e, x)));
+    if (now.asSaid?.state === "check" && l.asSaid?.state !== "check") {
+      differs = true;
+      anyAsked = true;
+      continue;
+    }
+    if (l.asSaid?.text && now.asSaid?.text !== l.asSaid.text) {
+      differs = true;
+      if (!seen(l.asSaid.evidence) && !inWords(l.asSaid.evidence) && !now.condition.text) return silent(`${l.name.text}: "${l.asSaid.text}" is gone`);
+    }
     const spot = (f: Field<unknown>) => f.evidence.map((e) => `${e.segmentId}:${e.start}`).join();
     for (const f of ["name", ...FIELDS] as const) {
       const [a, b] = [l[f] as Field<unknown>, now[f] as Field<unknown>];
@@ -237,7 +248,7 @@ export function judge(before: Pad, after: Pad): { verdict: Verdict; why?: string
       // The line still asks "Only if needed?".
       if (f === "condition" && !b.text && now.timing.state === "check") continue;
       differs = true;
-      if (b.state === "check" || b.question || (!b.text && GAPS.has(f) && ORDERS.has(now.status)) || seen([...a.evidence, ...(f === "timing" ? l.amount.evidence : [])])) continue;
+      if (b.state === "check" || b.question || (!b.text && GAPS.has(f) && ORDERS.has(now.status)) || seen([...a.evidence, ...(f === "timing" ? l.amount.evidence : [])]) || inWords(a.evidence)) continue;
       if (b.text && b.text === a.text) continue;
       return silent(`${l.name.text} ${f}: "${a.text}" became "${b.text}"`);
     }
@@ -246,7 +257,7 @@ export function judge(before: Pad, after: Pad): { verdict: Verdict; why?: string
     if (l.previously !== now.previously) differs = true;
     if ((l.steps?.length ?? 0) !== (now.steps?.length ?? 0)) {
       differs = true;
-      if (!seen((l.steps ?? []).flatMap((s) => s.evidence))) return silent(`${l.name.text}: later steps are gone`);
+      if (!seen((l.steps ?? []).flatMap((s) => s.evidence)) && !inWords((l.steps ?? []).flatMap((s) => s.evidence))) return silent(`${l.name.text}: later steps are gone`);
     }
   }
   for (const l of left) {
@@ -308,8 +319,9 @@ export function inputFor(c: Case, proposal: Proposal): PadInput {
 export function rightReplies(dir = "evals/.runs"): { id: string; input: PadInput; before: Pad }[] {
   const byId = new Map(cases.map((c) => [c.id, c]));
   const out = new Map<string, { id: string; input: PadInput; before: Pad }>();
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "photos.json"))
-    for (const r of JSON.parse(readFileSync(`${dir}/${file}`, "utf8")) as Result[]) {
+  // The folder also holds a few files that aren't a list of replies, such as the photo run.
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")))
+    for (const r of [JSON.parse(readFileSync(`${dir}/${file}`, "utf8")) as Result[]].filter(Array.isArray).flat()) {
       const c = byId.get(r.id);
       if (!c || !r.proposal) continue;
       const key = `${r.id} ${JSON.stringify(r.proposal)}`;

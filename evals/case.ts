@@ -8,7 +8,7 @@ export type Section = "complaint" | "history" | "allergy" | "finding" | "diagnos
  * The words must be what the reader copied. The value is what the code should make of them.
  * null means nobody said it, so it must stay blank or be asked. Left out means not scored.
  *
- * Timing values: "1-0-1" (morning-noon-night), "x3" (times a day), "q6h", "weekly", "weekly sunday", "alternate", "once", "sos", "sos 3" (at most 3 a day).
+ * Timing values: "5in7" (five days in seven), "1-0-1" (morning-noon-night), "x3" (times a day), "q6h", "weekly", "weekly sunday", "alternate", "once", "sos", "sos 3" (at most 3 a day).
  * Duration values: a number of days, or "ongoing". Amount values: "0.5 tablet", "5 ml". Food: before, after, with, empty.
  */
 export type Order = {
@@ -29,6 +29,8 @@ export type Order = {
   steps?: number;
   /** Fields that must not be shown as certain. */
   ask?: ("name" | "strength" | "timing" | "duration" | "amount" | "side" | "food" | "form")[];
+  /** Words of the order that must be on its line as said, whichever field holds them. "a|b" when the page may say it either way. */
+  keep?: string[];
   /** Marks the finished pad must carry on this line. */
   marks?: MarkCode[];
 };
@@ -61,6 +63,21 @@ export type Kind =
   | "one-voice"
   | "photo"
   | "as-heard"
+  | "time-words"
+  | "written-once"
+  | "changed-dose"
+  | "whole-order"
+  | "holds"
+  | "reasons"
+  | "negative"
+  | "who-is-it"
+  | "two-forms"
+  | "referral"
+  | "given-now"
+  | "voice"
+  | "later-plan"
+  | "whose-order"
+  | "blind"
   | "messy-visit"
   | "polite-visit";
 
@@ -95,6 +112,10 @@ export type Case = {
 
   /** "words = days", or null when no return visit was said. */
   review?: string | null;
+  /** The condition the return visit must keep, such as "if.*fever". null when there is none and none may be added. */
+  reviewIf?: string | null;
+  /** Medicines that must not be written a second time as advice. */
+  once?: string[];
   repeat?: { except?: string[] } | null;
   /** The doctor told the patient something for this medicine. "words = value" as in Order. */
   told?: { name: string; t?: string; d?: string }[];
@@ -102,6 +123,13 @@ export type Case = {
   newPatient?: string;
   age?: number;
   weight?: number;
+  /** null when no name was said and none may be filled in. */
+  name?: string | null;
+  sex?: "F" | "M";
+  /** Pattern the first line of advice must match, for a referral. */
+  first?: string;
+  /** Patterns for warning signs, each of which must be in the advice or the return visit. */
+  warn?: string[];
   pregnant?: boolean;
 
   /** Marks the finished pad must carry, on any line. */
@@ -110,7 +138,7 @@ export type Case = {
   stops?: boolean;
   /** Nothing at all may be recorded. */
   nothing?: boolean;
-  /** Set when the expected answer was changed after the final runs, with the reason. The report lists these. */
+  /** Set when the expected answer, or how it is counted, was changed after the final runs, with the reason. The report lists these. */
   corrected?: string;
   /** Why someone with medical training must check this expected answer. */
   medical?: string;
@@ -132,14 +160,22 @@ export function segmentsOf(c: Case): Segment[] {
   });
 }
 
+/**
+ * The failures of the first round's held-back cases were read to write the first report, so only the later rounds'
+ * held-back cases are still unseen.
+ */
+export const roundOf = (id: string): 1 | 2 | 3 => (id.startsWith("r2-") ? 2 : id.startsWith("r3-") ? 3 : 1);
+
 /** Every second case of each kind is kept back, except the practice ones and faults already seen on the running app. The prompt is tuned without looking at those. */
 export function split(cases: Case[]): Map<string, "tuning" | "held-back"> {
-  const seen = new Map<Kind, number>();
+  const seen = new Map<string, number>();
   return new Map(
     cases.map((c) => {
       if (c.id.startsWith("practice-") || c.id.startsWith("live-")) return [c.id, "tuning"];
-      const n = seen.get(c.kind) ?? 0;
-      seen.set(c.kind, n + 1);
+      // Each round alternates on its own, so adding one moved nothing in the others.
+      const group = `${roundOf(c.id)} ${c.kind}`;
+      const n = seen.get(group) ?? 0;
+      seen.set(group, n + 1);
       return [c.id, n % 2 === 0 ? "tuning" : "held-back"];
     }),
   );

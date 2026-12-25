@@ -1,10 +1,10 @@
 // The whole path: the reader's proposal through buildPad, scored on what the doctor would see.
 import { buildPad } from "@/domain/pad";
 import { parseStrength, perDay } from "@/domain/parse";
-import type { Field, MedicineLine, MedicineStatus, Pad, Patient, PreviousVisit, Proposal, Segment, Timing } from "@/domain/types";
+import type { Evidence, Field, MedicineLine, MedicineStatus, Pad, Patient, PreviousVisit, Proposal, Segment, Timing } from "@/domain/types";
 import { emptyProposal } from "@/server/extract/wire";
 import { segmentsOf, type Case, type Order, type Section } from "./case";
-import { matches, nameMatches, otherNumber, SECTIONS, valueOf, wordsOf, type Problem } from "./score";
+import { best, matches, nameMatches, otherNumber, scorePerson, SECTIONS, valueOf, wordsOf, type Problem } from "./score";
 
 export const TODAY = "2026-12-24";
 
@@ -29,12 +29,13 @@ export const padFor = (c: Case, proposal: Proposal): Pad =>
 
 const STATUS: Record<string, MedicineStatus> = { start: "new", continue: "continue", change: "changed", stop: "stopped" };
 const ORDERS: MedicineStatus[] = ["new", "continue", "changed", "stopped"];
-const NO = /^(no|denies|not|without)\b/i;
+const NO = /^(no(?! appetite| sleep| energy)|denies|not|without)\b|^\p{L}+ (?:\p{L}+ )?not (?:enlarged|palpable|swollen|raised|tender|present|seen)\b/iu;
 
-export function scorePad(c: Case, pad: Pad): Problem[] {
-  const out: Problem[] = [];
+export function scorePad(c: Case, pad: Pad, proposal?: Proposal): Problem[] {
+  const out: Problem[] = proposal ? scorePerson(c, proposal) : [];
   const add = (type: Problem["type"], silent: boolean, what: string) => out.push({ type, silent, what });
   const text = new Map<string, Segment>(segmentsOf(c).map((s) => [s.id, s]));
+  const wordsAt = (e: Evidence) => text.get(e.segmentId)?.text.slice(e.start, e.end) ?? "";
   const heard = (l: MedicineLine) => l.name.evidence.map((e) => text.get(e.segmentId)?.text.slice(e.start, e.end) ?? "").join(" ");
   // The pad may show "Paracetamol" for "PCM", so a line answers to either.
   const names = (l: MedicineLine) => [`${l.name.text} ${l.strength.text}`, `${heard(l)} ${l.strength.text}`, `${heard(l)} ${heardStrength(l, text)}`, l.evidence.map((e) => text.get(e.segmentId)?.text.slice(e.start, e.end) ?? "").join(" ")];
@@ -49,8 +50,7 @@ export function scorePad(c: Case, pad: Pad): Problem[] {
   if (!c.nothing) {
     for (const want of c.orders ?? []) {
       const statuses = want.act.split("|").map((a) => STATUS[a]);
-      const i = left.findIndex((l) => is(l, want.name) && statuses.includes(l.status));
-      const j = i >= 0 ? i : left.findIndex((l) => is(l, want.name));
+      const j = best(left, (l) => is(l, want.name), (l) => (statuses.includes(l.status) ? 0 : 10) + scoreLine(want, l, pad, wordsAt).length);
       if (j < 0) {
         const other = pad.medicines.find((l) => is(l, want.name));
         const fact = Object.values(SECTIONS).flatMap((key) => pad[key].map((f) => f.text)).some((t) => nameMatches(t, want.name));
@@ -59,8 +59,10 @@ export function scorePad(c: Case, pad: Pad): Problem[] {
         continue;
       }
       const [got] = left.splice(j, 1);
-      if (!statuses.includes(got.status)) add("wrong", !flagged(got), `${want.name} is ${got.status}, not ${statuses.join(" or ")}`);
-      out.push(...scoreLine(want, got));
+      // A pause or an "if" is shown as going on, with the doctor's words, so nobody reads it as "stop today".
+      const paused = want.act === "stop" && !!want.keep?.length && got.status === "continue";
+      if (!statuses.includes(got.status) && !paused) add("wrong", !flagged(got), `${want.name} is ${got.status}, not ${statuses.join(" or ")}`);
+      out.push(...scoreLine(want, got, pad, wordsAt));
       for (const code of want.marks ?? []) if (!got.marks.some((m) => m.code === code) && !pad.marks.some((m) => m.code === code)) add("not-asked", true, `${want.name}: no "${code}" mark`);
     }
     for (const name of kept) {
@@ -88,7 +90,8 @@ export function scorePad(c: Case, pad: Pad): Problem[] {
     for (const pattern of patterns) {
       const hits = yes.filter(({ f }) => matches(pattern, f.text));
       const tray = pad.tray.some((t) => matches(pattern, t.text));
-      const other = hits.length ? undefined : otherNumber(pattern, yes.map(({ f }) => f));
+      // Another number on the page is no mistake when the right one is in the tray.
+      const other = hits.length || tray ? undefined : otherNumber(pattern, yes.map(({ f }) => f));
       if (other) add("wrong", other.state === "ok", `${section}: ${other.text}, not ${pattern}`);
       else if (!hits.length) add("missed", false, `${section}: ${pattern}${tray ? " (in the tray)" : ""}`);
       else if (section !== "any" && !hits.some((h) => h.section === section)) add("misfiled", false, `${pattern} is under ${hits[0].section}, not ${section}`);
@@ -119,16 +122,33 @@ export function scorePad(c: Case, pad: Pad): Problem[] {
     if (!got) add("missed", pad.review.state === "blank" && !pad.review.question && !tray, `return visit: ${want}${tray ? " (in the tray)" : ""}`);
     else if (!same) add("wrong", pad.review.state === "ok", `return visit: ${got.date}, not ${want}`);
   }
+  if (c.first && !matches(c.first, pad.advice[0]?.text ?? "")) add("missed", !pad.advice.some((f) => matches(c.first!, f.text)) && !pad.tray.some((t) => matches(c.first!, t.text)), `first advice: ${c.first}`);
+  for (const w of c.warn ?? []) {
+    if ([...pad.advice.map((f) => f.text), pad.review.text, proposal?.review?.text ?? ""].some((t) => matches(w, t))) continue;
+    add("missed", !pad.tray.some((t) => matches(w, t.text)), `warning sign: ${w}`);
+  }
+  for (const name of c.once ?? []) for (const f of pad.advice) if (nameMatches(f.text, name)) add("misfiled", false, `${name} is written again as advice: ${f.text}`);
   if (c.newPatient && !pad.marks.some((m) => /new patient/i.test(m.message))) add("not-asked", true, "a new patient started");
   if (!c.newPatient && pad.marks.some((m) => /new patient/i.test(m.message))) add("over-asked", false, "asked about a new patient");
   if (c.repeat && !c.previous && !pad.marks.some((m) => /earlier prescription/i.test(m.message))) add("not-asked", true, "no last prescription to repeat");
   return out;
 }
 
+/** "3 to 5 days" and "3-5 days" are the same words, and "35 days" is not. */
+const squeeze = (s: string) => s.toLowerCase().replace(/(\d)\s*(?:-|–|to|se)\s*(?=\d)/g, "$1to").replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 const heardStrength = (l: MedicineLine, text: Map<string, Segment>) => l.strength.evidence.map((e) => text.get(e.segmentId)?.text.slice(e.start, e.end) ?? "").join(" ");
 
-function scoreLine(want: Order, got: MedicineLine): Problem[] {
+function scoreLine(want: Order, got: MedicineLine, pad: Pad, said: (e: Evidence) => string): Problem[] {
   const out: Problem[] = [];
+  const shown = [got.name, got.strength, got.form, got.amount, got.timing, got.food, got.duration, got.condition, got.route, got.side, got.asSaid].map((f) => f?.text ?? "").concat((got.steps ?? []).map((s) => s.text), got.previously ?? "");
+  for (const words of want.keep ?? []) {
+    const isIn = (text: string) => words.split("|").some((w) => squeeze(text).includes(squeeze(w)));
+    if (isIn(shown.join(" "))) continue;
+    // Kept as advice is kept too.
+    if (pad.advice.some((f) => isIn(f.evidence.map((e) => said(e)).join(" ")))) continue;
+    const tray = pad.tray.some((t) => isIn(t.text));
+    out.push({ type: "missed", silent: !tray, what: `${want.name} words: ${words}${tray ? " (in the tray)" : ""}` });
+  }
   const check = <T>(name: "strength" | "timing" | "duration" | "amount" | "food" | "side", field: Field<T>, spec: string | null | undefined, same: (value: T, spec: string) => boolean) => {
     const asked = want.ask?.includes(name as never) ?? false;
     const certain = field.state === "ok" && (field.value !== null || !!field.text);
@@ -142,7 +162,8 @@ function scoreLine(want: Order, got: MedicineLine): Problem[] {
     const value = valueOf(spec);
     if (field.value === null && !field.text) out.push({ type: "missed", silent: false, what: `${want.name} ${name}: ${value}${field.question ? ` (asks "${field.question}")` : ""}` });
     else if (field.value === null || !same(field.value, value)) out.push({ type: "wrong", silent: certain, what: `${want.name} ${name}: ${field.text}, not ${value}` });
-    else if (field.state === "check" && !want.marks?.length && !want.ask?.length) out.push({ type: "over-asked", silent: false, what: `${want.name} ${name}: ${field.question ?? field.text}` });
+    // When words of the order fit no field, the page is meant to ask about the fields beside them.
+    else if (field.state === "check" && !want.marks?.length && !want.ask?.length && !want.keep?.length) out.push({ type: "over-asked", silent: false, what: `${want.name} ${name}: ${field.question ?? field.text}` });
   };
   check("strength", got.strength, want.s, sameStrength);
   check("timing", got.timing, want.t, (v, spec) => sameTiming(v, spec, want.c !== undefined && want.c !== null));
@@ -157,7 +178,8 @@ function scoreLine(want: Order, got: MedicineLine): Problem[] {
   if (want.ask?.includes("name") && got.name.state === "ok") out.push({ type: "not-asked", silent: true, what: `${want.name} name shown as certain` });
   if (want.c && !wordsOf(want.c).some((w) => got.condition.text.toLowerCase().includes(w.toLowerCase()))) out.push({ type: "missed", silent: false, what: `${want.name} condition: ${wordsOf(want.c)[0]}` });
   if (want.steps !== undefined && (got.steps?.length ?? 0) !== want.steps) out.push({ type: got.steps ? "wrong" : "missed", silent: true, what: `${want.name} later steps: ${got.steps?.length ?? 0}, not ${want.steps}` });
-  if (want.was && !got.previously) out.push({ type: "missed", silent: false, what: `${want.name} old value` });
+  // The pad shows an old strength. An old timing or number of units is only in the words behind the line.
+  if (want.was && want.s && parseStrength(want.was.split("|")[0]) && !got.previously) out.push({ type: "missed", silent: false, what: `${want.name} old value` });
   return out;
 }
 
@@ -175,6 +197,7 @@ function sameTiming(t: Timing, spec: string, conditional: boolean): boolean {
   if (spec.startsWith("sos")) return t.kind === "asNeeded" && (!spec.includes(" ") || t.maxPerDay === Number(spec.split(" ")[1]));
   if (/^q\d+h$/.test(spec)) return t.kind === "every" && t.hours === Number(spec.slice(1, -1));
   if (spec.startsWith("weekly")) return t.kind === "weekly" && (!spec.includes(" ") || t.day?.toLowerCase() === spec.split(" ")[1]);
+  if (/^\d+in\d+$/.test(spec)) return t.kind === "spaced" && `${t.times}in${t.days}` === spec;
   if (spec === "alternate" || spec === "once") return t.kind === spec;
   if (/^x\d+$/.test(spec)) return perDay(t) === Number(spec.slice(1)) || (t.kind === "daily" && [t.morning, t.noon, t.evening, t.night].filter(Boolean).length === Number(spec.slice(1)));
   const [m, n, e] = spec.split("-").map(Number);

@@ -1,5 +1,5 @@
 // Runs the photo reader on the invented photos: sh evals/env.sh evals/photos.ts [model,model] [runs]
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { extract } from "@/server/extract";
 import { readPhoto } from "@/server/extract/photo";
 import { MODELS } from "./run";
@@ -65,15 +65,18 @@ export async function runPhotos(name: string) {
 }
 
 if (process.argv[1]?.endsWith("photos.ts")) {
-  const all: Record<string, Awaited<ReturnType<typeof runPhotos>>[]> = {};
+  const file = "evals/.runs/photos.json";
+  // Another model's saved runs stay.
+  const all: Record<string, Awaited<ReturnType<typeof runPhotos>>[]> = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   for (const name of (process.argv[2] ?? "gemma4").split(",")) {
+    all[name] = [];
     for (let i = 0; i < Number(process.argv[3] ?? 1); i++) {
       const results = await runPhotos(name);
-      (all[name] ??= []).push(results);
+      all[name].push(results);
       const ms = results.flatMap((r) => r.ms ?? []).sort((a, b) => a - b);
       console.log(name, `${results.filter((r) => !r.problems.length).length}/${results.length} right,`, results.flatMap((r) => r.problems).filter((p) => p.silent).length, "silent, typical", ms[Math.floor(ms.length / 2)], "ms");
       for (const r of results) if (r.problems.length) console.log("  ", r.id, r.problems.map((p) => `${p.silent ? "!" : "-"}${p.type}: ${p.what}`).join(" | "), "\n      ", r.read.replace(/\n/g, " / ").slice(0, 400));
     }
   }
-  writeFileSync("evals/.runs/photos.json", JSON.stringify(all, null, 1));
+  writeFileSync(file, JSON.stringify(all, null, 1));
 }

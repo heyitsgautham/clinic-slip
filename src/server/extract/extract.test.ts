@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { Segment } from "@/domain/types";
+import { buildPad } from "@/domain/pad";
+import type { Quote, Segment } from "@/domain/types";
 import { extract, extractRequest } from "./index";
 import { locate, locateMost, toLines } from "./locate";
 import { imageKind } from "./photo";
@@ -57,7 +58,8 @@ describe("what the model may not do", () => {
   });
   test("a translated or filled-in value stays blank", () => {
     const m = read(visit("Dolo teen baar"), [start(["1|Dolo teen baar"], "Dolo", { strength: "650", timing: "TDS", form: "Tab" })]).proposal.medicines[0];
-    expect(m).toMatchObject({ name: "Dolo", strength: null, timing: null, form: null });
+    // The timing that was said takes the place of the model's "TDS".
+    expect(m).toMatchObject({ name: "Dolo", strength: null, timing: "teen baar", form: null });
   });
   test("a number from another medicine's line is not borrowed", () => {
     const m = read(visit("Dolo 650 TDS", "Telma subah ek"), [start(["2|Telma subah ek"], "Telma", { strength: "650" })]).proposal.medicines[0];
@@ -78,14 +80,22 @@ describe("what the model may not do", () => {
     const r = read(visit("Main Thyronorm 50 leti hoon"), [{ ...start(["1|Thyronorm 50"], "Thyronorm"), act: "other", by: "relative" }]);
     expect(r.proposal.medicines[0]).toMatchObject({ action: "taking", about: "other" });
   });
-  test("nothing said after a new patient starts gets in", () => {
+  test("nothing said after a new patient starts gets on the page, and one tap brings it back", () => {
     const r = read(visit("Dolo 650 TDS", "Next. Naam?", "Pet dard hai", "Pan 40 subah"), [start(["1|Dolo 650 TDS"], "Dolo"), start(["4|Pan 40 subah"], "Pan")], {
       lastLine: 1,
       complaints: [{ q: ["3|Pet dard hai"], t: "Stomach pain", absent: false, by: "patient" }],
     });
     expect(r.proposal.newPatientAt?.segmentId).toBe("s2");
-    expect(r.proposal.medicines.map((m) => m.name)).toEqual(["Dolo"]);
-    expect(r.proposal.complaints).toEqual([]);
+    const segments = visit("Dolo 650 TDS", "Next. Naam?", "Pet dard hai", "Pan 40 subah");
+    const patient = { id: "p", name: "", ageYears: null, sex: null, weightKg: null, vitals: {}, lang: "hi" as const };
+    const page = (newPatientAt: Quote | null) => buildPad({ proposal: { ...r.proposal, newPatientAt }, segments, patient, previous: null, edits: [], habits: { medicines: [], corrections: {} }, today: "2026-12-25" });
+    const split = page(r.proposal.newPatientAt);
+    expect(split.medicines.map((m) => m.name.text)).toEqual(["Dolo"]);
+    expect(split.complaints).toEqual([]);
+    expect(split.tray.map((t) => t.text).join()).toContain("Pan 40");
+    const same = page(null);
+    expect(same.medicines).toHaveLength(2);
+    expect(same.complaints).toHaveLength(1);
   });
   test("a person called in after the return date is a new patient, even if the model missed it", () => {
     const at = (...texts: string[]) => read(visit(...texts), []).proposal.newPatientAt?.segmentId ?? null;
@@ -106,11 +116,11 @@ describe("what the model may not do", () => {
     expect(r.proposal.diagnosis).toEqual([]);
     expect(r.proposal.history).toHaveLength(1);
   });
-  test("an age must be the number that was said", () => {
-    const age = (n: number, words: string) => read(visit(words), [], { patient: { q: [`1|${words}`], age: n } }).proposal.patient.ageYears;
-    expect(age(4, "4 saal ka")).toBe(4);
-    expect(age(8 / 12, "8 mahine ka")).toBeCloseTo(0.67);
-    expect(age(40, "4 saal ka")).toBeNull();
+  test("an age is read from the words that were said, never from the model", () => {
+    const age = (claimed: string, words: string) => read(visit(words), [], { patient: { q: [`1|${words}`], age: claimed } }).proposal.patient.ageYears;
+    expect(age("4 saal", "4 saal ka")).toBe(4);
+    expect(age("8 mahine", "8 mahine ka")).toBeCloseTo(0.67);
+    expect(age("40", "4 saal ka")).toBeNull();
   });
 });
 
@@ -221,6 +231,110 @@ describe("one order, one reading", () => {
     const text = "Wysolone 10 do goli teen din, phir ek goli teen din, phir band";
     const r = read(visit(text), [start([`1|${text}`], "Wysolone", { amount: "do goli", steps: [{ q: "1|phir ek goli teen din", amount: "ek goli", duration: "teen din" }, { q: "1|phir band", duration: "band" }] })]);
     expect(r.proposal.medicines[0].steps).toHaveLength(1);
+  });
+});
+
+describe("what the voice test heard", () => {
+  test("a form word stuck to a name still gives the whole order", () => {
+    const r = read(visit("TabletCetzine.", "10.", "At night."), [start(["1|TabletCetzine.", "2|10.", "3|At night."], "Cetzine", { form: "Tablet", strength: "10", timing: "At night" })]).proposal;
+    expect(r.medicines[0]).toMatchObject({ name: "Cetzine", form: "Tablet", strength: "10", timing: "At night" });
+    // Only a form word comes off. Half of any other word is still no match.
+    expect(locate("Pan", toLines(visit("Tapan 40")))).toBeNull();
+    expect(locate("let", toLines(visit("Tablet 40")))).toBeNull();
+  });
+  test("a name nobody said never loses the order", () => {
+    const r = read(visit("Tablet Ezekiel 500 once a day for 3 days"), [start(["1|Tablet Ezekiel 500 once a day for 3 days"], "Azithral", { form: "Tablet", strength: "500", timing: "once a day", duration: "3 days" })]).proposal;
+    expect(r.medicines[0]).toMatchObject({ name: "Ezekiel", strength: "500", timing: "once a day" });
+  });
+  test("'Once.' and then 'At bedtime.' is at bedtime", () => {
+    const r = read(visit("Tablet", "Montair LC.", "Once.", "At bedtime."), [start(["2|Montair LC.", "3|Once.", "4|At bedtime."], "Montair LC", { form: "Tablet", timing: "Once", note: ["At bedtime"] })]).proposal;
+    expect(r.medicines[0]).toMatchObject({ form: "Tablet", timing: "At bedtime" });
+    expect(r.medicines[0].instructions).toBeUndefined();
+  });
+  test("an order for a bed upstairs is not this patient's, and its verb stays off the line before", () => {
+    const call = "Hello? Yes sister. For bed number six give injection Lasix 40 twice a day and stop the Aldactone. Okay.";
+    const r = read(visit("Telma 40 every morning.", call, "Pan 40 before breakfast."), [
+      start(["1|Telma 40 every morning."], "Telma", { strength: "40", timing: "every morning" }),
+      start(["2|give injection Lasix 40 twice a day"], "Lasix", { strength: "40", timing: "twice a day" }),
+      { act: "stop", by: "doctor", q: ["2|stop the Aldactone"], name: "Aldactone" },
+      start(["3|Pan 40 before breakfast."], "Pan", { strength: "40", food: "before breakfast" }),
+    ]).proposal;
+    expect(r.medicines.map((m) => [m.name, m.about])).toEqual([["Telma", undefined], ["Lasix", "unclear"], ["Aldactone", "unclear"], ["Pan", undefined]]);
+    expect(r.medicines[1].instructions?.join(" ") ?? "").not.toContain("stop");
+    // A ward round that opens with the bed is about the one in it.
+    expect(read(visit("Bed 12, dengue. Continue Dolo 650 TDS."), [start(["1|Dolo 650 TDS"], "Dolo", { strength: "650", timing: "TDS" })]).proposal.medicines[0].about).toBeUndefined();
+  });
+  test("a burning stomach is no allergy, and swollen lips are", () => {
+    const fact = (q: string, t: string) => ({ q: [q], t, absent: false, by: "patient" as const });
+    const r = read(visit("Brufen se jalan hoti hai", "Voveran gave me acidity and my lips swelled up"), [], { allergies: [fact("1|Brufen se jalan hoti hai", "Brufen, burning"), fact("2|Voveran gave me acidity and my lips swelled up", "Voveran, acidity and swollen lips")] }).proposal;
+    expect(r.allergies.map((f) => f.text)).toEqual(["Voveran, acidity and swollen lips"]);
+    expect(r.history.map((f) => f.text)).toEqual(["Brufen, burning"]);
+  });
+  test("a doctor dictating alone is not a relative", () => {
+    const fever = { q: ["1|She has fever for three days"], t: "Fever, 3 days", absent: false, by: "relative" as const };
+    expect(read(visit("She has fever for three days."), [], { complaints: [fever] }).proposal.complaints[0].saidBy).toBe("doctor");
+    expect(read(visit("She has fever for three days.", "What did you give her?"), [], { complaints: [fever] }).proposal.complaints[0].saidBy).toBe("relative");
+  });
+});
+
+describe("an if that isn't about the order", () => {
+  const one = (text: string, name: string, rest: Partial<Med>) => read(visit(text), [start([`1|${text}`], name, rest)]).proposal.medicines[0];
+  test("an extra dose keeps its own if", () => {
+    const m = one("Telma 40 every morning. If BP goes above 160, take one extra in the evening.", "Telma", { strength: "40", timing: "every morning", condition: "If BP goes above 160" });
+    expect(m).toMatchObject({ timing: "every morning", condition: null });
+    expect(m.instructions?.join(" ")).toContain("If BP goes above 160, take one extra in the evening");
+  });
+  test("'skip it if' never turns into 'take it if'", () => {
+    const m = one("Humalog 8 units before breakfast. Skip the dose if you skip the meal.", "Humalog", { amount: "8 units", timing: "before breakfast", condition: "if you skip the meal" });
+    expect(m.condition).toBeNull();
+    expect(m.instructions).toContain("Skip the dose if you skip the meal");
+    expect(one("Dolo 650 TDS if fever", "Dolo", { strength: "650", timing: "TDS", condition: "if fever" }).condition).toBe("if fever");
+  });
+  test("every part of the day stays in the timing, whichever field the model used", () => {
+    expect(one("Tegretol 200 subah ek, dopahar aadhi, raat ko dedh", "Tegretol", { strength: "200", amount: "subah ek, dopahar aadhi, raat ko dedh", timing: "subah, dopahar, raat ko" })).toMatchObject({ timing: "subah ek, dopahar aadhi, raat ko dedh", amount: null });
+    expect(one("Raat ko do, subah ek Eptoin 100", "Eptoin", { strength: "100", amount: "ek", timing: "subah" })).toMatchObject({ timing: "Raat ko do, subah ek", amount: null });
+    expect(one("Tegretol 200 subah ek, raat ko dedh", "Tegretol", { strength: "200", amount: "subah ek, raat ko dedh" })).toMatchObject({ timing: "subah ek, raat ko dedh", amount: null });
+    // Two puffs is still how much each time.
+    expect(one("Seroflo 250 two puffs morning, two puffs night", "Seroflo", { strength: "250", amount: "two puffs", timing: "morning" }).amount).toBe("two puffs");
+    expect(one("Dolo 650 one at night", "Dolo", { strength: "650", amount: "one", timing: "at night" })).toMatchObject({ timing: "at night", amount: "one" });
+  });
+  test("why a medicine stops is not a limit on the stop", () => {
+    const stop = (text: string, q: string, note: string[]) => read(visit(text), [{ act: "stop", by: "doctor", q: [`1|${q}`], name: "Aldactone", note }]).proposal.medicines[0].instructions;
+    expect(stop("Your potassium is high at 5.6, so I'd like to stop the Aldactone.", "Your potassium is high at 5.6, so I'd like to stop the Aldactone", ["potassium is high at 5.6"])).toBeUndefined();
+    expect(stop("Stop Aldactone for five days, then restart.", "Stop Aldactone for five days, then restart", ["for five days", "then restart"])?.join(" ")).toContain("then restart");
+  });
+  test("a limit that names a test stays on the line", () => {
+    const text = "Start Eltroxin 25 only after TSH report comes.";
+    const r = read(visit(text), [start([`1|${text}`], "Eltroxin", { strength: "25", note: ["only after TSH report comes"] })], { tests: [{ q: ["1|TSH report"], t: "TSH" }] }).proposal;
+    expect(r.medicines[0].instructions).toEqual(["only after TSH report comes"]);
+  });
+  test("how long to take it is not how long they have had it", () => {
+    const text = "Emeset 4 TDS for vomiting 2 days.";
+    const vomiting = { q: ["1|vomiting 2 days"], t: "Vomiting, 2 days", absent: false, by: "doctor" as const };
+    expect(read(visit(text), [start([`1|${text}`], "Emeset", { strength: "4", timing: "TDS", duration: "2 days" })], { complaints: [vomiting] }).proposal.complaints[0].text).toBe("Vomiting");
+    expect(read(visit("Vomiting 2 days."), [], { complaints: [{ ...vomiting, q: ["1|Vomiting 2 days"] }] }).proposal.complaints[0].text).toBe("Vomiting, 2 days");
+  });
+  test("'my son' and 'she's 62 kilos' say the sex, and a speaker's label doesn't", () => {
+    const sex = (text: string) => read(visit(text), [], { patient: { q: [`1|${text}`], name: null, sex: null, age: null, weight: null } }).proposal.patient.sex;
+    expect([sex("Mera beta Kabir, dhai saal ka"), sex("Nurse: She's 62 kilos today"), sex("Mother: He's three and a half"), sex("Sister: The weight is 12 kilos")]).toEqual(["M", "F", "M", null]);
+    expect(read(visit("Ramesh 50 M cough 5 days."), []).proposal.patient).toMatchObject({ name: "Ramesh", ageYears: 50, sex: "M" });
+  });
+  test("the number of a list is not a number of tablets", () => {
+    const text = "1. T. Glycinorm 80 1-0-1\n2. T. Rozavel 10 0-0-1";
+    const r = read(visit(text), [start(["1|1. T. Glycinorm 80 1-0-1"], "Glycinorm", { strength: "80", timing: "1-0-1" }), start(["2|2. T. Rozavel 10 0-0-1"], "Rozavel", { strength: "10", timing: "0-0-1" })]).proposal;
+    expect(r.medicines.map((m) => [m.amount, m.instructions])).toEqual([[null, undefined], [null, undefined]]);
+  });
+  test("what the relative goes on taking stays theirs", () => {
+    const r = read(visit("Mujhe BP hai, Telma 40 leti hoon. Aap apni Telma leti rahiye."), [
+      { act: "other", by: "relative", q: ["1|Telma 40 leti hoon"], name: "Telma", strength: "40" },
+      { act: "continue", by: "doctor", q: ["1|Telma 40 leti hoon", "1|Aap apni Telma leti rahiye"], name: "Telma", strength: "40" },
+    ]).proposal;
+    expect(r.medicines.every((m) => m.about === "other")).toBe(true);
+  });
+  test("a weight given as an answer is the patient's", () => {
+    expect(read(visit("Bachche ka wazan?", "Das kilo"), []).proposal.patient.weightKg).toBe(10);
+    expect(read(visit("Last time weight was 76 kg"), []).proposal.patient.weightKg).toBeNull();
+    expect(read(visit("Do kilo aam khaye"), []).proposal.patient.weightKg).toBeNull();
   });
 });
 
