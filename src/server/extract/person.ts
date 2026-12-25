@@ -73,7 +73,11 @@ const OTHER_WEIGHT =
 /** Whether the kilos at `at` are what the patient weighs today. "68 kg earlier" and "don't lift 10 kg" are not. */
 export function isTodays(sentence: string, at: number): boolean {
   const clause = [...sentence.matchAll(/[^,;:]+/gu)].find((m) => m.index <= at && at < m.index + m[0].length);
-  return !OTHER_WEIGHT.test(clause?.[0] ?? sentence);
+  const words = clause?.[0] ?? sentence;
+  // "Weight seventy kilo was sixty six last year": what comes after is another weight, and this one is today's.
+  const end = at - (clause?.index ?? 0) + (/^\S+/.exec(sentence.slice(at))?.[0].length ?? 0);
+  const before = /^ (?:(?:it|he|she) )?(?:was|tha|था) \d+(?:\.\d+)? (?!(?:years?|yrs?|months?|weeks?|days?|saal|mahine|hafte|din) )/.test(plain(words.slice(end)).slice(0, 24));
+  return !OTHER_WEIGHT.test(before ? words.slice(0, end) : words);
 }
 /** The name, age, sex and weight that stand in plain sight, for when the model leaves the patient out. */
 export function personIn(said: string[]): { name: string | null; age: number | null; sex: "M" | "F" | null; weight: number | null; from: string[] } {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { buildPad } from "@/domain/pad";
-import type { Quote, Segment } from "@/domain/types";
+import type { Segment } from "@/domain/types";
 import { extract, extractRequest } from "./index";
 import { locate, locateMost, toLines } from "./locate";
 import { imageKind } from "./photo";
@@ -88,12 +88,12 @@ describe("what the model may not do", () => {
     expect(r.proposal.newPatientAt?.segmentId).toBe("s2");
     const segments = visit("Dolo 650 TDS", "Next. Naam?", "Pet dard hai", "Pan 40 subah");
     const patient = { id: "p", name: "", ageYears: null, sex: null, weightKg: null, vitals: {}, lang: "hi" as const };
-    const page = (newPatientAt: Quote | null) => buildPad({ proposal: { ...r.proposal, newPatientAt }, segments, patient, previous: null, edits: [], habits: { medicines: [], corrections: {} }, today: "2026-12-25" });
-    const split = page(r.proposal.newPatientAt);
+    const page = (samePatient: boolean) => buildPad({ proposal: r.proposal, segments, patient, previous: null, edits: [], habits: { medicines: [], corrections: {} }, today: "2026-12-25", samePatient });
+    const split = page(false);
     expect(split.medicines.map((m) => m.name.text)).toEqual(["Dolo"]);
     expect(split.complaints).toEqual([]);
     expect(split.tray.map((t) => t.text).join()).toContain("Pan 40");
-    const same = page(null);
+    const same = page(true);
     expect(same.medicines).toHaveLength(2);
     expect(same.complaints).toHaveLength(1);
   });

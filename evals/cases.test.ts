@@ -12,12 +12,15 @@ test("there are at least 120 cases, each with its own id", () => {
 });
 test("the later rounds are split evenly and moved nothing in the first", () => {
   const halves = split(cases);
-  const count = (r: 1 | 2 | 3 | 4 | 5, half: string) => cases.filter((c) => roundOf(c.id) === r && halves.get(c.id) === half).length;
+  const count = (r: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, half: string) => cases.filter((c) => roundOf(c.id) === r && halves.get(c.id) === half).length;
   expect([count(1, "tuning"), count(1, "held-back")]).toEqual([142, 90]);
   expect(count(2, "tuning")).toBe(count(2, "held-back"));
   expect(Math.abs(count(3, "tuning") - count(3, "held-back"))).toBeLessThan(6);
   expect(count(4, "tuning")).toBe(count(4, "held-back"));
   expect(count(5, "tuning")).toBe(count(5, "held-back"));
+  expect(count(6, "tuning")).toBe(count(6, "held-back"));
+  // The last two were run once, whole.
+  expect([count(7, "tuning"), count(8, "tuning")]).toEqual([0, 0]);
 });
 test("practice cases are never held back", () => {
   const halves = split(cases);

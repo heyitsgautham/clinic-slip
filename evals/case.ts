@@ -92,6 +92,8 @@ export type Kind =
   | "test-date"
   | "event"
   | "once-only"
+  | "two-in-script"
+  | "one-in-script"
   | "blind"
   | "release"
   | "messy-visit"
@@ -181,7 +183,7 @@ export function segmentsOf(c: Case): Segment[] {
  * The failures of the first round's held-back cases were read to write the first report, so only the later rounds'
  * held-back cases are still unseen.
  */
-export const roundOf = (id: string): 1 | 2 | 3 | 4 | 5 => (id.startsWith("r2-") ? 2 : id.startsWith("r3-") ? 3 : id.startsWith("r4-") ? 4 : id.startsWith("r5-") ? 5 : 1);
+export const roundOf = (id: string): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 => (id.startsWith("r2-") ? 2 : id.startsWith("r3-") ? 3 : id.startsWith("r4-") ? 4 : id.startsWith("r5-") ? 5 : id.startsWith("r6-") ? 6 : id.startsWith("r7-") ? 7 : id.startsWith("r8-") ? 8 : 1);
 
 /** Every second case of each kind is kept back, except the practice ones and faults already seen on the running app. The prompt is tuned without looking at those. */
 export function split(cases: Case[]): Map<string, "tuning" | "held-back"> {
@@ -189,6 +191,8 @@ export function split(cases: Case[]): Map<string, "tuning" | "held-back"> {
   return new Map(
     cases.map((c) => {
       if (c.id.startsWith("practice-") || c.id.startsWith("live-")) return [c.id, "tuning"];
+      // Rounds seven and eight were each written after the fixes of the round before and run once, so all of them were unseen.
+      if (roundOf(c.id) >= 7) return [c.id, "held-back"];
       // Each round alternates on its own, so adding one moved nothing in the others.
       const group = `${roundOf(c.id)} ${c.kind}`;
       const n = seen.get(group) ?? 0;

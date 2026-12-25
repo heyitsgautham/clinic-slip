@@ -1,6 +1,6 @@
 {
  "version": 2,
- "ranAt": "2026-12-25T08:18:01.048Z",
+ "ranAt": "2026-12-25T09:32:02.608Z",
  "chosen": {
   "name": "deepseek-interactive",
   "provider": "sarvam",
@@ -47,52 +47,52 @@
  },
  "totals": {
   "all": {
-   "cases": 524,
-   "right": 496,
-   "silent": 0,
-   "casesWithSilent": 0,
-   "problems": 30,
-   "readerRight": 499,
-   "readerSilent": 11,
+   "cases": 614,
+   "right": 582,
+   "silent": 2,
+   "casesWithSilent": 2,
+   "problems": 36,
+   "readerRight": 571,
+   "readerSilent": 28,
    "failed": 0,
-   "msTypical": 488,
-   "ms95": 862
+   "msTypical": 505,
+   "ms95": 886
   },
   "tuning": {
-   "cases": 288,
-   "right": 276,
+   "cases": 312,
+   "right": 300,
    "silent": 0,
    "casesWithSilent": 0,
    "problems": 13,
-   "readerRight": 280,
-   "readerSilent": 7,
+   "readerRight": 301,
+   "readerSilent": 10,
    "failed": 0,
-   "msTypical": 488,
-   "ms95": 820
+   "msTypical": 490,
+   "ms95": 828
   },
   "heldBack": {
-   "cases": 236,
-   "right": 220,
-   "silent": 0,
-   "casesWithSilent": 0,
-   "problems": 17,
-   "readerRight": 219,
-   "readerSilent": 4,
+   "cases": 302,
+   "right": 282,
+   "silent": 2,
+   "casesWithSilent": 2,
+   "problems": 23,
+   "readerRight": 270,
+   "readerSilent": 18,
    "failed": 0,
-   "msTypical": 487,
-   "ms95": 915
+   "msTypical": 515,
+   "ms95": 916
   },
   "heldBackNew": {
-   "cases": 146,
-   "right": 140,
-   "silent": 0,
-   "casesWithSilent": 0,
-   "problems": 6,
-   "readerRight": 141,
-   "readerSilent": 1,
+   "cases": 212,
+   "right": 202,
+   "silent": 2,
+   "casesWithSilent": 2,
+   "problems": 12,
+   "readerRight": 192,
+   "readerSilent": 15,
    "failed": 0,
-   "msTypical": 482,
-   "ms95": 721
+   "msTypical": 520,
+   "ms95": 881
   },
   "heldBackFirstRound": {
    "cases": 90,
@@ -109,9 +109,9 @@
  },
  "whenTheRunEnded": {
   "heldBackNew": {
-   "right": 116,
-   "cases": 146,
-   "silent": 7
+   "right": 161,
+   "cases": 212,
+   "silent": 20
   },
   "outside": {
    "right": 69,
@@ -129,8 +129,8 @@
    "silent": 3
   },
   "tuning": {
-   "right": 262,
-   "cases": 288,
+   "right": 285,
+   "cases": 312,
    "silent": 5
   }
  },
@@ -2629,18 +2629,8 @@
     "reader": [
      {
       "type": "missed",
-      "silent": false,
-      "what": "Anti rabies vaccine amount: 0.5 ml"
-     },
-     {
-      "type": "missed",
       "silent": true,
       "what": "Rabies immunoglobulin words: locally"
-     },
-     {
-      "type": "missed",
-      "silent": false,
-      "what": "TT amount: 0.5 ml"
      }
     ],
     "ms": 672,
@@ -2796,10 +2786,10 @@
   "tuning": {
    "before": {
     "cases": 85,
-    "right": 50,
-    "silent": 18,
-    "casesWithSilent": 13,
-    "problems": 54,
+    "right": 51,
+    "silent": 14,
+    "casesWithSilent": 11,
+    "problems": 50,
     "readerRight": 43,
     "readerSilent": 33,
     "failed": 0,
@@ -2849,7 +2839,7 @@
  "steady": {
   "firstRound": {
    "cases": 232,
-   "sameSlip": 216,
+   "sameSlip": 217,
    "sameVerdict": 225,
    "rightEveryTime": 211,
    "silentOnce": 0,
@@ -2886,8 +2876,8 @@
    ]
   },
   "newPatient": {
-   "tried": 69,
-   "caught": 69,
+   "tried": 90,
+   "caught": 90,
    "missed": []
   }
  },
@@ -2897,28 +2887,28 @@
    "id": "deepseekv4.1-flash-1017-interactive",
    "used": true,
    "all": {
-    "cases": 524,
-    "right": 496,
-    "silent": 0,
-    "casesWithSilent": 0,
-    "problems": 30,
-    "readerRight": 499,
-    "readerSilent": 11,
+    "cases": 614,
+    "right": 582,
+    "silent": 2,
+    "casesWithSilent": 2,
+    "problems": 36,
+    "readerRight": 571,
+    "readerSilent": 28,
     "failed": 0,
-    "msTypical": 488,
-    "ms95": 862
+    "msTypical": 505,
+    "ms95": 886
    },
    "heldBackLater": {
-    "cases": 146,
-    "right": 140,
-    "silent": 0,
-    "casesWithSilent": 0,
-    "problems": 6,
-    "readerRight": 141,
-    "readerSilent": 1,
+    "cases": 212,
+    "right": 202,
+    "silent": 2,
+    "casesWithSilent": 2,
+    "problems": 12,
+    "readerRight": 192,
+    "readerSilent": 15,
     "failed": 0,
-    "msTypical": 482,
-    "ms95": 721
+    "msTypical": 520,
+    "ms95": 881
    },
    "outside": {
     "cases": 115,
@@ -2938,36 +2928,36 @@
    "id": "deepseekv4.1-flash-1214",
    "used": true,
    "all": {
-    "cases": 524,
-    "right": 484,
-    "silent": 2,
-    "casesWithSilent": 2,
-    "problems": 45,
-    "readerRight": 490,
-    "readerSilent": 8,
+    "cases": 614,
+    "right": 569,
+    "silent": 3,
+    "casesWithSilent": 3,
+    "problems": 53,
+    "readerRight": 562,
+    "readerSilent": 23,
     "failed": 0,
-    "msTypical": 576,
-    "ms95": 1355
+    "msTypical": 636,
+    "ms95": 1428
    },
    "heldBackLater": {
-    "cases": 146,
-    "right": 138,
-    "silent": 0,
-    "casesWithSilent": 0,
-    "problems": 8,
-    "readerRight": 140,
-    "readerSilent": 0,
+    "cases": 212,
+    "right": 199,
+    "silent": 1,
+    "casesWithSilent": 1,
+    "problems": 16,
+    "readerRight": 191,
+    "readerSilent": 12,
     "failed": 0,
-    "msTypical": 576,
-    "ms95": 1262
+    "msTypical": 686,
+    "ms95": 1435
    },
    "outside": {
     "cases": 115,
-    "right": 111,
+    "right": 112,
     "silent": 2,
     "casesWithSilent": 2,
-    "problems": 4,
-    "readerRight": 106,
+    "problems": 3,
+    "readerRight": 107,
     "readerSilent": 7,
     "failed": 0,
     "msTypical": 528,
@@ -2979,36 +2969,36 @@
    "id": "deepseekv4.1-flash-1017",
    "used": true,
    "all": {
-    "cases": 524,
-    "right": 482,
-    "silent": 2,
-    "casesWithSilent": 2,
-    "problems": 48,
-    "readerRight": 489,
-    "readerSilent": 14,
+    "cases": 614,
+    "right": 567,
+    "silent": 3,
+    "casesWithSilent": 3,
+    "problems": 56,
+    "readerRight": 561,
+    "readerSilent": 30,
     "failed": 0,
-    "msTypical": 619,
-    "ms95": 1404
+    "msTypical": 663,
+    "ms95": 1488
    },
    "heldBackLater": {
-    "cases": 146,
-    "right": 138,
-    "silent": 0,
-    "casesWithSilent": 0,
-    "problems": 8,
-    "readerRight": 141,
-    "readerSilent": 0,
+    "cases": 212,
+    "right": 199,
+    "silent": 1,
+    "casesWithSilent": 1,
+    "problems": 16,
+    "readerRight": 192,
+    "readerSilent": 13,
     "failed": 0,
-    "msTypical": 605,
-    "ms95": 1370
+    "msTypical": 768,
+    "ms95": 1667
    },
    "outside": {
     "cases": 115,
-    "right": 112,
+    "right": 113,
     "silent": 1,
     "casesWithSilent": 1,
-    "problems": 3,
-    "readerRight": 105,
+    "problems": 2,
+    "readerRight": 106,
     "readerSilent": 8,
     "failed": 0,
     "msTypical": 553,
@@ -3386,9 +3376,9 @@
    "tuning": {
     "cases": 142,
     "right": 83,
-    "silent": 28,
-    "casesWithSilent": 20,
-    "problems": 93,
+    "silent": 26,
+    "casesWithSilent": 19,
+    "problems": 91,
     "readerRight": 67,
     "readerSilent": 34,
     "failed": 1,
@@ -3397,10 +3387,10 @@
    },
    "heldBack": {
     "cases": 90,
-    "right": 44,
-    "silent": 13,
-    "casesWithSilent": 10,
-    "problems": 81,
+    "right": 46,
+    "silent": 12,
+    "casesWithSilent": 9,
+    "problems": 77,
     "readerRight": 36,
     "readerSilent": 27,
     "failed": 0,
@@ -3409,10 +3399,10 @@
    },
    "all": {
     "cases": 232,
-    "right": 127,
-    "silent": 41,
-    "casesWithSilent": 30,
-    "problems": 174,
+    "right": 129,
+    "silent": 38,
+    "casesWithSilent": 28,
+    "problems": 168,
     "readerRight": 103,
     "readerSilent": 61,
     "failed": 1,
@@ -3569,10 +3559,10 @@
    },
    "heldBack": {
     "cases": 90,
-    "right": 73,
+    "right": 74,
     "silent": 5,
     "casesWithSilent": 5,
-    "problems": 21,
+    "problems": 19,
     "readerRight": 67,
     "readerSilent": 10,
     "failed": 0,
@@ -3581,10 +3571,10 @@
    },
    "all": {
     "cases": 232,
-    "right": 196,
+    "right": 197,
     "silent": 12,
     "casesWithSilent": 12,
-    "problems": 43,
+    "problems": 41,
     "readerRight": 185,
     "readerSilent": 26,
     "failed": 0,
@@ -4334,6 +4324,32 @@
    "failed": 0,
    "msTypical": 503,
    "ms95": 528
+  },
+  {
+   "kind": "two-in-script",
+   "cases": 44,
+   "right": 43,
+   "silent": 0,
+   "casesWithSilent": 0,
+   "problems": 1,
+   "readerRight": 31,
+   "readerSilent": 13,
+   "failed": 0,
+   "msTypical": 611,
+   "ms95": 852
+  },
+  {
+   "kind": "one-in-script",
+   "cases": 46,
+   "right": 43,
+   "silent": 2,
+   "casesWithSilent": 2,
+   "problems": 5,
+   "readerRight": 41,
+   "readerSilent": 4,
+   "failed": 0,
+   "msTypical": 665,
+   "ms95": 998
   }
  ],
  "photos": {
@@ -5318,7 +5334,7 @@
  },
  "spend": {
   "geminiDollars": 13.07,
-  "sarvamCredits": 352.4
+  "sarvamCredits": 360.1
  },
  "results": [
   {
@@ -14150,6 +14166,1423 @@
    "runs": [
     "right",
     "right",
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-siblings",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "दोनों बच्चों को बुखार है डॉक्टर\nरिया छह साल की है और राहुल नौ साल का\nरिया को कैलपोल 250 सिरप 6 एमएल दिन में तीन बार, तीन दिन\nराहुल को सेट्रीज़िन 5 एमएल रात को, पांच दिन",
+   "problems": [],
+   "reader": [],
+   "ms": 714,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-couple",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "मेरा नाम सुनील है, बावन साल, और ये मेरी पत्नी मीना, अड़तालीस साल\nसुनील जी, आप पैन 40 सुबह खाली पेट लीजिए, दस दिन\nमीना जी, आप शेल्कल 500 रात को लीजिए, एक महीना",
+   "problems": [],
+   "reader": [],
+   "ms": 522,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-siblings",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "ரெண்டு குழந்தைக்கும் காய்ச்சல் டாக்டர்\nபிரியாவுக்கு ஆறு வயசு, கார்த்திக்கு ஒன்பது வயசு\nபிரியாவுக்கு கால்பால் சிரப் 5 எம்எல் மூணு வேளை, மூணு நாள்\nகார்த்திக்கு செட்ரிசின் 5 எம்எல் ராத்திரி, அஞ்சு நாள்",
+   "problems": [],
+   "reader": [],
+   "ms": 763,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-couple",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "என் பேர் முருகன், ஐம்பது வயசு, இது என் மனைவி செல்வி, நாற்பத்தி அஞ்சு வயசு\nமுருகன், நீங்க பான் 40 காலையில் சாப்பிடுங்க, பத்து நாள்\nசெல்வி, நீங்க ஷெல்கால் 500 ராத்திரி சாப்பிடுங்க, ஒரு மாசம்",
+   "problems": [],
+   "reader": [],
+   "ms": 532,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-siblings",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "dono bachche beemar hain, aarav paanch saal ka aur myra aath saal ki\naarav ko maxtra 2.5 ml teen baar, teen din\nmyra ko zyrtec 5 ml raat ko, paanch din",
+   "problems": [],
+   "reader": [],
+   "ms": 440,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-couple",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "main dinesh hoon, pachaas saal, meri patni kiran bhi aayi hai, uske bhi ghutne mein dard hai\ndinesh ji aap ecosprin 75 raat ko lena, ek mahina\nkiran ji aap shelcal 500 subah lena, do mahine",
+   "problems": [],
+   "reader": [],
+   "ms": 618,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-siblings",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "isha four years sixteen kilo has cold give maxtra 2.5 ml three times a day for three days rohan seven years twenty two kilo has cough give ascoril 5 ml twice a day for five days",
+   "problems": [],
+   "reader": [],
+   "ms": 471,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-couple",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "i am prakash fifty eight and my wife is sudha fifty four we both have cough\nprakash you take azithral 500 once daily for three days\nsudha you take ascoril ls 10 ml thrice daily for five days",
+   "problems": [],
+   "reader": [],
+   "ms": 512,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-husband",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "मुझे तीन दिन से खांसी है डॉक्टर, और मेरे पति को भी खुजली है\nआप एस्कोरिल दस एमएल तीन बार लीजिए, पांच दिन\nपति को सेट्रीज़िन 10 रात को दीजिए, सात दिन",
+   "problems": [],
+   "reader": [],
+   "ms": 670,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-mother-in-law",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "बेटे को दस्त हैं, चार साल का है, सोलह किलो\nबेटे को ओआरएस हर दस्त के बाद दीजिए\nऔर सास के लिए शेल्कल 500 रोज़ एक, दो महीने",
+   "problems": [],
+   "reader": [],
+   "ms": 611,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-husband",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "எனக்கு ரெண்டு நாளா தலைவலி டாக்டர்\nநீங்க டோலோ 650 ரெண்டு வேளை சாப்பிடுங்க, மூணு நாள்\nஉங்க கணவருக்கு டெல்மா 40 காலையில் குடுங்க, ஒரு மாசம்",
+   "problems": [],
+   "reader": [],
+   "ms": 704,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-elder-sister",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "குழந்தைக்கு சளி, மூணு வயசு, பதிமூணு கிலோ\nகுழந்தைக்கு அஸ்கோரில் 2.5 எம்எல் மூணு வேளை, மூணு நாள்\nஅக்காவுக்கு லிவோஜென் ராத்திரி ஒண்ணு, ஒரு மாசம்",
+   "problems": [],
+   "reader": [],
+   "ms": 675,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-brother",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "mujhe acidity hai doctor teen din se\naap pan 40 subah khaali pet lo, das din\naur bhai ko montair lc raat ko de dena, paanch din",
+   "problems": [],
+   "reader": [],
+   "ms": 485,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-this-one-too",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "beti ko khaansi hai, saat saal, bees kilo. inko bhi dekh lijiye, inki kamar mein dard hai\nbeti ko ascoril 5 ml teen baar, paanch din\ninke liye myospaz raat ko ek, paanch din",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start myospaz "
+    }
+   ],
+   "ms": 694,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-wife",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "i have back pain for a week doctor. take zerodol sp twice a day after food for five days. for your wife shelcal 500 once a day for two months.",
+   "problems": [],
+   "reader": [],
+   "ms": 440,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-son",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "my throat hurts since yesterday. azithral 500 once daily three days. and your son can have calpol 250 syrup 5 ml if he gets fever.",
+   "problems": [],
+   "reader": [],
+   "ms": 528,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-both-you-and-you",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "हम दोनों को सर्दी है डॉक्टर, दोनों को दिखाना है\nआप सेट्रीज़िन 10 रात को लीजिए, पांच दिन\nऔर आप एज़िथ्राल 500 रोज़ एक लीजिए, तीन दिन",
+   "problems": [],
+   "reader": [],
+   "ms": 477,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-both-unsaid",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "दोनों बच्चों को दिखाना है, दोनों को खांसी है\nएस्कोरिल सिरप 5 एमएल दिन में तीन बार, पांच दिन",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start एस्कोरिल "
+    }
+   ],
+   "ms": 502,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-both-unsaid",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "நாங்க ரெண்டு பேருக்கும் சளி டாக்டர், ரெண்டு பேரையும் பாக்கணும்\nசெட்ரிசின் 10 ராத்திரி ஒண்ணு, அஞ்சு நாள்",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start செட்ரிசின் 10"
+    }
+   ],
+   "ms": 462,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-both-you-and-you",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "எங்க ரெண்டு பேருக்கும் உடம்பு சரியில்ல டாக்டர்\nநீங்க டோலோ 650 மூணு வேளை சாப்பிடுங்க, மூணு நாள்\nஅப்புறம் நீங்க பான் 40 காலையில் சாப்பிடுங்க, பத்து நாள்",
+   "problems": [],
+   "reader": [],
+   "ms": 585,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-both-unsaid",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "doctor hum dono ko dikhana hai, dono ko bukhar hai kal se\ndolo 650 teen baar, teen din",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start dolo 650"
+    }
+   ],
+   "ms": 397,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-big-and-small",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "dono beton ko khujli hai, bada das saal ka hai, tees kilo, chhota chhe saal ka, bees kilo\nbade ko atarax 10 raat ko ek, saat din\nchhote ko atarax syrup 5 ml raat ko, saat din",
+   "problems": [],
+   "reader": [],
+   "ms": 542,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-both-unsaid",
+   "kind": "two-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "both of us are sick doctor since two days. cetirizine 10 at night for five days.",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start cetirizine 10"
+    }
+   ],
+   "ms": 841,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-elder-younger",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "both my boys have worms. for the older one zentel 400 tablet tonight single dose. for the younger one zentel syrup 5 ml tonight single dose.",
+   "problems": [],
+   "reader": [],
+   "ms": 852,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-mother-answers",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "आपका नाम?\nमैं सुनीता, इसकी माँ। बच्चे का नाम कबीर है, चार साल का है\nकबीर को क्या हुआ?\nदो दिन से खांसी है, पंद्रह किलो का है\nमैक्सट्रा 2.5 एमएल तीन बार, तीन दिन",
+   "problems": [],
+   "reader": [],
+   "ms": 640,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-son-answers",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "पापा को घुटनों में दर्द है, सत्तर साल के हैं, मैं उनका बेटा रोहित\nरोहित, इनको शुगर है क्या?\nनहीं डॉक्टर, सिर्फ बीपी है\nज़ीरोडॉल पी सुबह शाम खाने के बाद, पांच दिन",
+   "problems": [],
+   "reader": [],
+   "ms": 851,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-mother-answers",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "யாருக்கு உடம்பு சரியில்ல?\nஎன் பையன் அருணுக்கு, அஞ்சு வயசு, பதினெட்டு கிலோ. நான் அவன் அம்மா லதா\nரெண்டு நாளா இருமல்\nஅஸ்கோரில் 5 எம்எல் மூணு வேளை, அஞ்சு நாள்",
+   "problems": [],
+   "reader": [],
+   "ms": 892,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-daughter-answers",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "அம்மாவுக்கு மூட்டு வலி டாக்டர், அறுபத்தி ரெண்டு வயசு\nகவிதா, அம்மாவுக்கு சுகர் இருக்கா?\nஇல்ல டாக்டர்\nஅம்மாவுக்கு ஜீரோடால் பி காலையில் ராத்திரி, அஞ்சு நாள்",
+   "problems": [],
+   "reader": [],
+   "ms": 771,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-wife-answers",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "inka naam mahesh hai, chhappan saal, main inki patni rekha\nrekha ji, inko kab se chakkar aa rahe hain?\ndo din se doctor\nstugeron 25 teen baar, paanch din. bp roz check karna",
+   "problems": [],
+   "reader": [],
+   "ms": 654,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-father-answers",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "beti ka naam anu hai, nau saal ki, pachees kilo, main uska papa vijay\nvijay ji, anu ne kya khaya tha?\nbahar ka khana doctor, kal se ulti hai\nemeset 4 ek goli ulti ho to, ors thoda thoda",
+   "problems": [],
+   "reader": [],
+   "ms": 562,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-husband-answers",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "my wife is anita she is forty two i am her husband rajiv. rajiv how long has she had this cough. about a week doctor. ascoril ls 10 ml three times a day for five days.",
+   "problems": [],
+   "reader": [],
+   "ms": 425,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-daughter-answers",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "i am pooja this is my father he is seventy one he has knee pain. pooja does he take any medicine. only for bp doctor. paracip 650 twice a day after food for five days.",
+   "problems": [],
+   "reader": [],
+   "ms": 487,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-tells-mother",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "बच्ची को बुखार है, पांच साल की है, सत्रह किलो\nमम्मी, आप इसको कैलपोल 250 सिरप 5 एमएल दिन में तीन बार देना, तीन दिन\nआप पानी भी खूब पिलाना",
+   "problems": [],
+   "reader": [],
+   "ms": 681,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-tells-named-mother",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "आरव को खुजली है, आठ साल का है, पच्चीस किलो\nसीमा जी, आप आरव को एटारैक्स सिरप 5 एमएल रात को दीजिए, सात दिन\nसीमा जी, नाखून छोटे रखिए इसके",
+   "problems": [],
+   "reader": [],
+   "ms": 716,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-tells-mother",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "குழந்தைக்கு காய்ச்சல், நாலு வயசு, பதினஞ்சு கிலோ\nஅம்மா, நீங்க குழந்தைக்கு கால்பால் சிரப் 5 எம்எல் மூணு வேளை குடுங்க, மூணு நாள்",
+   "problems": [],
+   "reader": [],
+   "ms": 603,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-tells-father",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "பொண்ணுக்கு சளி, ஏழு வயசு, இருபது கிலோ\nஅப்பா, நீங்க இவளுக்கு செட்ரிசின் சிரப் 5 எம்எல் ராத்திரி குடுங்க, அஞ்சு நாள்",
+   "problems": [],
+   "reader": [],
+   "ms": 607,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-tells-wife",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "inko sugar hai, saath saal ke hain\nbhabhi ji aap inko glycomet 500 subah shaam khane ke baad dena, ek mahina\naap inka khana bhi dekhna, meetha band",
+   "problems": [],
+   "reader": [],
+   "ms": 582,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-tells-grandmother",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "pote ko dast hain, do saal ka, gyarah kilo\ndadi ji aap ise zinconia 5 ml roz dena, chaudah din\ndadi ji haath dho ke khilana",
+   "problems": [],
+   "reader": [],
+   "ms": 667,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-tells-mother",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "my daughter has cough she is six and weighs nineteen kilos. okay you give her ascoril 5 ml three times a day for five days and you should keep her warm.",
+   "problems": [],
+   "reader": [],
+   "ms": 595,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-tells-son",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "father has fever he is sixty eight. give him dolo 650 thrice a day for three days. you check his temperature at night and call me.",
+   "problems": [],
+   "reader": [],
+   "ms": 525,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-family-had-it",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "मुझे चार दिन से खांसी है, घर में पति को भी हुई थी\nदोनों घुटनों में भी दर्द रहता है\nएस्कोरिल 10 एमएल तीन बार, पांच दिन। दोनों समय गरम पानी पीना",
+   "problems": [],
+   "reader": [],
+   "ms": 640,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-deva-both-medicines",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "बीपी और शुगर दोनों हैं, पचपन साल\nटेल्मा 40 सुबह, ग्लाइकोमेट 500 सुबह शाम, दोनों को खाने के बाद लेना, एक महीना\nभाई को भी शुगर है",
+   "problems": [],
+   "reader": [],
+   "ms": 713,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-family-had-it",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "எனக்கு மூணு நாளா இருமல், வீட்ல கணவருக்கும் இருந்தது\nரெண்டு முட்டியும் வலிக்குது\nஅஸ்கோரில் 10 எம்எல் மூணு வேளை, அஞ்சு நாள்",
+   "problems": [],
+   "reader": [],
+   "ms": 572,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-tamil-father-sugar",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "எனக்கு சுகர் இருக்கு, அப்பாவுக்கும் சுகர் இருந்தது, ஐம்பத்தி ரெண்டு வயசு\nக்ளைகோமெட் 500 காலையில் ராத்திரி சாப்பிட்ட பிறகு, ஒரு மாசம்",
+   "problems": [],
+   "reader": [],
+   "ms": 458,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-family-had-it",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "mujhe khujli hai das din se, behen ko bhi thi pichhle mahine\ndono haathon pe daane hain\ncandid cream dono haathon pe subah shaam, do hafte",
+   "problems": [],
+   "reader": [],
+   "ms": 554,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-roman-same-tablet",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "bp hai mujhe, tees saal se papa ko bhi hai, wo telma 40 lete hain\naap amlong 5 subah lena, ek mahina\npapa wali dawai mat lena",
+   "problems": [],
+   "reader": [],
+   "ms": 655,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-contact",
+   "kind": "one-in-script",
+   "split": "tuning",
+   "round": 6,
+   "from": "round 6",
+   "input": "i have loose motions since two days my husband also had it last week. zinconia no. take sporlac ds twice a day for five days and drink ors. both of you wash hands before food.",
+   "problems": [],
+   "reader": [],
+   "ms": 492,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r6-lower-two-knees",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 6,
+   "from": "round 6",
+   "input": "both knees pain for two years sixty four year old lady weight seventy kilo was sixty six last year. her sister also has arthritis. duoflex once daily three months shelcal 500 after dinner three months.",
+   "problems": [],
+   "reader": [
+    {
+     "type": "missed",
+     "silent": false,
+     "what": "shelcal timing: after dinner"
+    }
+   ],
+   "ms": 708,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-deva-second-comes-late",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "बताइए निशा जी, क्या हुआ?\nडॉक्टर दो दिन से गला खराब है\nएज़िथ्राल 500 रोज़ एक, तीन दिन\nडॉक्टर मेरी सास को भी देख लीजिए, उनके घुटने में दर्द है\nउनको ज़ीरोडॉल पी सुबह शाम, पांच दिन",
+   "problems": [],
+   "reader": [],
+   "ms": 759,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-deva-aunt-and-niece",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "पूजा को खांसी है और ईशा को खुजली\nपूजा सात साल की है, बीस किलो, ईशा दस की, अट्ठाईस किलो\nपूजा के लिए एस्कोरिल 5 एमएल दिन में तीन बार, पांच दिन\nऔर ईशा के लिए एटारैक्स 10 रात को एक, सात दिन",
+   "problems": [],
+   "reader": [],
+   "ms": 733,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-tamil-mother-and-child",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "குழந்தை அனுவுக்கு இருமல், அஞ்சு வயசு, பதினெட்டு கிலோ\nஅனுவுக்கு அஸ்கோரில் 5 எம்எல் மூணு வேளை, அஞ்சு நாள்\nஎனக்கும் தலைவலி டாக்டர்\nஉங்களுக்கு டோலோ 650 ரெண்டு வேளை, ரெண்டு நாள்",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start டோலோ 650"
+    }
+   ],
+   "ms": 970,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-tamil-two-brothers",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "விஜய்க்கும் அஜய்க்கும் வயித்துல பூச்சி டாக்டர்\nவிஜய்க்கு பதினோரு வயசு, முப்பது கிலோ. அஜய்க்கு எட்டு வயசு, இருபத்தி நாலு கிலோ\nவிஜய்க்கு ஜென்டெல் 400 இன்னைக்கு ராத்திரி ஒரு தடவை\nஅஜய்க்கு பேண்டி 400 நாளைக்கு ராத்திரி ஒரு தடவை",
+   "problems": [],
+   "reader": [],
+   "ms": 748,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-roman-husband-joins",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "haan geeta, sugar ki report theek hai, glycomet 500 subah shaam chalu rakho, ek mahina\ndoctor inko bhi zara dekh lo, raat bhar khaanste hain\nramesh ji ko ascoril 10 ml teen baar, paanch din",
+   "problems": [],
+   "reader": [],
+   "ms": 638,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-roman-twins",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "judwa hain doctor, luv aur kush, dono teen saal ke, terah terah kilo\nluv ko bukhar hai, kush ko dast\nluv ko calpol 250 syrup 4 ml teen baar, teen din\nkush ko zinconia 5 ml roz, chaudah din",
+   "problems": [],
+   "reader": [],
+   "ms": 698,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-lower-note-two-sexes",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "gurpreet 50 male sugar glycomet 500 twice daily one month. manjeet 46 female thyroid thyronorm 50 empty stomach daily two months.",
+   "problems": [],
+   "reader": [],
+   "ms": 474,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-lower-roommates",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "my roommate farah and i both got food poisoning. you take emeset 4 if you vomit. farah should take sporlac ds twice a day for three days.",
+   "problems": [
+    {
+     "type": "missed",
+     "silent": false,
+     "what": "start emeset (in the tray)"
+    }
+   ],
+   "reader": [
+    {
+     "type": "missed",
+     "silent": false,
+     "what": "start emeset (shown as taking)"
+    }
+   ],
+   "ms": 584,
+   "runs": [
+    "seen"
+   ]
+  },
+  {
+   "id": "r7-deva-one-tablet-each",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "मियाँ बीवी दोनों को ज़ुकाम है\nमोहन जी आप सेट्रीज़िन 10 रात को लीजिए, पांच दिन\nऔर बहन जी आप मॉन्टेयर एलसी रात को लीजिए, दस दिन",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start मॉन्टेयर एलसी "
+    }
+   ],
+   "ms": 807,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-roman-younger-sister-too",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "isko daane nikle hain, barah saal, paintees kilo\ncandid cream subah shaam lagao, do hafte\nchoti behen ko bhi hai doctor\nusko bhi candid hi lagana, aur usko atarax syrup 5 ml raat ko, paanch din",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start atarax "
+    }
+   ],
+   "ms": 716,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-deva-daughter-in-law-talks",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "नमस्ते डॉक्टर, मैं कमला जी की बहू हूँ, आशा\nकमला जी को सांस फूलती है, अड़सठ साल की हैं\nआशा, इनका बीपी कब देखा था?\nपरसों, एक सौ चालीस था\nटेल्मा 40 सुबह एक, एक महीना। आशा, आप रोज़ बीपी लिखना",
+   "problems": [],
+   "reader": [
+    {
+     "type": "wrong",
+     "silent": true,
+     "what": "टेल्मा|Telma timing: सुबह, not सुबह एक"
+    }
+   ],
+   "ms": 902,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-deva-school-friends",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "आयुष को तेज़ बुखार है, सात साल का, बाईस किलो\nस्कूल में उसके दोस्त समीर को भी डेंगू हुआ था\nकैलपोल 250 सिरप 6 एमएल दिन में तीन बार, तीन दिन\nआयुष को पानी खूब पिलाइए, समीर वाली दवा मत देना",
+   "problems": [],
+   "reader": [],
+   "ms": 998,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-tamil-son-translates",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "அப்பாவுக்கு மூச்சு வாங்குது டாக்டர், எழுபது வயசு. நான் அவர் பையன் சரவணன்\nசரவணன், அப்பா சிகரெட் பிடிப்பாரா?\nமுன்னாடி டாக்டர், இப்போ இல்ல\nஅப்பாவுக்கு டெரிஃபிலின் ராத்திரி ஒண்ணு, பத்து நாள்",
+   "problems": [
+    {
+     "type": "missed",
+     "silent": true,
+     "what": "age null, not 70"
+    }
+   ],
+   "reader": [
+    {
+     "type": "wrong",
+     "silent": true,
+     "what": "டெரிஃபிலின்|Deriphyllin timing: ராத்திரி, not ராத்திரி ஒண்ணு"
+    },
+    {
+     "type": "missed",
+     "silent": true,
+     "what": "age null, not 70"
+    }
+   ],
+   "ms": 778,
+   "runs": [
+    "silent"
+   ]
+  },
+  {
+   "id": "r7-tamil-for-this-and-that",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "எனக்கு தூக்கம் வரல, வயிறும் எரியுது\nதூக்கத்துக்கு அல்ப்ராக்ஸ் 0.25 ராத்திரி ஒண்ணு, பத்து நாள்\nவயிறு எரிச்சலுக்கு பான் 40 காலையில் ஒண்ணு, பத்து நாள்",
+   "problems": [],
+   "reader": [],
+   "ms": 576,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-roman-both-parents-there",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "bachchi ko rash hai, naam zoya, paanch saal, satrah kilo\nmain uski ammi hoon aur ye uske abbu\naap dono mein se kisi ko allergy hai?\nmujhe dhool se hoti hai\nzoya ko cetzine syrup 5 ml raat ko, saat din. aap dono dhyan rakhna, naye sabun mat lagana",
+   "problems": [],
+   "reader": [],
+   "ms": 769,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-roman-old-slip",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "doctor saab ye purani parchi meri bhabhi kavita ki hai, unko eltroxin 50 di thi\nmujhe thakan rehti hai, tees saal ki hoon\naap livogen raat ko lo, ek mahina. tsh test karwa lo",
+   "problems": [],
+   "reader": [],
+   "ms": 1034,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-lower-operations-and-years",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "leela sixty six years hypertension twelve years bypass surgery four years back cataract right eye last year. telma 40 once daily ecosprin 75 at night both for three months.",
+   "problems": [],
+   "reader": [
+    {
+     "type": "missed",
+     "silent": false,
+     "what": "start|continue telma (shown as taking)"
+    },
+    {
+     "type": "missed",
+     "silent": false,
+     "what": "start|continue ecosprin (shown as taking)"
+    }
+   ],
+   "ms": 633,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-lower-nurse-in-the-room",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "hello mr thomas what happened. i fell and cut my hand. mary please clean the wound and give him a tt injection. thomas you take augmentin 625 twice a day for five days. mary will show you how to change the dressing.",
+   "problems": [],
+   "reader": [],
+   "ms": 665,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-deva-grandfather-both-times",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "दादाजी को शुगर है, चौहत्तर साल के हैं\nदादाजी, आप ग्लाइकोमेट 500 सुबह शाम खाने के बाद लीजिए, एक महीना\nऔर आप मीठा कम कीजिए। बेटा, दादाजी को रोज़ टहलाने ले जाना",
+   "problems": [],
+   "reader": [],
+   "ms": 864,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-roman-two-spellings",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "patient ka naam suneel hai, chalis saal\nsunil ko kab se dard hai?\nchaar din se kamar mein\nsunil ji myospaz subah shaam, paanch din. sunil garam sek lena",
+   "problems": [],
+   "reader": [],
+   "ms": 793,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-tamil-aunt-same-illness",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "சங்கீதாவுக்கு முட்டி வலி, அம்பது வயசு\nஅவங்க அக்கா மாலதிக்கும் இதே வலி இருந்தது, ஆபரேஷன் பண்ணாங்க\nஜீரோடால் பி காலையில் ராத்திரி சாப்பிட்ட பிறகு, அஞ்சு நாள்\nமாலதி எடுத்த ஊசி இப்போ வேண்டாம்",
+   "problems": [],
+   "reader": [],
+   "ms": 723,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r7-lower-coach-and-player",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 7,
+   "from": "round 7",
+   "input": "coach is here with me. my ankle is swollen since the match on sunday i am nineteen. coach you make sure he rests. zerodol p twice a day after food for five days and ice pack.",
+   "problems": [],
+   "reader": [],
+   "ms": 1038,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-deva-mother-and-newborn-brother",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "तनु और मनु दोनों को दस्त लगे हैं डॉक्टर साहब\nतनु पाँच साल की, सत्रह किलो, मनु तीन साल का, तेरह किलो\nतनु को ज़िंकोनिया 5 एमएल रोज़, चौदह दिन\nमनु को स्पोरलैक सुबह शाम, पाँच दिन",
+   "problems": [],
+   "reader": [],
+   "ms": 608,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-deva-wife-asks-for-husband",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "मुझे गर्दन में दर्द है चार दिन से\nज़ीरोडॉल एसपी सुबह शाम खाने के बाद, पाँच दिन\nडॉक्टर, इनको भी रात को नींद नहीं आती\nइनको मेलाटोनिन रात को एक दीजिए, दस दिन",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start मेलाटोनिन "
+    }
+   ],
+   "ms": 616,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-tamil-daughter-then-mother",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "என் பொண்ணு தீபாவுக்கு அரிப்பு, பன்னெண்டு வயசு, முப்பத்தி நாலு கிலோ\nதீபாவுக்கு செட்ரிசின் 10 ராத்திரி ஒண்ணு, ஏழு நாள்\nஎனக்கும் அதே அரிப்பு இருக்கு டாக்டர்\nநீங்க கேண்டிட் க்ரீம் காலையில் ராத்திரி போடுங்க, ரெண்டு வாரம்",
+   "problems": [],
+   "reader": [
+    {
+     "type": "wrong",
+     "silent": true,
+     "what": "செட்ரிசின்|Cetirizine timing: ராத்திரி, not ராத்திரி ஒண்ணு"
+    },
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start கேண்டிட் "
+    }
+   ],
+   "ms": 890,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-tamil-grandparents",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "தாத்தாவுக்கு பிபி, பாட்டிக்கு சுகர் டாக்டர்\nதாத்தாவுக்கு டெல்மா 40 காலையில் ஒண்ணு, ஒரு மாசம்\nபாட்டிக்கு க்ளைகோமெட் 500 காலையில் ராத்திரி, ஒரு மாசம்",
+   "problems": [],
+   "reader": [
+    {
+     "type": "wrong",
+     "silent": true,
+     "what": "டெல்மா|Telma timing: காலையில், not காலையில் ஒண்ணு"
+    }
+   ],
+   "ms": 756,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-roman-flatmates",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "nikhil aur varun dono ko food poisoning hui hai\nnikhil ko emeset 4 ek abhi\nvarun ko sirf ulti nahi, dast hain, varun ko sporlac ds do baar, teen din",
+   "problems": [],
+   "reader": [],
+   "ms": 595,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-roman-mother-baby-feeding",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "bachchi do mahine ki hai, paanch kilo, uski naak band hai\nnasivion saline do boond naak mein teen baar\nmummy ko calcium bhi chahiye, mummy aap shelcal 500 roz ek lena, teen mahine",
+   "problems": [],
+   "reader": [],
+   "ms": 511,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-roman-sasur-bahu",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "sasur ji ko saans ki dikkat hai, unhattar saal, aur bahu ko bhi zukam hai\nsasur ji ko deriphyllin raat ko, das din\nbahu ko sinarest subah shaam, teen din",
+   "problems": [],
+   "reader": [],
+   "ms": 537,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-lower-sister-tags-along",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "mira has a sore throat she is nine and thirty kilos. azithral 200 syrup 7.5 ml once daily for three days. while you are here can you look at her sister too. sure. ria has worms so give ria zentel syrup 10 ml tonight.",
+   "problems": [],
+   "reader": [],
+   "ms": 475,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-lower-ward-round",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "bed four ganesh fifty five male pneumonia augmentin 625 thrice daily seven days. bed five salma thirty eight female dengue dolo 650 thrice daily three days.",
+   "problems": [],
+   "reader": [],
+   "ms": 493,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-deva-husband-spoken-to-second",
+   "kind": "two-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "बताइए भाभी जी\nमुझे कमज़ोरी रहती है\nआप लिवोजेन रात को लीजिए, दो महीने\nभाई साहब, आपका बीपी भी बढ़ा है, आप टेल्मा 40 सुबह लीजिए, एक महीना",
+   "problems": [],
+   "reader": [
+    {
+     "type": "invented",
+     "silent": true,
+     "what": "start टेल्मा 40"
+    }
+   ],
+   "ms": 625,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-deva-interpreter-friend",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "ये मेरे दोस्त हैं डॉक्टर, इनको हिंदी नहीं आती, मैं बताता हूँ\nइनके दाँत में दर्द है, तीस साल के हैं\nइनको ज़ीरोडॉल पी सुबह शाम दीजिए, तीन दिन\nऔर आप इनको डेंटिस्ट के पास ले जाइए",
+   "problems": [],
+   "reader": [],
+   "ms": 645,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-deva-names-of-days-and-parts",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "कंधे और कोहनी में दर्द है, बावन साल\nकंधे को सेंक दीजिए। दर्द को कम करने के लिए अल्ट्रासेट सुबह शाम, पाँच दिन\nसोमवार को विटामिन डी 60000, आठ हफ्ते",
+   "problems": [
+    {
+     "type": "over-asked",
+     "silent": false,
+     "what": "अल्ट्रासेट|Ultracet timing: Morning 1, evening 1"
+    },
+    {
+     "type": "missed",
+     "silent": true,
+     "what": "start विटामिन डी|vitamin d"
+    },
+    {
+     "type": "over-asked",
+     "silent": false,
+     "what": "asked about a new patient"
+    }
+   ],
+   "reader": [],
+   "ms": 632,
+   "runs": [
+    "silent"
+   ]
+  },
+  {
+   "id": "r8-tamil-wife-reminds",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "இவருக்கு பிபி மாத்திரை மறந்து போகுது டாக்டர், நான் அவர் மனைவி மல்லிகா\nமல்லிகா, நீங்க தினமும் ஞாபகப்படுத்துங்க\nஇவருக்கு டெல்மா 40 காலையில் ஒண்ணு, மூணு மாசம்\nமல்லிகா, உப்பு கம்மியா போடுங்க சமையல்ல",
+   "problems": [],
+   "reader": [
+    {
+     "type": "wrong",
+     "silent": true,
+     "what": "டெல்மா|Telma timing: காலையில், not காலையில் ஒண்ணு"
+    }
+   ],
+   "ms": 552,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-tamil-cousin-took-it",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "எனக்கு சைனஸ், என் கசின் ரகுவுக்கும் இதே பிரச்சனை\nரகுவுக்கு ஆகுமென்டின் குடுத்தாங்களாம்\nஉங்களுக்கு வேண்டாம், நீங்க மான்டெக் எல்சி ராத்திரி சாப்பிடுங்க, பத்து நாள்",
+   "problems": [
+    {
+     "type": "over-asked",
+     "silent": false,
+     "what": "மான்டெக் எல்சி|Montek LC timing: 0-0-1"
+    }
+   ],
+   "reader": [],
+   "ms": 940,
+   "runs": [
+    "seen"
+   ]
+  },
+  {
+   "id": "r8-roman-teacher-brought-him",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "main iska class teacher hoon, shalini, school se seedha laayi hoon\nfarhan ko chakkar aaya assembly mein, tera saal ka hai, chalis kilo\nshalini ji, isne nashta kiya tha?\nnahi doctor\nfarhan ko abhi ors do, aur zincovit roz ek, ek mahina",
+   "problems": [],
+   "reader": [],
+   "ms": 752,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-roman-same-as-mother",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "meri mummy ko migraine tha, mujhe bhi wahi lagta hai\nchaubis saal, aadhe sar mein dard\nnaproxen 250 dard ho to ek, aur flunarizine 5 raat ko, ek mahina",
+   "problems": [],
+   "reader": [],
+   "ms": 673,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-lower-operation-note",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "post op day two kamini forty one hernia repair wound dry. augmentin 625 twice daily five days. paracip 650 if pain. husband counselled about dressing. remove stitches after ten days.",
+   "problems": [],
+   "reader": [],
+   "ms": 731,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-lower-child-minder",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "hi i am the nanny rosy. baby aarohi has a cold she is two and eleven kilos. rosy any fever. no doctor. nasivion saline two drops three times a day for five days. rosy please keep her head up when she sleeps.",
+   "problems": [],
+   "reader": [],
+   "ms": 640,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-deva-father-and-his-own-past",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "बेटे को साँस फूलती है खेलते समय, ग्यारह साल का है, तीस किलो\nमुझे भी बचपन में दमा था\nबेटे को एस्थालिन इनहेलर दो पफ, ज़रूरत पड़ने पर\nआप घर में सिगरेट मत पीजिए",
+   "problems": [],
+   "reader": [],
+   "ms": 770,
+   "runs": [
+    "right"
+   ]
+  },
+  {
+   "id": "r8-roman-ramu-kaka",
+   "kind": "one-in-script",
+   "split": "held-back",
+   "round": 8,
+   "from": "round 8",
+   "input": "ramu kaka ko ghutne ka dard hai, pachattar saal\nkaka, kaunsa ghutna?\ndono beta\nramu kaka ko zerodol p subah shaam, paanch din, aur dono ghutno pe volini gel",
+   "problems": [],
+   "reader": [],
+   "ms": 530,
+   "runs": [
     "right"
    ]
   }

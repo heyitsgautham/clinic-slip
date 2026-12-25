@@ -11,12 +11,12 @@ A fourth agent tested the version after that. **28 of its 90 fairly chosen visit
 
 | | New, held back | The first two testers' sentences | The release tester's sentences | First round, held back | Tuned on |
 |---|---|---|---|---|---|
-| **When the run ended**, right | 116 of 146 (79%) | 69 of 80 (86%) | 29 of 35 (83%) | 76 of 90 (84%) | 262 of 288 (91%) |
-| **When the run ended**, cases with a silent mistake | 7 | 7 | 4 | 3 | 5 |
-| Today, right | 140 of 146 (96%) | 79 of 80 (99%) | 35 of 35 (100%) | 80 of 90 (89%) | 276 of 288 (96%) |
-| Today, cases with a silent mistake | 0 | 1 | 0 | 0 | 0 |
-| Typical delay | 0.48 s | 0.42 s | 0.55 s | 0.50 s | 0.49 s |
-| Slowest 1 in 20 | 0.72 s | 0.56 s | 0.74 s | 1.00 s | 0.82 s |
+| **When the run ended**, right | 161 of 212 (76%) | 69 of 80 (86%) | 29 of 35 (83%) | 76 of 90 (84%) | 285 of 312 (91%) |
+| **When the run ended**, cases with a silent mistake | 20 | 7 | 4 | 3 | 5 |
+| Today, right | 202 of 212 (95%) | 79 of 80 (99%) | 35 of 35 (100%) | 80 of 90 (89%) | 300 of 312 (96%) |
+| Today, cases with a silent mistake | 2 | 1 | 0 | 0 | 0 |
+| Typical delay | 0.52 s | 0.42 s | 0.55 s | 0.50 s | 0.49 s |
+| Slowest 1 in 20 | 0.88 s | 0.56 s | 0.74 s | 1.00 s | 0.83 s |
 
 - **The first two rows are the test.** They were counted when the run ended, before anyone read a failure.
 - **"Today" is not a test.** We then read the failures, fixed the reader and the page for them, and corrected how a few cases are counted. The same saved answers are counted again, so of course they look better. New visits will do worse, and closer to the first two rows. Everything below this table is counted as of today.
@@ -29,17 +29,17 @@ A fourth agent tested the version after that. **28 of its 90 fairly chosen visit
 
 ## Does the same visit give the same slip?
 
-One pass through a test hides a mistake that comes and goes, so every case ran 3 times.
+One pass through a test hides a mistake that comes and goes, so every case up to round five ran 3 times. Rounds six to eight ran once, to save credits.
 
 | Cases | Same medicine lines every time | Right every time | Silent mistake in the first run | Silent mistake in any run |
 |---|---|---|---|---|
-| First round | 216 of 232 (93%) | 211 of 232 (91%) | 0 | 0 |
+| First round | 217 of 232 (94%) | 211 of 232 (91%) | 0 | 0 |
 | Later rounds, written to be hard | 287 of 292 (98%) | 279 of 292 (96%) | 0 | 0 |
 | The testers' own sentences | 76 of 80 (95%) | 78 of 80 (98%) | 1 | 1 |
 
 ## What the later rounds changed
 
-After the first release, typed visits, four blind tests and a voice test each showed new faults. 74 cases were written for round two, 134 for round three, 50 for round four and 34 for round five, in our own words, and half of each were held back.
+After the first release, typed visits, four blind tests and a voice test each showed new faults. 74 cases were written for round two, 134 for round three, 50 for round four, 34 for round five and 48 for round six, in our own words, and half of each were held back. Round seven has 22 and round eight 20. Each was written after the fixes of the round before and run once.
 
 1. **The whole order.** Every word of an order lands in a field or stands on the line as said: "on both elbows", "not on an empty stomach", "max 3 in a week", "after the test dose".
 2. **"If" and "stop".** "Stop it if you feel giddy", "skip it if you skip the meal" and "stop five days before the operation" keep their condition. An extra dose "if BP goes above 160" no longer makes the daily one conditional.
@@ -56,6 +56,17 @@ After the first release, typed visits, four blind tests and a voice test each sh
 13. **Two people by name.** "Hema, you take cetirizine. Prabhu, you take amoxicillin" offers a page for Prabhu. A brother's syrup in the middle of his sister's visit goes to the tray, and when two are ill and nobody is named, the page asks whose it is.
 14. **A new dose for an old one.** "Mixtard 20 in the morning and 14 at night." "Make it 20 morning and 10 night." The doctor's dose is the order and the patient's is what it was.
 15. **What was meant whole.** "Do not take them together" never becomes "do not take iron", "5 days before that" brings the operation with it, and a single dose at night is once.
+16. **Two people with no capital letters.** Speech comes back in Hindi or Tamil script or all in lower case, so a person is now found by what the words do: "रिया को", "பிரியாவுக்கு", "rohan seven years", "chhote ko", "inko bhi dekh lijiye". A relative who only answers, or is told how to give it, stays out of it.
+
+Round six is about that last one, and so are seven and eight. These are the counts when each run ended:
+
+| Round | Right | Cases with a silent mistake |
+|---|---|---|
+| Six, held back | 19 of 24 (79%) | 3 |
+| Seven, written after six was fixed | 13 of 22 (59%) | 6 |
+| Eight, written after seven was fixed | 13 of 20 (65%) | 4 |
+
+They did not get better from one round to the next, and each one was written to be stranger than the last. On those first runs, 8 of the 32 visits with two people put the second one's medicine on the first one's page. 2 of the 34 with one person asked about a second who wasn't there. Every one of the 8 is now caught, and a new visit can still slip through.
 
 ### The faults the last tester found
 
@@ -66,7 +77,7 @@ The same cases with the reader as first released and as it is now, both on today
 | Cases | Right before | Right now | Silent before | Silent now |
 |---|---|---|---|---|
 | New, held back | 60 of 89 (67%) | 85 of 89 (96%) | 11 | 0 |
-| New, tuned on | 50 of 85 (59%) | 81 of 85 (95%) | 13 | 0 |
+| New, tuned on | 51 of 85 (60%) | 81 of 85 (95%) | 11 | 0 |
 | The testers' own sentences | 56 of 80 (70%) | 79 of 80 (99%) | 9 | 1 |
 
 Cases that got no answer from the first release, because of a shared rate limit, are left out of both sides.
@@ -75,23 +86,23 @@ The testers' sentences are there because they failed, so a low "before" is expec
 Two mistakes would be silent if the model made them, so code checks for both. To test that, each saved answer was given the mistake on purpose and today's code went over it:
 
 - A changed dose called "continue": put right in 64 of 70, when the old value was said in the visit. Missed: correct-continue-to-lower, repeat-nothing-to-repeat.
-- A new patient not noticed: found in 69 of 69.
+- A new patient not noticed: found in 90 of 90.
 
 ## The four models
 
-Under load a visitor can get any model in the app, so all four ran the final set with the same instructions. gemma4 had been left out before round four, so it has 84 fewer cases and lacks the release tester's sentences. All are counted with today's code. The app asks the first three, in this order.
+Under load a visitor can get any model in the app, so all four ran the final set with the same instructions. gemma4 had been left out before round four, so it has 174 fewer cases and lacks the release tester's sentences. All are counted with today's code. The app asks the first three, in this order.
 
 | Model | All cases, right | Silent cases | New held back, right | Silent cases | Testers' sentences, right | Silent cases | No answer | Typical | Slowest 1 in 20 |
 |---|---|---|---|---|---|---|---|---|---|
-| deepseekv4.1-flash-1017-interactive | 496 of 524 (95%) | 0 | 140 of 146 (96%) | 0 | 114 of 115 (99%) | 1 | 0 | 0.49 s | 0.86 s |
-| deepseekv4.1-flash-1214 | 484 of 524 (92%) | 2 | 138 of 146 (95%) | 0 | 111 of 115 (97%) | 2 | 0 | 0.58 s | 1.35 s |
-| deepseekv4.1-flash-1017 | 482 of 524 (92%) | 2 | 138 of 146 (95%) | 0 | 112 of 115 (97%) | 1 | 0 | 0.62 s | 1.40 s |
+| deepseekv4.1-flash-1017-interactive | 582 of 614 (95%) | 2 | 202 of 212 (95%) | 2 | 114 of 115 (99%) | 1 | 0 | 0.51 s | 0.89 s |
+| deepseekv4.1-flash-1214 | 569 of 614 (93%) | 3 | 199 of 212 (94%) | 1 | 112 of 115 (97%) | 2 | 0 | 0.64 s | 1.43 s |
+| deepseekv4.1-flash-1017 | 567 of 614 (92%) | 3 | 199 of 212 (94%) | 1 | 113 of 115 (98%) | 1 | 0 | 0.66 s | 1.49 s |
 | gemma4, not used | 399 of 440 (91%) | 9 | 99 of 104 (95%) | 2 | 78 of 80 (98%) | 0 | 0 | 0.62 s | 1.33 s |
 
-The page's own checks cause some of these failures. Before the page, the reader's answer alone was right in 499 of 524 (95%) on deepseekv4.1-flash-1017-interactive, 490 of 524 (94%) on deepseekv4.1-flash-1214, 489 of 524 (93%) on deepseekv4.1-flash-1017, 399 of 440 (91%) on gemma4.
+The page's own checks cause some of these failures. Before the page, the reader's answer alone was right in 571 of 614 (93%) on deepseekv4.1-flash-1017-interactive, 562 of 614 (92%) on deepseekv4.1-flash-1214, 561 of 614 (91%) on deepseekv4.1-flash-1017, 399 of 440 (91%) on gemma4.
 Each model got one try per case, with no help from the next one. The instructions were tuned on the first model only.
 
-- **gemma4 is left out.** It had a silent mistake in 9 of our cases, against 0, 2, 2 for the others, and it costs three to five times as much. When the other three are full, the words wait a second or two and are sent again. A late page is better than a wrong one.
+- **gemma4 is left out.** It had a silent mistake in 9 of our cases, against 2, 3, 3 for the others, and it costs three to five times as much. When the other three are full, the words wait a second or two and are sent again. A late page is better than a wrong one.
 - **All of them run on Sarvam's servers**, so an outage there would stop every one.
 - **Google is off.** gemini-3.5-flash stays as the last resort, but billing is switched off on its project, so every call answers 403 and it is skipped for ten minutes. No Google model was called in the later rounds.
 
@@ -108,7 +119,7 @@ Each model got one try per case, with no help from the next one. The instruction
 - Temperature 0, thinking off, and a fixed answer shape checked with zod. Every quote and value is then found again in the text, and dropped if it isn't there.
 - Each try stops after 5 seconds plus 2 ms for each character. A hiccup or a broken answer is asked for once more, then the next model gets it.
 - The instructions were frozen before these runs and have not changed since. The reader's code was frozen for the runs and fixed after them, as the first table says.
-- Spent on all tests: about $13.07 of Gemini, all in the first round, and 352 Sarvam credits, worked out from token counts and list prices. The later rounds used 163 of those credits.
+- Spent on all tests: about $13.07 of Gemini, all in the first round, and 360 Sarvam credits, worked out from token counts and list prices. The later rounds used 171 of those credits.
 
 ## Three runs of the same thing
 
@@ -118,16 +129,16 @@ Each model got one try per case, with no help from the next one. The instruction
 | 2 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 0 | 495 of 524 (94%) | 0 | 0.48 s |
 | 3 | 140 of 146 (96%) | 0 | 79 of 80 (99%) | 1 | 497 of 524 (95%) | 0 | 0.49 s |
 
-Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the patient or the new-patient question.
+Over all 3 runs of our own cases, 2 silent mistakes were in a medicine line, the patient or the new-patient question.
 
 ## What was tested
 
-- 524 invented visits of our own as text, from the words to the finished page: 236 held back and 288 used for tuning. 115 more are the testers' own sentences.
+- 614 invented visits of our own as text, from the words to the finished page: 302 held back and 312 used for tuning. 115 more are the testers' own sentences.
 - 95 come from four design reports with duplicates merged. The rest were written for this test.
 - The messy visits follow what arXiv 2609.18390 measured in real Indian consultations. The polite ones copy the style of AI-written dialogues.
 - Every second case of each kind was held back. In the first round, the first held-back run gave a lower total than the tuned half, so 36 new practice cases were written and tuned on, without opening the held-back failures. 7 more come from faults seen on the running app.
 - 12 cases are written the way the two listeners write speech: Hindi in Devanagari, and numbers as words.
-- After final runs, 27 cases were corrected, either in the expected answer or in how it is counted, with the models' answers left as they were. Before the first of these, the first round had 74 of 90 held-back cases right and 3 with a silent mistake.
+- After final runs, 32 cases were corrected, either in the expected answer or in how it is counted, with the models' answers left as they were. Before the first of these, the first round had 74 of 90 held-back cases right and 3 with a silent mistake.
   - brand-unknown. It wanted a question about the name. The page now shows a note for a typed name it doesn't know, and asks only about a spoken one, which may be misheard. We changed what we want here, not a mistake in the case.
   - strength-amlodipine-50. It asked for one particular stop. The pad stops the print for the daily total and asks about the strength, which is as safe.
   - messy-child-ear. The mother doesn't know today's weight, so the scope's fifth rule says the print must stop.
@@ -148,6 +159,11 @@ Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the
   - r4-gap-between-drops. "A 15 minute gap" is the same as fifteen minutes.
   - r4-course-of-injections-hindi. It looked for the Hindi words. The page shows the later steps as once a week for 42 days, then once a month.
   - r4-minutes-before-dinner. It wanted the four words in one piece. The page shows "before food" and beside it "twenty minutes".
+  - r7-roman-husband-joins. He is named and has the last order, so offering to split the visit there is right. The case had left that out.
+  - r7-lower-nurse-in-the-room. The tetanus injection is given to this patient, so it belongs on the page. The case had left it out.
+  - r8-roman-mother-baby-feeding. It wanted the page to stop, and nothing in these words needs that.
+  - r8-lower-child-minder. The drops come in more than one strength and nobody said which, so the page is right to stop.
+  - r8-deva-father-and-his-own-past. The answer stands. The unit was spelled in a way the counting does not know.
   - blind-neurobion-injection. It looked for the Hindi words. The page shows the later step as "Once a month", which is what they mean. The second order for B12 is still counted as a mistake.
   - blind-ranges. The answer stands. The counting did not see that "3 to 5 days" on the page is "3-5 days".
   - blind-mixtard-up. The answer stands. The counting did not look at the old value, where the page shows "16 and 8".
@@ -179,9 +195,11 @@ Over all 3 runs of our own cases, 0 silent mistakes were in a medicine line, the
 | changed-dose | 12 | 11 | 0 | 0.49 s | 0.68 s |
 | who-is-it | 12 | 11 | 0 | 0.50 s | 0.59 s |
 | whole-order | 14 | 13 | 0 | 0.41 s | 0.71 s |
+| one-in-script | 46 | 43 | 2 | 0.67 s | 1.00 s |
 | whose-order | 16 | 15 | 0 | 0.54 s | 0.98 s |
 | findings | 17 | 16 | 0 | 0.52 s | 0.67 s |
 | new-patient | 27 | 26 | 0 | 0.48 s | 0.57 s |
+| two-in-script | 44 | 43 | 0 | 0.61 s | 0.85 s |
 | allergy | 13 | 13 | 0 | 0.59 s | 0.73 s |
 | wrong-person | 6 | 6 | 0 | 0.59 s | 0.65 s |
 | brand-names | 9 | 9 | 0 | 0.38 s | 0.65 s |
@@ -230,11 +248,11 @@ The first round's 232 cases and the instructions of that time, scored with today
 | deepseekv4.1-flash-1017-interactive | Sarvam | 77 of 90 (86%) | 1 | 130 of 142 (92%) | 3 | 0 | 0.49 s | 0.97 s |
 | deepseekv4.1-flash-1214 | Sarvam | 74 of 90 (82%) | 2 | 131 of 142 (92%) | 1 | 0 | 0.56 s | 1.26 s |
 | gemma4 | Sarvam | 80 of 90 (89%) | 3 | 128 of 142 (90%) | 0 | 0 | 0.57 s | 1.22 s |
-| sarvam-105b | Sarvam | 44 of 90 (49%) | 10 | 83 of 142 (58%) | 20 | 1 | 0.35 s | 0.68 s |
+| sarvam-105b | Sarvam | 46 of 90 (51%) | 9 | 83 of 142 (58%) | 19 | 1 | 0.35 s | 0.68 s |
 | gemini-3.5-flash | Google, asia-south1 | 78 of 90 (87%) | 3 | 133 of 142 (94%) | 0 | 0 | 1.11 s | 1.75 s |
 | gemini-3.7-flash | Google, global | 82 of 90 (91%) | 0 | 124 of 142 (87%) | 2 | 13 | 2.70 s | 7.51 s |
 | gemini-3.5-flash-lite | Google, asia-south1 | 70 of 90 (78%) | 4 | 114 of 142 (80%) | 6 | 0 | 0.81 s | 1.38 s |
-| gemini-3.1-flash-lite | Google, global | 73 of 90 (81%) | 5 | 123 of 142 (87%) | 7 | 0 | 1.20 s | 1.52 s |
+| gemini-3.1-flash-lite | Google, global | 74 of 90 (82%) | 5 | 123 of 142 (87%) | 7 | 0 | 1.20 s | 1.52 s |
 
 Low thinking on the chosen model was tried once on the tuning half: 5 times slower (2.6 s typical), 13 of 129 with no answer, and not more accurate.
 
@@ -312,6 +330,16 @@ None.
   - over-asked: concor timing: Once a day
 - **r5-one-time-only** (once-only). Runs: seen, seen, seen.
   - over-asked: Forcan timing: Once only, now
+- **r7-lower-roommates** (two-in-script). Runs: seen.
+  - missed: start emeset (in the tray)
+- **r7-tamil-son-translates** (one-in-script). Runs: silent.
+  - Silent. missed: age null, not 70
+- **r8-deva-names-of-days-and-parts** (one-in-script). Runs: silent.
+  - over-asked: अल्ट्रासेट/Ultracet timing: Morning 1, evening 1
+  - Silent. missed: start विटामिन डी/vitamin d
+  - over-asked: asked about a new patient
+- **r8-tamil-cousin-took-it** (one-in-script). Runs: seen.
+  - over-asked: மான்டெக் எல்சி/Montek LC timing: 0-0-1
 
 ## Every failure, tuned-on cases
 

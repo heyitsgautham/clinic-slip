@@ -2,7 +2,7 @@
 //   sh evals/env.sh evals/report.ts
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { blind, cases, release, release2 } from "./cases";
-import { roundOf, segmentsOf, type Case, type Kind } from "./case";
+import { roundOf, segmentsOf, split, type Case, type Kind } from "./case";
 import { mislabelled } from "./mislabelled";
 import { padFor } from "./pad";
 import { MODELS, summary, type Result } from "./run";
@@ -24,13 +24,20 @@ const FIRST_ROUND_CREDITS = 189.4;
  * changed after that, so nothing counted later is a clean test, and these numbers can't be made again.
  */
 const UNSEEN = {
-  // 82 of 96 in rounds two and three, 4 of 8 about two people on one page, 18 of 25 in round four and 12 of 17 in round five.
-  heldBackNew: { right: 116, cases: 146, silent: 7 },
+  // 82 of 96 in rounds two and three, 4 of 8 about two people on one page, 18 of 25 in round four, 12 of 17 in round five,
+  // 19 of 24 in round six, 13 of 22 in round seven and 13 of 20 in round eight.
+  heldBackNew: { right: 161, cases: 212, silent: 20 },
   outside: { right: 69, cases: 80, silent: 7 },
   release: { right: 29, cases: 35, silent: 4 },
   heldBackFirstRound: { right: 76, cases: 90, silent: 3 },
-  tuning: { right: 262, cases: 288, silent: 5 },
+  tuning: { right: 285, cases: 312, silent: 5 },
 };
+/** Two people in one visit, with no capital letters to find a name by. Counted when each run ended. */
+const SCRIPTS = [
+  { round: "Six, held back", right: 19, cases: 24, silent: 3 },
+  { round: "Seven, written after six was fixed", right: 13, cases: 22, silent: 6 },
+  { round: "Eight, written after seven was fixed", right: 13, cases: 20, silent: 4 },
+] as const;
 /** The second release tester's silent inputs, with the reader and page they tested. */
 const KNOWN_BEFORE = { right: 18, cases: 41, silent: 18 };
 /** Silent mistakes found by reading the first run's pads by eye. */
@@ -40,10 +47,11 @@ const TESTERS = { safety: { silent: 52, inputs: 172 }, reviewer: { silent: 19, i
 const EARLIER = [CHOSEN, "deepseek-1214", "gemma4", "sarvam-105b", OFF, "gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
 /** `asSaved` keeps what the reader made of an answer on the day. Otherwise today's reader goes over it again. */
+const HALVES = split(cases);
 const load = (name: string, tag: string, asSaved = false): Result[] | null => {
   // Later cases have their answers in files of their own. The instructions are the same, so nothing older had to run again.
-  const files = [`${name}-${tag}`, ...(tag.startsWith("f-") ? ["w-", "r4-", "r5-"].map((later) => `${name}-${tag.replace("f-", later)}`) : [])].map((f) => `evals/.runs/${f}.json`).filter(existsSync);
-  return files.length ? rescore(files.flatMap((f) => JSON.parse(readFileSync(f, "utf8")) as Result[]), asSaved) : null;
+  const files = [`${name}-${tag}`, ...(tag.startsWith("f-") ? ["w-", "r4-", "r5-", "r6-", "r7-", "r8-"].map((later) => `${name}-${tag.replace("f-", later)}`) : [])].map((f) => `evals/.runs/${f}.json`).filter(existsSync);
+  return files.length ? rescore(files.flatMap((f) => JSON.parse(readFileSync(f, "utf8")) as Result[]), asSaved).map((r) => ({ ...r, split: HALVES.get(r.id) ?? r.split })) : null;
 };
 const some = (list: (Result[] | null)[]) => list.filter((r) => r !== null);
 
@@ -60,7 +68,9 @@ const known = load(CHOSEN, "rel2-1");
 if (!known) throw new Error("Run the second release tester's inputs first.");
 if (!releaseRun) throw new Error("Run the release tester's sentences first.");
 const byId = new Map([...cases, ...blind, ...release, ...release2].map((c) => [c.id, c]));
-const verdictsOf = (all: Result[][], id: string) => all.map((run) => verdict(run.find((x) => x.id === id)!));
+const verdictsOf = (all: Result[][], id: string) => all.flatMap((run) => run.filter((x) => x.id === id).map(verdict));
+/** Rounds six to eight ran once, so they are left out where the runs are compared. */
+const inEvery = (all: Result[][]) => (r: Result) => all.every((run) => run.some((x) => x.id === r.id));
 const entry = (all: Result[][]) => (r: Result) => {
   const c = byId.get(r.id)!;
   return {
@@ -90,7 +100,7 @@ const slip = (c: Case, r: Result) =>
     ? JSON.stringify(padFor(c, r.proposal).medicines.map((m) => [m.status, m.name.text, m.strength.text, m.amount.text, m.timing.text, m.food.text, m.duration.text, m.condition.text, m.asSaid?.text ?? "", (m.steps ?? []).map((x) => x.text)]))
     : "no answer";
 const steadiness = (all: Result[][], keep: (r: Result) => boolean) => {
-  const ids = all[0].filter(keep).map((r) => r.id);
+  const ids = all[0].filter(keep).filter(inEvery(all)).map((r) => r.id);
   const everySame = (f: (r: Result) => string) => ids.filter((id) => new Set(all.map((run) => f(run.find((x) => x.id === id)!))).size === 1).length;
   return {
     cases: ids.length,
@@ -160,7 +170,7 @@ const out = {
   steady,
   mislabelled: caught,
   chain,
-  repeat: { runs: runs.map((r, i) => ({ all: summary(r), tuning: part(r, "tuning"), heldBack: part(r, "held-back"), heldBackNew: part(r, "held-back", "later"), outside: outside[i] ? summary(outside[i]) : null })) },
+  repeat: { runs: runs.map((run) => run.filter(inEvery(runs))).map((r, i) => ({ all: summary(r), tuning: part(r, "tuning"), heldBack: part(r, "held-back"), heldBackNew: part(r, "held-back", "later"), outside: outside[i] ? summary(outside[i]) : null })) },
   models,
   kinds,
   photos: Object.fromEntries(Object.entries(photos).map(([k, v]) => [k, v.map((run) => run.map(({ id, problems, ms }) => ({ id, problems, ms })))])),
@@ -178,7 +188,7 @@ const failures = (list: { id: string; kind: string; runs: string[] }[], all: Res
     .filter((r) => r.runs.some((v) => v !== "right"))
     .map((r) => {
       const seen = new Map<string, boolean>();
-      for (const run of all) for (const p of run.find((x) => x.id === r.id)!.problems) seen.set(`${p.type}: ${p.what}`, p.silent);
+      for (const run of all) for (const p of run.find((x) => x.id === r.id)?.problems ?? []) seen.set(`${p.type}: ${p.what}`, p.silent);
       return `- **${r.id}** (${r.kind}). Runs: ${r.runs.join(", ")}.${[...seen].map(([what, silent]) => `\n  - ${silent ? "Silent. " : ""}${what.replace(/\|/g, "/")}`).join("")}`;
     })
     .join("\n") || "None.";
@@ -186,7 +196,7 @@ const { all, tuning, heldBackNew, heldBackFirstRound } = out.totals;
 const now = out.outside.now;
 const rel = out.release.now;
 const medical = cases.filter((c) => c.medical);
-const count = (r: 1 | 2 | 3 | 4 | 5) => cases.filter((c) => roundOf(c.id) === r).length;
+const count = (r: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8) => cases.filter((c) => roundOf(c.id) === r).length;
 /** Fact problems start with their section, such as "complaint: ...". Anything else silent is about a medicine or the print. */
 const medicineSilent = (list: Result[]) => list.flatMap((x) => x.problems).filter((p) => p.silent && !/^(complaint|history|allergy|finding|diagnosis|test|advice|return visit|unsure)\b/.test(p.what)).length;
 const corrected = [...cases, ...blind, ...release, ...release2].filter((c) => c.corrected);
@@ -224,7 +234,7 @@ A fourth agent tested the version after that. **${TESTERS.release2.silent} of it
 
 ## Does the same visit give the same slip?
 
-One pass through a test hides a mistake that comes and goes, so every case ran ${runs.length} times.
+One pass through a test hides a mistake that comes and goes, so every case up to round five ran ${runs.length} times. Rounds six to eight ran once, to save credits.
 
 ${table(
   ["Cases", "Same medicine lines every time", "Right every time", "Silent mistake in the first run", "Silent mistake in any run"],
@@ -233,7 +243,7 @@ ${table(
 
 ## What the later rounds changed
 
-After the first release, typed visits, four blind tests and a voice test each showed new faults. ${count(2)} cases were written for round two, ${count(3)} for round three, ${count(4)} for round four and ${count(5)} for round five, in our own words, and half of each were held back.
+After the first release, typed visits, four blind tests and a voice test each showed new faults. ${count(2)} cases were written for round two, ${count(3)} for round three, ${count(4)} for round four, ${count(5)} for round five and ${count(6)} for round six, in our own words, and half of each were held back. Round seven has ${count(7)} and round eight ${count(8)}. Each was written after the fixes of the round before and run once.
 
 1. **The whole order.** Every word of an order lands in a field or stands on the line as said: "on both elbows", "not on an empty stomach", "max 3 in a week", "after the test dose".
 2. **"If" and "stop".** "Stop it if you feel giddy", "skip it if you skip the meal" and "stop five days before the operation" keep their condition. An extra dose "if BP goes above 160" no longer makes the daily one conditional.
@@ -250,6 +260,13 @@ After the first release, typed visits, four blind tests and a voice test each sh
 13. **Two people by name.** "Hema, you take cetirizine. Prabhu, you take amoxicillin" offers a page for Prabhu. A brother's syrup in the middle of his sister's visit goes to the tray, and when two are ill and nobody is named, the page asks whose it is.
 14. **A new dose for an old one.** "Mixtard 20 in the morning and 14 at night." "Make it 20 morning and 10 night." The doctor's dose is the order and the patient's is what it was.
 15. **What was meant whole.** "Do not take them together" never becomes "do not take iron", "5 days before that" brings the operation with it, and a single dose at night is once.
+16. **Two people with no capital letters.** Speech comes back in Hindi or Tamil script or all in lower case, so a person is now found by what the words do: "रिया को", "பிரியாவுக்கு", "rohan seven years", "chhote ko", "inko bhi dekh lijiye". A relative who only answers, or is told how to give it, stays out of it.
+
+Round six is about that last one, and so are seven and eight. These are the counts when each run ended:
+
+${table(["Round", "Right", "Cases with a silent mistake"], SCRIPTS.map((x) => [x.round, pct(x.right, x.cases), x.silent]))}
+
+They did not get better from one round to the next, and each one was written to be stranger than the last. On those first runs, 8 of the 32 visits with two people put the second one's medicine on the first one's page. 2 of the 34 with one person asked about a second who wasn't there. Every one of the 8 is now caught, and a new visit can still slip through.
 
 ### The faults the last tester found
 
@@ -272,7 +289,7 @@ Two mistakes would be silent if the model made them, so code checks for both. To
 
 ## The four models
 
-Under load a visitor can get any model in the app, so all four ran the final set with the same instructions. gemma4 had been left out before round four, so it has ${count(4) + count(5)} fewer cases and lacks the release tester's sentences. All are counted with today's code. The app asks the first three, in this order.
+Under load a visitor can get any model in the app, so all four ran the final set with the same instructions. gemma4 had been left out before round four, so it has ${count(4) + count(5) + count(6) + count(7) + count(8)} fewer cases and lacks the release tester's sentences. All are counted with today's code. The app asks the first three, in this order.
 
 ${table(
   ["Model", "All cases, right", "Silent cases", "New held back, right", "Silent cases", "Testers' sentences, right", "Silent cases", "No answer", "Typical", "Slowest 1 in 20"],

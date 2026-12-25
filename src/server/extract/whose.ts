@@ -2,13 +2,13 @@
 // The model is asked to say so and sometimes doesn't, so code reads the words that name who a medicine is for.
 
 type Range = { start: number; end: number };
-export type Kin = "son" | "daughter" | "child" | "mother" | "father" | "husband" | "wife" | "partner" | "grandmother" | "grandfather" | "brother" | "sister" | "in-law" | "outsider";
+export type Kin = "son" | "daughter" | "child" | "mother" | "father" | "husband" | "wife" | "partner" | "grandmother" | "grandfather" | "brother" | "sister" | "mother-in-law" | "father-in-law" | "daughter-in-law" | "son-in-law" | "sister-in-law" | "brother-in-law" | "uncle" | "aunt" | "cousin" | "outsider";
 
 /** Latin words, then whole words in Hindi, then Tamil stems as they stand before "க்கு". */
 const KIN: Record<Kin, [string, string, string]> = {
-  son: ["beta|bete|son|ladke|paiyan|payyan", "बेटा|बेटे", "பையனு|மகனு"],
-  daughter: ["beti|daughter|ladki|ponnu", "बेटी", "பொண்ணு|மகளு"],
-  child: ["bachcha|bachche|bachchi|bacche|bache|baccha|baby|child|kid|munna|munni|kuzhandhai|kulandhai|kozhandhai|kuzhanthai|pota|pote|poti|grandson|granddaughter", "बच्चा|बच्चे|बच्ची|बेबी", "குழந்தை|பேபி"],
+  son: ["beta|bete|son|boy|ladke|paiyan|payyan", "बेटा|बेटे", "பையனு|மகனு"],
+  daughter: ["beti|daughter|girl|ladki|ponnu", "बेटी", "பொண்ணு|மகளு"],
+  child: ["bachcha|bachche|bachchi|bacche|bache|baccha|baby|child|kid|munna|munni|kuzhandhai|kulandhai|kozhandhai|kuzhanthai|pota|pote|poti|grandson|granddaughter", "बच्चा|बच्चे|बच्ची|बेबी|पोते|पोती|नाती", "குழந்தை|பேபி|பேரனு|பேத்தி"],
   mother: ["mummy|mumma|mamma|mummyji|mom|mum|mother|maa|mataji|maaji|amma", "मम्मी|माँ|मां|माताजी", "அம்மாவு"],
   father: ["papa|papaji|dad|daddy|father|pitaji|babuji|appa", "पापा|पिताजी", "அப்பாவு"],
   husband: ["husband|pati|patidev|kanavar|purushan|gharwale", "पति|हस्बैंड", "கணவரு|புருஷனு|ஹஸ்பண்டு|வீட்டுக்காரரு"],
@@ -19,8 +19,16 @@ const KIN: Record<Kin, [string, string, string]> = {
   brother: ["bhai|brother|anna|thambi", "भाई", "அண்ணனு|தம்பி"],
   // "Sister" alone is the nurse.
   sister: ["behen|behan|bahen|didi|akka|thangachi|your sister|my sister|her sister|his sister", "बहन|दीदी", "அக்காவு|தங்கச்சி"],
-  "in-law": ["saas|sasur|bahu|damaad|mother-in-law|father-in-law|daughter-in-law|son-in-law", "सास|ससुर|बहू", "மாமியாரு|மாமனாரு"],
-  outsider: ["neighbour|neighbor|padosi|padosan|maid|naukar|naukrani|driver|friend|dost", "पड़ोसी|दोस्त", ""],
+  "mother-in-law": ["saas|saasu maa|mother-in-law|mother in law|maamiyaar", "सास", "மாமியாரு"],
+  "father-in-law": ["sasur|sasurji|father-in-law|father in law|maamanaar", "ससुर", "மாமனாரு"],
+  "daughter-in-law": ["bahu|daughter-in-law|daughter in law|marumagal", "बहू|बहु", "மருமகளு"],
+  "son-in-law": ["damaad|jamai|son-in-law|son in law|marumagan", "दामाद", "மருமகனு"],
+  "sister-in-law": ["bhabhi|bhabhiji|nanad|sister-in-law|sister in law", "भाभी|ननद", "அண்ணி"],
+  "brother-in-law": ["jija|jijaji|devar|brother-in-law|brother in law", "जीजा|जीजाजी|देवर", "மச்சானு"],
+  uncle: ["chacha|chachaji|uncle|tauji", "चाचा|चाचाजी|अंकल|ताऊजी|मामा", "மாமாவு|சித்தப்பாவு|பெரியப்பாவு"],
+  aunt: ["chachi|chachiji|aunty|aunt|auntie|mausi|bua", "चाची|आंटी|मौसी|बुआ|मामी", "சித்தி|அத்தை|பெரியம்மாவு"],
+  cousin: ["cousin|nephew|niece|bhatija|bhatiji|bhanja|bhanji", "भतीजा|भतीजी|भतीजे|भांजा|भांजी|भांजे", ""],
+  outsider: ["roommate|colleague|saheli|neighbour|neighbor|padosi|padosan|maid|naukar|naukrani|driver|friend|dost", "पड़ोसी|दोस्त|सहेली", ""],
 };
 const ALL = Object.keys(KIN) as Kin[];
 const names = (i: 0 | 1 | 2) => ALL.flatMap((k) => KIN[k][i].split("|")).filter(Boolean).sort((a, b) => b.length - a.length).join("|");
@@ -32,7 +40,7 @@ const kinOf = (word: string): Kin | undefined => {
   return ALL.find((k) => KIN[k].some((words) => words && words.split("|").includes(w)));
 };
 
-export const [KIN_LATIN, kinWord] = [LATIN, kinOf];
+export const [KIN_LATIN, KIN_WORDS, kinWord] = [LATIN, `${LATIN}|${HINDI}`, kinOf];
 
 export type For = Range & {
   /** Who is told: the one listening, somebody named, or two at once. "them" is he, she, inko: the one the visit is about. */
@@ -44,10 +52,10 @@ export type For = Range & {
   after: boolean;
 };
 
-const TAKE = new RegExp(`${W}(?:lo|loge|lena|leni|lene|lein|lenge|le|lijiye|lijiyega|leti|lete|khao|khaiye|khana|khani|kha|piyo|pijiye|peena|take|takes|taking|have|start|saapidunga|saapdunga|saaptunga|podunga|pottukonga|edunga|eduthukonga|लो|लेना|लेनी|लीजिए|ले|खाना|खाइए|சாப்பிடுங்க|எடுங்க|எடுத்துக்கோங்க|போடுங்க|போட்டுக்கோங்க)${E}`, "iu");
-const GIVE = new RegExp(`${W}(?:de|dena|deni|dein|dijiye|dijiyega|dete|deti|pila\\p{L}*|khila\\p{L}*|laga\\p{L}*|give|giving|apply|put|kudunga|kodunga|kudukkanum|kuduthidunga|देना|देनी|दीजिए|दे|पिला\\p{L}*|खिला\\p{L}*|लगा\\p{L}*|குடுங்க|கொடுங்க|குடுத்திடுங்க|கொடுத்திடுங்க)${E}|${W}(?:do|दो)\\s*[.!।]*$`, "iu");
+export const TAKE = new RegExp(`${W}(?:lo|loge|lena|leni|lene|lein|lenge|le|lijiye|lijiyega|leti|lete|khao|khaiye|khana|khani|kha|piyo|pijiye|peena|take|takes|taking|have|start|saapidunga|saapdunga|saaptunga|podunga|pottukonga|edunga|eduthukonga|लो|लेना|लेनी|लीजिए|ले|खाना|खाइए|சாப்பிடுங்க|எடுங்க|எடுத்துக்கோங்க|போடுங்க|போட்டுக்கோங்க)${E}`, "iu");
+export const GIVE = new RegExp(`${W}(?:de|dena|deni|dein|dijiye|dijiyega|dete|deti|pila\\p{L}*|khila\\p{L}*|laga\\p{L}*|give|giving|apply|put|kudunga|kodunga|kudukkanum|kuduthidunga|देना|देनी|दीजिए|दे|पिला\\p{L}*|खिला\\p{L}*|लगा\\p{L}*|குடுங்க|கொடுங்க|குடுத்திடுங்க|கொடுத்திடுங்க)${E}|${W}(?:do|दो)\\s*[.!।]*$`, "iu");
 /** "Papa ko bolna", "not for children" and "good for the baby" name somebody and order them nothing. */
-const TOLD = new RegExp(`^\\s*(?:ji\\s+)?(?:ko\\s+)?(?:bhi\\s+)?(?:bol|bata|keh|kah|puch|pooch|dikha|lekar|leke|bula|solla|sollu|kelu|kaattu|mat|nahi|na${E}|ke haath|से|बोल|बता|मत|safe|good|achh?[aie]|zaroori|theek)`, "iu");
+export const TOLD = new RegExp(`^\\s*(?:ji\\s+)?(?:ko\\s+)?(?:bhi\\s+)?(?:bol|bata|keh|kah|puch|pooch|dikha|lekar|leke|bula|solla|sollu|kelu|kaattu|mat${E}|nahi|na${E}|ke haath|से${E}|बोल|बता|मत${E}|safe|good|achh?[aie]|zaroori|theek)`, "iu");
 const REFUSED = new RegExp(`${W}(?:not|never|don['’]?t|do not|isn['’]?t|as|like|good|safe|bad|ask|tell|call|bring)\\s+(?:it\\s+)?$`, "iu");
 
 const BOTH = new RegExp(
@@ -57,13 +65,13 @@ const BOTH = new RegExp(
 const LISTENER: [RegExp, boolean][] = [
   // "Mummy aap khud ke liye", "for yourself".
   [new RegExp(`(?:${W}(${LATIN})[\\s,]+(?=aap|khud|apn))?${W}(?:(?:aap|tum|you)\\s+)?(?:khud|apne|apni)\\s+(?:ke\\s+)?liye(?:\\s+bhi)?${E}|${W}(?:आप\\s+)?(?:खुद|अपने)\\s+(?:के\\s+)?लिए${E}|${W}for\\s+(?:you\\s+)?yourself${E}`, "giu"), false],
-  [new RegExp(`(?:^|[,;:.]\\s*|${W}(?:and|also|then)\\s+(?:one\\s+)?)for you(?=\\s*(?:[,:]|too|also|as well|\\d|\\p{Lu}))(?!\\s*,?\\s*to\\b)`, "giu"), false],
+  [new RegExp(`(?:^|[,;:.]\\s*|${W}(?:and|also|then)\\s+(?:one\\s+)?)for you${E}(?=\\s*(?:[,:]|too|also|as well|\\d|\\p{Lu}))(?!\\s*,?\\s*to\\b)`, "giu"), false],
   [new RegExp(`${W}(?:ungalukkum|unakkum|ungalukkaga|உங்களுக்கும்|உங்களுக்காக)${E}`, "giu"), false],
   [new RegExp(`${W}(?:ungalukku|unakku|உங்களுக்கு)${E}(?!.{0,40}(?:ezhudh|solr|solli|theri|puri|tharen|varum|எழுத|சொல்|தெரி|புரி))`, "giu"), false],
   // These need a verb of taking, because "aap bhi de dena" is about giving.
   [new RegExp(`${W}(?:aap|tum|आप|तुम)\\s+(?:bhi|भी|khud|खुद)${E}|${W}you\\s+(?:also|too|yourself)${E}|${W}(?:neengalum|neeyum|நீங்களும்|நீயும்)${E}`, "giu"), true],
   // "Mummy, aap Shelcal lo" speaks to her, and "mummy, aap ise raat ko dena" speaks to her about the child.
-  [new RegExp(`${W}(?:(${LATIN})|(${HINDI})|(அம்மா|அப்பா|பாட்டி|தாத்தா))(?:\\s+ji)?[\\s,]+(?:aap|tum|you|neenga|आप|तुम|நீங்க)${E}`, "giu"), true],
+  [new RegExp(`${W}(?:(${LATIN})|(${HINDI})|(அம்மா|அப்பா|பாட்டி|தாத்தா))(?:\\s+(?:ji|जी))?[\\s,]+(?:aap|tum|you|neenga|आप|तुम|நீங்க)${E}`, "giu"), true],
 ];
 const NAMED: [RegExp, boolean][] = [
   [new RegExp(`${W}(?:(${LATIN})(?:\\s*ji)?\\s+(?:ko|ke\\s+liye)|(${HINDI})(?:\\s*जी)?\\s+(?:को|के\\s+लिए))(?:\\s+(?:bhi|भी))?${E}`, "giu"), false],
@@ -75,6 +83,10 @@ const NAMED: [RegExp, boolean][] = [
 ];
 const THEM = new RegExp(`${W}(?:inko|unko|isko|usko|inhe|unhe|inke liye|unke liye|iske liye|uske liye|for (?:him|her|them)|give (?:him|her)|avanukku|avalukku|avarukku|avangalukku|इनको|उनको|इसको|उसको|इन्हें|उन्हें|इनके लिए|அவனுக்கு|அவளுக்கு|அவருக்கு|அவங்களுக்கு)${E}`, "giu");
 const ALSO = new RegExp(`${W}(?:bhi|भी|too|also|as well)${E}|(?:kk?um|க்கும்|neengalum|நீங்களும்)$`, "iu");
+
+const CALLED = new RegExp(`(?:^|[,;:।.]\\s*|${W}(?:bataiye|haan|namaste|hello|aaiye|बताइए|हां|हाँ|नमस्ते|आइए)\\s+)(${LATIN}|${HINDI})\\s+(?:ji|sahab|saab|sahib|जी|साहब)(?=\\s*(?:[,;.।?!]|$|(?:aap|आप)${E}))`, "giu");
+/** Relations somebody is called by: "bhabhi ji, ..." and "भाई साहब, आप ...". */
+export const calledBy = (text: string): Kin[] => [...text.matchAll(CALLED)].map((m) => kinOf(m[1])!).filter(Boolean);
 
 /** Everybody a stretch of words orders something for, in the order said. */
 export function recipients(text: string): For[] {
@@ -133,13 +145,13 @@ export function about(words: string): { kin: Kin[]; third: boolean } {
 
 const YOUNG: Kin[] = ["son", "daughter", "child"];
 /** A doctor calls any older woman "mataji" or "amma", whatever she is to the one who brought her. */
-const ELDERS: Kin[][] = [["mother", "grandmother", "in-law"], ["father", "grandfather", "in-law"], ["husband", "wife", "partner"]];
-const alike = (a: Kin, b: Kin) => a === b || (YOUNG.includes(a) && b === "child") || (YOUNG.includes(b) && a === "child") || ELDERS.some((g) => g.includes(a) && g.includes(b) && !(a === "husband" && b === "wife") && !(a === "wife" && b === "husband"));
+const ELDERS: Kin[][] = [["mother", "grandmother", "mother-in-law", "aunt"], ["father", "grandfather", "father-in-law", "uncle"], ["husband", "wife", "partner"], ["wife", "sister-in-law"], ["husband", "brother"]];
+export const sameKin = (a: Kin, b: Kin) => a === b || (YOUNG.includes(a) && b === "child") || (YOUNG.includes(b) && a === "child") || ELDERS.some((g) => g.includes(a) && g.includes(b) && !(a === "husband" && b === "wife") && !(a === "wife" && b === "husband"));
 
 export type Whose = "patient" | "other" | "unclear" | "both";
-/** Whose each medicine is. `null` in means nobody was named, and that is the patient. */
-export function whose(orders: (For | null)[], patient: Patient): Whose[] {
-  const isPatient = (k: Kin) => [...patient.kin].some((p) => alike(p, k));
+/** Whose each medicine is. `null` in means nobody was named, and that is the patient. `hasOwn` says another order already names the patient. */
+export function whose(orders: (For | null)[], patient: Patient, hasOwn = false): Whose[] {
+  const isPatient = (k: Kin) => [...patient.kin].some((p) => sameKin(p, k));
   const known = patient.kin.size > 0;
   const firstKin = orders.find((o) => o?.kind === "kin" && !o.also)?.kin;
   const others = (o: For | null) => orders.filter((x) => x !== o);
@@ -147,7 +159,8 @@ export function whose(orders: (For | null)[], patient: Patient): Whose[] {
     if (!o || o.kind === "them") return "patient";
     if (o.kind === "both") return "both";
     if (o.kind === "listener") {
-      if (o.kin && isPatient(o.kin)) return "patient";
+      // "Beta, aap ye lena" is said to a daughter too.
+      if (o.kin && (isPatient(o.kin) || (YOUNG.includes(o.kin) && (patient.child || YOUNG.some((k) => patient.kin.has(k)))))) return "patient";
       if (known || patient.third || patient.child) return "other";
       return !patient.self && others(o).some((x) => x?.kind === "them" || (x?.kind === "kin" && !x.also)) ? "other" : "patient";
     }
@@ -160,10 +173,13 @@ export function whose(orders: (For | null)[], patient: Patient): Whose[] {
     if (YOUNG.includes(kin)) return "patient";
     if (firstKin && YOUNG.includes(firstKin)) return "other";
     if (others(o).some((x) => !x || x.kind === "listener")) return "unclear";
-    return firstKin && alike(firstKin, kin) ? "patient" : "other";
+    return firstKin && sameKin(firstKin, kin) ? "patient" : "other";
   });
+  // "Beti ko ..., bete ko ...": both were brought, and the page is for the first.
+  const first = orders.find((o, i) => o?.kind === "kin" && out[i] === "patient")?.kin;
+  for (const [i, o] of orders.entries()) if (first && o?.kind === "kin" && out[i] === "patient" && !sameKin(first, o.kin!)) out[i] = "unclear";
   // When nothing is left for the patient, the guess about who that is may be wrong, so the doctor is asked.
-  return out.includes("patient") || out.includes("both") ? out : out.map((w, i) => (w === "other" && orders[i]?.kind === "kin" && !orders[i]!.also && orders[i]!.kin !== "outsider" ? "unclear" : w));
+  return hasOwn || out.includes("patient") || out.includes("both") ? out : out.map((w, i) => (w === "other" && orders[i]?.kind === "kin" && !orders[i]!.also && orders[i]!.kin !== "outsider" ? "unclear" : w));
 }
 /** "Husband ko bhi de dena", with no medicine in it, hands on the order before it. */
 export const handsOn = (text: string) => TAKE.test(text) || GIVE.test(text);

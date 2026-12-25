@@ -8,8 +8,9 @@ import { find, locate as placesOf, plain } from "@/domain/text";
 import { calledAway, doubtOf, gradeIn, greets, hasCondition, isIllness, isSideEffect, lengthOf, lengthSaid, listLabels, namesTest, nextVisit, onlyPosing, resultIn, saysBye, sayTime, sentences, states, triedIt, unsaid } from "./backed";
 import { locate, locateMost, pattern, type Line, type Span } from "./locate";
 import { ageIn, isTodays, nameSaid, nextHeader, pairIn, personIn, sexIn, sexSaid, weightIn, type Pair } from "./person";
-import { bothIll, namedFor, peopleIn, samePerson, type Person } from "./people";
-import { about, goesWithLeft, handsOn, recipients, whose, type For, type Patient } from "./whose";
+import { alsoIll, bothIll, meToo, namedFor, peopleIn, samePerson, seenToo, sightFor, weBoth, type Person } from "./people";
+import { sights, takesIt } from "./sights";
+import { about, calledBy, sameKin, goesWithLeft, handsOn, recipients, whose, type For, type Patient } from "./whose";
 import { PART_OF_DAY, SOS, asksDose, asksWhatTaken, dayDoses, daysOf, exceptionIn, howLongBefore, isLength, isOn, namesDose, onceOnly, pointsBack, saysTaken, setsDose, twoStrengths } from "./dose";
 import { beforeVerb, deniesAllergy, forbidden, isReason, isRemark, limits, lostNo, nameLeft, opensWithIf, refers, tells, unused, vaccineDate } from "./whole";
 
@@ -108,6 +109,10 @@ export type Dropped = { what: string; words: string };
 
 export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Proposal; dropped: Dropped[] } {
   const proposal = emptyProposal();
+  // "Thathavukku Telma, paattikku Glycomet": the model sometimes calls every order somebody else's. A page can't be about nobody, so
+  // they are read as orders and `forWhom` says whose.
+  const given = (m: WireMedicine) => m.act === "other" && m.by !== "patient" && m.q.some((q) => !saysTaken(q) && recipients(q.replace(/^\s*\d+\s*\|/, "")).some((f) => f.kind === "kin" && !f.also && f.kin !== "outsider"));
+  if (!reply.meds.some((m) => (DECISIONS as string[]).includes(m.act))) reply = { ...reply, meds: reply.meds.map((m) => (given(m) ? { ...m, act: "start", by: "doctor" } : m)) };
   const dropped: Dropped[] = [];
   const texts = new Map(lines.map((l) => [l.segment.id, l.segment]));
 
@@ -143,6 +148,14 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
   const pair: Pair | null = pairIn(said.map((x) => x.text), (i, at) => allNames.some((n) => n.segmentId === said[i].span.segmentId && Math.abs(n.start - said[i].span.start - at) <= 12 && /^\W*(?:(?:tab|cap|syp|inj|syrup|tablet|capsule|injection)\b\W*)?$/i.test(texts.get(n.segmentId)!.text.slice(said[i].span.start + at, n.start))));
   const next = nextPatientAt();
   if (next) proposal.newPatientAt = slice(onlyPlace(next));
+  // "... for three days rohan seven years has cough give ...": the next patient begins inside the sentence, so it is two.
+  const shared = next ? said.findIndex((x) => x.span.segmentId === next.segmentId && x.span.start < next.start && next.start < x.span.end) : -1;
+  if (next && shared >= 0) {
+    const { line, text, span } = said[shared];
+    const cut = next.start - span.start;
+    said.splice(shared, 1, { line, text: text.slice(0, cut), span: { ...span, end: next.start } }, { line, text: text.slice(cut), span: { ...span, start: next.start } });
+    away.splice(shared, 0, away[shared]);
+  }
   const isLater = (s: Span) => !!next && inOrder(s, next) >= 0;
   /** This patient's words only. */
   const findAll = (raw: string[]) => raw.map(cite).filter((s): s is Span => s !== null && !isLater(s));
@@ -177,34 +190,66 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
    * "Hema, you take cetirizine. Prabhu, you take amoxicillin." Once two people are named, an order is for the one it names,
    * and one that names nobody goes with the order before it. When the second person's orders all come after the first's,
    * that is where the next visit starts. When they are mixed, or it isn't sure who is who, each one says whose it is.
+   * `loose` is the sentence after which an order that names nobody may be either one's, and `they` the one after which "inko" may be the other.
    */
-  function byPerson(): { patient: Person | null; next: Span | null; whose: Map<number, "patient" | "other" | "unclear">; unsettled: boolean } | null {
+  function byPerson(): { patient: Person | null; next: Span | null; whose: Map<number, "patient" | "other" | "unclear">; loose: number; they: number; you: number } | null {
     const texted = said.map((x) => x.text);
     const inMeds = (w: string) => reply.meds.some((m) => letters(m.name) === letters(w) || letters(m.name).startsWith(letters(w)));
-    const all = peopleIn(texted, inMeds, reply.patient?.name ?? null);
+    const shown = texted.map((s) => sights(s, inMeds));
+    const all = peopleIn(texted, inMeds, reply.patient?.name ?? null, shown);
+    const [both, too] = [bothIll(texted), seenToo(texted)];
+    const speaks = speaksForSelf() || weBoth(texted);
+    const mother = meToo(texted);
+    const you = mother < 0 ? Infinity : mother;
     const homeOf = (s: Span) => said.findIndex((x) => x.span.segmentId === s.segmentId && x.span.start <= s.start && s.start < x.span.end);
     const orders = reply.meds
       .map((m, n) => ({ m, n, at: nameAt[n] }))
-      .filter((o): o is typeof o & { at: Span } => !!o.at && homeOf(o.at) >= 0 && ((DECISIONS as string[]).includes(o.m.act) || o.m.act === "other") && o.m.by !== "patient" && o.m.by !== "relative")
+      .filter((o): o is typeof o & { at: Span } => !!o.at && homeOf(o.at) >= 0 && ((DECISIONS as string[]).includes(o.m.act) || o.m.act === "other" || o.m.act === "taking") && o.m.by !== "patient" && o.m.by !== "relative")
       .sort((a, b) => inOrder(a.at, b.at));
+    // "Choti behen ko bhi hai doctor", said after the first order or by the patient: "usko" from there on may be the sister.
+    const late = alsoIll(texted).find((i) => speaks || orders.some((o) => homeOf(o.at) < i)) ?? Infinity;
+    const [loose, they] = [both ? -1 : too >= 0 ? too : Infinity, too >= 0 ? Math.min(too, late) : late];
+    const toYou = new Set<number>();
     const settled: { n: number; at: Span; person: Person | null; from: Span | null }[] = [];
     for (const o of orders) {
       const home = said[homeOf(o.at)];
       const [start, end] = [o.at.start - home.span.start, o.at.end - home.span.start];
-      const hit = namedFor(home.text, { start, end }, all);
+      const i = homeOf(o.at);
+      const others = (p: Person) => settled.some((x) => x.person && x.person !== p);
+      const asked = recipients(home.text);
+      const kin = asked.filter((f) => f.kind === "kin" && f.end <= start).at(-1);
+      const seen = [namedFor(home.text, { start, end }, all), sightFor(home.text, { start, end }, shown[i], all, others)].filter((h) => h !== null).sort((a, b) => Number(b.start < start) - Number(a.start < start) || b.start - a.start)[0];
+      // "Riya ko khaansi hai, uski maa ko Shelcal": the nearer one counts. "Bade bete ko" is one person said twice.
+      const hit = seen && kin && seen.start < kin.start && !shown[i].some((s) => s.start < kin.end && kin.start < s.end) && kin.start < start ? null : (seen ?? null);
       // "And your husband, ..." is Prabhu once he has a name.
-      const kin = hit ? null : recipients(home.text).filter((f) => f.kind === "kin" && f.end <= start).at(-1);
-      const byKin = kin && all.find((p) => p.kin === kin.kin);
-      const from = hit?.start ?? (byKin ? kin.start : undefined);
+      const byKin = !hit && kin ? all.find((p) => p.kin === kin.kin) : undefined;
       // "For him" and "for yourself" say something this can't settle.
-      const open = !hit && !byKin && recipients(home.text).some((f) => f.end <= start || f.after);
-      settled.push({ n: o.n, at: o.at, person: hit?.person ?? byKin ?? (open ? null : settled.at(-1)?.person) ?? null, from: from === undefined ? null : { segmentId: home.span.segmentId, start: home.span.start + from, end: home.span.end } });
+      const open = !hit && !byKin && (asked.some((f) => f.end <= start || f.after) || (i > you && YOU_TAKE.test(home.text.slice(0, start))));
+      // "Riya, six years, twenty kilos." and then her medicines.
+      const heading = hit || byKin || open ? null : headingFor(i, others);
+      const from = hit?.start ?? (byKin ? kin!.start : undefined);
+      const span = from === undefined ? (heading?.span ?? null) : { segmentId: home.span.segmentId, start: home.span.start + from, end: home.span.end };
+      if (!hit && !byKin && TO_YOU.test(home.text.slice(Math.max(0, ...orders.filter((x) => homeOf(x.at) === i && x.at.end <= o.at.start).map((x) => x.at.end - home.span.start)), start))) toYou.add(o.n);
+      settled.push({ n: o.n, at: o.at, person: hit?.person ?? byKin ?? heading?.person ?? (open ? null : settled.at(-1)?.person) ?? null, from: span });
     }
+    // "Aapko Dolo. Reena ko Cetzine.": one is spoken to and one is spoken of, so they are two.
+    const spokenOf = toYou.size > 0 && settled.some((s) => s.from && !toYou.has(s.n) && SPOKEN_OF.test(texts.get(s.from.segmentId)!.text.slice(s.from.start, s.at.start)));
+    if (spokenOf) for (const s of settled) if (toYou.has(s.n)) s.person = null;
     const named = new Set(settled.map((s) => s.person).filter((p) => p !== null));
-    if (!named.size) return bothIll(texted) ? { patient: null, next: null, whose: new Map(), unsettled: true } : null;
+    if (!named.size) {
+      const second = (both ? youAndYou() : null) ?? turn();
+      return second || loose < Infinity || they < Infinity || you < Infinity ? { patient: null, next: second, whose: new Map(), loose: second ? Infinity : loose, they, you } : null;
+    }
     const model = reply.patient?.name ? all.find((p) => samePerson(p.name, reply.patient!.name!) && !(p.sex && reply.patient!.sex && p.sex !== reply.patient!.sex)) : undefined;
-    const patient = all.find((p) => named.has(p) || p === model)!;
-    if ([...named].every((p) => p === patient)) return null;
+    // "Mujhe khaansi hai, aur meri biwi Fatima ko bhi": the one who speaks is the patient, by name or without one.
+    const mine = !model && speaks;
+    // "Glycomet chalu rakho." "Inko bhi dekh lo." "Ramesh ji ko Ascoril.": he came in after hers was ordered.
+    const joined = Math.min(too < 0 ? Infinity : too, late);
+    const cameLater = !model && settled.some((s) => !s.person && homeOf(s.at) < joined) && [...named].every((p) => p.first >= joined);
+    const patient = cameLater || (mine && [...named].every((p) => p.kin && !p.self) && !all.some((p) => p.self)) ? null : (all.find((p) => (named.has(p) && p.name !== "second") || p === model || (!model && p.self && p.seen)) ?? null);
+    // "Riya ko khaansi hai, Rahul ko bukhar. Ascoril 5 ml. Rahul ko Calpol.": two are ill, and the first order names neither.
+    const open = settled.some((s) => !s.person) && (both || all.filter((p) => p.seen && !p.minder).length > 1);
+    if ([...named].every((p) => p === patient)) return open || spokenOf || loose < Infinity || they < Infinity || you < Infinity ? { patient, next: null, whose: new Map([...settled.filter((s) => s.person).map((s) => [s.n, "patient"] as const), ...(spokenOf ? [...toYou].map((n) => [n, "unclear"] as const) : [])]), loose: open ? -1 : loose, they, you } : null;
     const isOther = (p: Person | null) => p !== null && p !== patient;
     const whose = new Map(settled.filter((s) => s.person).map((s) => [s.n, isOther(s.person) ? (s.person!.known ? "other" : "unclear") : "patient"] as const));
     const first = settled.findIndex((s) => isOther(s.person));
@@ -213,9 +258,40 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     const home = said[homeOf(at.at)].span;
     // Two orders in one sentence are cut where the second person is named.
     const shared = settled.slice(0, first).some((s) => homeOf(s.at) === homeOf(at.at));
-    return { patient, next: apart && at.from ? (shared ? at.from : home) : null, whose, unsettled: false };
+    const opens = at.from && (shared ? at.from : inOrder(at.from, home) < 0 ? at.from : home);
+    return { patient, next: apart ? opens : null, whose, loose: open ? -1 : loose, they, you };
+
+    /** The one person the sentences since the last order are about. */
+    function headingFor(i: number, others: (p: Person) => boolean): { person: Person; span: Span } | null {
+      for (let j = i - 1; j >= Math.max(0, i - 3) && !orders.some((o) => homeOf(o.at) === j); j--) {
+        const end = texted[j].length;
+        // "Meri biwi Fatima ko bhi" hands her nothing, and "Riya ke liye." alone opens her list.
+        const own = shown[j].filter((s) => !s.call && !s.intro && (s.ill || s.age !== null || s.kg !== null || (s.to && !s.also && !/[\p{L}\p{N}]/u.test(texted[j].slice(s.end)))));
+        const hits = own.map((s) => sightFor(texted[j], { start: end, end }, [s], all, others)).filter((h) => h !== null);
+        const one = new Set(hits.map((h) => h.person));
+        if (one.size === 1 && hits[0].person.known) return { person: hits[0].person, span: said[j].span };
+        if (one.size) return null;
+      }
+      return null;
+    }
+    /** "Aap dono baithiye. Pehle aap." Then an order, and "ab aap bataiye": the other one's turn. */
+    function turn(): Span | null {
+      const pair = texted.findIndex((s) => DUO.test(s));
+      const i = pair < 0 ? -1 : texted.findIndex((s, j) => j > pair && YOUR_TURN.test(s) && orders.some((o) => homeOf(o.at) < j) && orders.some((o) => homeOf(o.at) >= j));
+      return i < 0 ? null : said[i].span;
+    }
+    /** "Aap Cetzine lijiye. Aur aap Azithral lijiye.", said to two people who are both ill. */
+    function youAndYou(): Span | null {
+      const told = orders.map((o) => ({ i: homeOf(o.at), at: o.at })).filter(({ i, at }) => YOU_TAKE.test(texted[i].slice(0, at.start - said[i].span.start)) && takesIt(texted[i]) === "takes");
+      const second = told.find(({ i }) => i !== told[0].i);
+      return second ? said[second.i].span : null;
+    }
   }
 
+  /** "Mujhe khaansi hai", with no question mark: the one who speaks is the one who is ill. */
+  function speaksForSelf(): boolean {
+    return said.some(({ text: s }) => !/[?？]\s*$/.test(s) && meToo([s]) < 0 && !!find(plain(s), "mujhe|mujhko|मुझे|मुझको|enakku|எனக்கு|i have|i've|i am having|i'm having") && conceptsIn(s).length > 0);
+  }
   /** Makes a quote long enough to be found in one place only, because two visits can open with the same "good morning". */
   function onlyPlace(s: Span): Span {
     const text = texts.get(s.segmentId)!.text;
@@ -340,7 +416,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     const age = (p?.age ? ageIn(p.age) : null) ?? personIn(said.filter((x) => !isLater(x.span)).map((x) => x.text)).age;
     const child = age !== null && age < 13;
     const third = seen.some((x) => x.third) || reply.complaints.some((f) => f.by === "relative" && f.who !== "other");
-    return { kin, third, child, self: !third && !child && !kin.size && (age !== null || reply.complaints.some((f) => f.by === "patient" && f.who !== "other")) };
+    return { kin, third, child, self: !third && !child && !kin.size && (age !== null || speaksForSelf() || reply.complaints.some((f) => f.by === "patient" && f.who !== "other")) };
   }
 
   /**
@@ -395,7 +471,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
     };
     const orders = medicines.map((m, n) => ({ m, n })).filter(({ m }) => DECISIONS.includes(m.action) && !m.about && !isNext(m) && !theirs.has(m));
     const named = orders.map(({ m, n }) => find1(m, n));
-    const answers = whose(named.map((f) => (f?.handedOn ? null : f)), patient);
+    const answers = whose(named.map((f) => (f?.handedOn ? null : f)), patient, theirs.size > 0);
     const isOther = (f: For) => whose([f, null], patient)[0] !== "patient";
     for (const [k, { m }] of orders.entries()) {
       const f = named[k];
@@ -418,7 +494,34 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       }
     }
     // Two people are ill and nobody has said whose this is.
-    if (people?.unsettled) for (const [k, { m }] of orders.entries()) if (!named[k] && !handedOn.some((h) => h.m === m)) m.about = "unclear";
+    const after = (m: ProposedMedicine, i: number) => homeOf(taken.get(m)![0]) > i;
+    // "Behen ji, aap Montair lena" is not Mohan's when Mohan has his own.
+    const hers = (f: For | null) => f?.kind === "listener" && !!f.kin && theirs.size > 0;
+    if (people) for (const [k, { m }] of orders.entries()) if (after(m, people.loose) && (!named[k] || hers(named[k])) && !m.about && !handedOn.some((h) => h.m === m)) m.about = "unclear";
+    // "Bataiye bhabhi ji" and her tablet, then "bhai sahab, aap Telma lijiye": two were spoken to, and each got something.
+    const calls = said.map((x) => calledBy(x.text));
+    for (const [k, { m }] of orders.entries()) {
+      const i = homeOf(taken.get(m)![0]);
+      if (i < 0) continue;
+      const before = calls.slice(0, i).flat();
+      if (k > 0 && !m.about && calls[i].some((c) => before.length > 0 && before.every((b) => !sameKin(b, c))) && takesIt(said[i].text) === "takes") m.about = "unclear";
+    }
+    // "Inko bhi dekh lijiye. Beti ko Ascoril. Inke liye Myospaz.": the last may be for the one who came along.
+    const others = (k: number) => named.some((f, j) => j < k && f?.kind !== "them") || theirs.size > 0;
+    for (const [k, { m }] of orders.entries()) if (named[k]?.kind === "them" && !m.about && others(k) && THIS_ONE_TOO.test(texts.get(named[k]!.span.segmentId)!.text.slice(named[k]!.span.start))) m.about = "unclear";
+    // "Beti ko Calpol. Aur aap Ascoril lijiye.", said to a mother who has it too.
+    const lead = (m: ProposedMedicine) => {
+      const [name, home] = [taken.get(m)![0], said[homeOf(taken.get(m)![0])]];
+      // A photo is nobody's speech.
+      if (!home) return "";
+      return texts.get(name.segmentId)!.text.slice(Math.max(home.span.start, ...namedAt.filter((n) => n.segmentId === name.segmentId && n.end <= name.start).map((n) => n.end)), name.start);
+    };
+    const toYou = (m: ProposedMedicine) => YOU_TAKE.test(lead(m)) && takesIt(said[homeOf(taken.get(m)![0])].text) !== "gives";
+    if (people && (theirs.size || named.some((f) => f?.kind === "kin"))) for (const [k, { m }] of orders.entries()) if (after(m, people.you) && named[k]?.kind !== "kin" && !m.about && toYou(m)) m.about = "unclear";
+    // Both are ill, and "ungalukku Dolo, avarukku Azithral" gives each their own, or "aapko Dolo, Reena ko Cetzine" does.
+    const two = named.some((f) => f?.kind === "them") && orders.some(({ m }) => toYou(m));
+    for (const [k, { m }] of orders.entries()) if (m.about !== "unclear" && (people?.loose === -1 && two && (named[k]?.kind === "them" || (toYou(m) && !named[k]?.kin)))) Object.assign(m, { about: "unclear", action: m.action === "taking" ? "start" : m.action });
+    if (people) for (const [k, { m }] of orders.entries()) if (after(m, people.they) && named[k]?.kind === "them" && !m.about) m.about = "unclear";
     // "Husband ko bhi de dena", in a sentence of its own, belongs to the order before it.
     for (const [i, x] of said.entries()) {
       if (isLater(x.span) || inOne(i).length || /[?？]\s*$/.test(x.text) || medicines.some((m) => m.about && !again(m) && m.quotes.some((q) => within(q, x.span)))) continue;
@@ -461,6 +564,9 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
   function toMedicine(given: WireMedicine, index: number): ProposedMedicine | null {
     const spans = findSome(given.q);
     if (!spans.length) return null;
+    // "Ascoril 10 ml" with the 10 ml as its strength: a spoonful is an amount.
+    const spoon = /^ (\d+(?:\.\d+)?) ml $/.exec(plain(given.strength ?? ""));
+    if (spoon && !given.amount && Number(spoon[1]) <= 30) given = { ...given, amount: given.strength, strength: null };
     const answer = newDose(given, spans);
     const m = answer ? { ...given, act: "change" as const, was: answer.was ?? given.was, ...answer.now } : retimed(given, [...spans].sort(inOrder).map((s) => slice(s).quote));
 
@@ -670,9 +776,9 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
       if (!home || m.act === "stop" || (m.act === "taking" && !ordered)) return null;
       // The patient's sentence holds the old dose, so what follows the name there is no part of the order.
       if (answer) return answer.order;
-      const next = allNames.filter((x) => x.segmentId === named!.segmentId && x.start >= named!.end && x.start < home.span.end).sort(inOrder)[0];
+      const follows = allNames.filter((x) => x.segmentId === named!.segmentId && x.start >= named!.end && x.start < home.span.end).sort(inOrder)[0];
       const text = texts.get(named!.segmentId)!.text;
-      return { segmentId: named!.segmentId, start: named!.end, end: next ? beforeVerb(text, named!.end, next.start) : home.span.end };
+      return { segmentId: named!.segmentId, start: named!.end, end: follows ? beforeVerb(text, named!.end, follows.start) : home.span.end };
     }
     /** "20 units at bedtime, but if the sugar is under 100 take only 14", also when it comes in the next sentence. */
     function exception(): boolean {
@@ -895,7 +1001,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
         const dose = numbersIn(words).find((x) => x.kind === "strength" || x.kind === "bare" || x.kind === "amount");
         const timing = wordsFor(words, readTiming);
         const next = THEN.test(words) || /\d\s*(?:mg|mcg|ml|units?|tabs?)\b/i.test(words);
-        if (begun && next && (dose || timing) && !COMING.test(words) && !namedAt.some((x) => x.segmentId === s.span.segmentId && x.start >= s.span.start + from && x.start < s.span.start + n.end))
+        if (begun && next && (dose || timing) && !COMING.test(words) && !isLater({ ...s.span, start: s.span.start + from }) && !allNames.some((x) => x.segmentId === s.span.segmentId && x.start >= s.span.start + from && x.start < s.span.start + n.end))
           out.push({ amount: dose ? words.slice(dose.start, dose.end) : null, timing, duration: words.slice(n.start - from - lead, n.end - from - lead), quote: { segmentId: s.span.segmentId, quote: words, start: s.span.start + from + lead } });
         begun = true;
         from = n.end;
@@ -1252,7 +1358,7 @@ export function toProposal(reply: Orders & Facts, lines: Line[]): { proposal: Pr
   // "Teesra mahina chal raha hai" filed only as history still has to reach the checks for medicines in pregnancy.
   const expecting = [...proposal.history, ...proposal.complaints].find((f) => f.present && f.about === "patient" && /^(?:she is )?(?:pregnan|\d+ (?:weeks|months) pregnan|currently pregnan)/i.test(f.text));
   if (expecting && proposal.patient.pregnant === null) Object.assign(proposal.patient, { pregnant: true, quotes: [...proposal.patient.quotes, ...expecting.quotes] });
-  const first = pair?.person ?? (people?.patient ? { ...people.patient, name: people.patient.name } : null);
+  const first = pair?.person ?? (people?.patient ? { ...people.patient, name: people.patient.label || !people.patient.known ? null : people.patient.name } : null);
   if (first) {
     const { name, age, sex } = first;
     const kg: number | null = "kg" in first ? (first as Person).kg : null;
@@ -1462,6 +1568,16 @@ function tidyName(name: Span, strength: Span | null, timing: Span | null, texts:
   if (tail && !/\bvitamin\b|\bb$/i.test(tail[1])) return { name: tail[1], strength: tail[2], timing: words(timing) };
   return { name: words(whole)!, strength: words(strength), timing: words(timing) };
 }
+
+/** "Beti ko Ascoril do. Inko bhi Ascoril do." "Isko bhi lagana" may be about a cream, so it isn't here. */
+const THIS_ONE_TOO = /^(?:(?:inko|unko|inhe|unhe|इनको|उनको|इन्हें|उन्हें|(?:give )?(?:him|her))\s+(?:bhi|भी|too|also)|(?:அவருக்கும்|இவருக்கும்|அவங்களுக்கும்|இவங்களுக்கும்))(?![\p{L}\p{M}])/iu;
+const TO_YOU = /^\W*(?:aapko|आपको|ungalukku|உங்களுக்கு|for you)(?![\p{L}\p{M}])/iu;
+/** "Reena ko ...", "ரீனாவுக்கு ...": spoken of, and not spoken to. */
+const SPOKEN_OF = /(?<![\p{L}\p{M}])(?:ko|को|ke liye|के लिए)(?![\p{L}\p{M}])|க்கு(?![\p{L}\p{M}])/iu;
+const DUO = /(?<![\p{L}\p{M}])(?:(?:aap|tum) dono|both of you|you both|आप दोनों|तुम दोनों|neenga rendu per\p{L}*|(?:நீங்க )?ரெண்டு பேரும்)(?![\p{L}\p{M}])/iu;
+const YOUR_TURN = /(?<![\p{L}\p{M}])(?:(?:ab|haan|अब|हां|हाँ|ippo|இப்போ) (?:aap|आप|neenga|நீங்க) (?:bata\p{L}*|bol\p{L}*|बता[\p{L}\p{M}]*|बोल[\p{L}\p{M}]*|sollunga|சொல்லுங்க)|(?:now|and) (?:you|what about you|your turn)(?: tell me)?(?=\s*[?.!]|$))/iu;
+/** "You", "aap", with nobody else named before the medicine. */
+const YOU_TAKE = /(?<![\p{L}\p{M}])(?:aap|aapko|tum|tumko|you|neenga|ungalukku|आप|आपको|तुम|நீங்க|நீங்கள்|உங்களுக்கு)(?![\p{L}\p{M}])/iu;
 
 /** "Same", "the rest", "the old ones": these point at the last prescription even when some medicines were named today. */
 const SAME_AS_LAST = /(?<!\p{L})(same|baa?ki|wahi|purani|previous|last|all|sab|cst|pichhl\p{L}*)(?!\p{L})|बाकी|वही|पुरानी|पिछल|அதே|பழைய/iu;
