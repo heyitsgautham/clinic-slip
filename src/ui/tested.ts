@@ -39,6 +39,34 @@ export function caseResults(): Result[] | null {
   }
 }
 
+const tally = z.object({ right: z.number(), cases: z.number(), silent: z.number() });
+const honest = z.object({
+  whenTheRunEnded: z.object({ heldBackNew: tally, outside: tally }),
+  outside: z.object({
+    counted: z.object({
+      safety: z.object({ silent: z.number(), inputs: z.number() }),
+      reviewer: z.object({ silent: z.number(), inputs: z.number() }),
+    }),
+  }),
+});
+
+export type Tally = z.infer<typeof tally>;
+
+/** What was counted before anyone read a failure. This is the test. Today's counts come after we fixed what it found. */
+export function firstCounts() {
+  const text = load("evals/results.json");
+  if (!text) return null;
+  try {
+    const parsed = honest.safeParse(JSON.parse(text));
+    if (!parsed.success) return null;
+    const { whenTheRunEnded: run, outside } = parsed.data;
+    const { safety, reviewer } = outside.counted;
+    return { heldBack: run.heldBackNew, testers: run.outside, outside: { silent: safety.silent + reviewer.silent, inputs: safety.inputs + reviewer.inputs } };
+  } catch {
+    return null;
+  }
+}
+
 const loss = z.object({ kind: z.string(), canHurt: z.boolean(), tried: z.number(), silent: z.number() });
 const losses = z.object({ replies: z.number(), kinds: z.array(loss) });
 

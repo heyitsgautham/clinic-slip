@@ -4,7 +4,7 @@
 
 ## In short
 
-Two outside testers typed their own hard visits into the first release. **About 1 in 4 had a silent mistake that mattered**: 52 of 172 for one and 19 of 78 for the other.
+Two AI agents that had not seen the code tested the first release, one as a doctor and one as a first-time visitor. They typed their own hard visits. **About 1 in 4 had a silent mistake that mattered**: 52 of 172 for one and 19 of 78 for the other.
 On our own cases that release had 4 in 232. We wrote both the cases and the reader, so our number was too kind. Read the ones below the same way.
 
 | | New, held back | The testers' own sentences | First round, held back | Tuned on |

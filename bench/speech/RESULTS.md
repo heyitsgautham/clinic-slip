@@ -36,7 +36,7 @@ Every clip was cut at its pauses the way the app cuts it.
 The app trusts a name only when both agree. When they differ it asks, which is about three names in ten here.
 Clips with nobody speaking, 40 of them, gave one invented letter ("O") from Sarvam and nothing from Deepgram.
 
-**The blind voice test.** A tester who had not seen the code played 55 recordings into the finished app, with this pair listening.
+**The blind voice test.** An AI agent that had not seen the code played 55 recordings, all in computer voices, into the finished app, with this pair listening.
 They marked every field by hand. This was before the fixes described below.
 
 | Group | Medicine fields (546) | Other facts (175) |

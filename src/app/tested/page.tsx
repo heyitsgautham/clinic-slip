@@ -3,7 +3,7 @@ import { Credit } from "@/ui/Credit";
 import { Ask, Cross, StopSign, Tick } from "@/ui/icons";
 import { Markdown } from "@/ui/Markdown";
 import { Shell } from "@/ui/Shell";
-import { caseResults, lossResults, speechResults, sums, VERDICTS, verdictOf, type Loss, type Result, type Verdict } from "@/ui/tested";
+import { caseResults, firstCounts, lossResults, speechResults, sums, VERDICTS, verdictOf, type Loss, type Result, type Verdict } from "@/ui/tested";
 import { ThisVisit } from "@/ui/ThisVisit";
 import "@/ui/pad.css";
 import "@/ui/pages.css";
@@ -25,6 +25,7 @@ export default function Page() {
   const list = caseResults();
   const speech = speechResults();
   const losses = lossResults();
+  const first = firstCounts();
   const s = list && sums(list);
   return (
     <Shell title="How we tested it" intro="Every case we ran, with the failures first. Where there is no real number yet, it says so.">
@@ -34,6 +35,27 @@ export default function Page() {
           Each case is a short visit made to be awkward. A <b>silent</b> mistake is the worst kind, because the page would show something
           wrong in black, or drop it without a mark. The target for those is zero.
         </p>
+        {first && (
+          <>
+            <p>
+              Two AI agents that had not seen the code typed {first.outside.inputs} hard visits of their own into our first version, one as a
+              doctor and one as a first-time visitor, and{" "}
+              <b>{first.outside.silent} of them had a silent mistake</b>. That is about 1 in 4, far more than our own cases had shown. We then
+              rebuilt much of it. These are the counts after that, taken before anyone read a failure.
+            </p>
+            <dl className="facts-row">
+              <Fact name="New cases we had not looked at, right" value={`${first.heldBack.right} of ${first.heldBack.cases}`} />
+              <Fact name="With a silent mistake" value={`${first.heldBack.silent} of ${first.heldBack.cases}`} />
+              <Fact name="The sentences they reported, right" value={`${first.testers.right} of ${first.testers.cases}`} />
+              <Fact name="With a silent mistake" value={`${first.testers.silent} of ${first.testers.cases}`} />
+            </dl>
+            <h3>After fixing what those runs showed</h3>
+            <p>
+              We read every failure and fixed what we could, so the numbers below look better than a new visit will. They are here so you can
+              open each case, not as a test.
+            </p>
+          </>
+        )}
         <dl className="facts-row">
           <Fact name="Completely right" value={s && `${s.right} of ${s.total}`} />
           <Fact name="With a silent mistake" value={s && `${s.silent} of ${s.total}`} />
@@ -43,7 +65,8 @@ export default function Page() {
           <Fact name="Slowest 1 in 20" value={s && seconds(s.slowMs)} />
         </dl>
         <p className="quiet">
-          No doctor has checked these expected answers yet. Someone with medical training should, before any number here is trusted.
+          No doctor and no patient has tested this yet. Someone with medical training should check the expected answers before any number here is
+          trusted.
         </p>
       </section>
 

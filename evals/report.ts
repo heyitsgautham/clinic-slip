@@ -178,7 +178,7 @@ ${out.ranAt.slice(0, 10)}. Written by \`evals/report.ts\` from the saved runs, s
 ${process.argv.includes("provisional") ? "\n**Provisional.** The models' answers are final. The page's own checks are still being changed, so the totals will be counted again from the same answers.\n" : ""}
 ## In short
 
-Two outside testers typed their own hard visits into the first release. **About 1 in 4 had a silent mistake that mattered**: ${TESTERS.safety.silent} of ${TESTERS.safety.inputs} for one and ${TESTERS.reviewer.silent} of ${TESTERS.reviewer.inputs} for the other.
+Two AI agents that had not seen the code tested the first release, one as a doctor and one as a first-time visitor. They typed their own hard visits. **About 1 in 4 had a silent mistake that mattered**: ${TESTERS.safety.silent} of ${TESTERS.safety.inputs} for one and ${TESTERS.reviewer.silent} of ${TESTERS.reviewer.inputs} for the other.
 On our own cases that release had ${TESTERS.ours.silent} in ${TESTERS.ours.cases}. We wrote both the cases and the reader, so our number was too kind. Read the ones below the same way.
 
 | | New, held back | The testers' own sentences | First round, held back | Tuned on |
