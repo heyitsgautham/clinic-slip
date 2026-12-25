@@ -3,7 +3,7 @@ import { Credit } from "@/ui/Credit";
 import { Ask, Cross, StopSign, Tick } from "@/ui/icons";
 import { Markdown } from "@/ui/Markdown";
 import { Shell } from "@/ui/Shell";
-import { caseResults, speechResults, sums, VERDICTS, verdictOf, type Result, type Verdict } from "@/ui/tested";
+import { caseResults, lossResults, speechResults, sums, VERDICTS, verdictOf, type Loss, type Result, type Verdict } from "@/ui/tested";
 import { ThisVisit } from "@/ui/ThisVisit";
 import "@/ui/pad.css";
 import "@/ui/pages.css";
@@ -24,6 +24,7 @@ function Fact({ name, value }: { name: string; value: string | null }) {
 export default function Page() {
   const list = caseResults();
   const speech = speechResults();
+  const losses = lossResults();
   const s = list && sums(list);
   return (
     <Shell title="How we tested it" intro="Every case we ran, with the failures first. Where there is no real number yet, it says so.">
@@ -50,6 +51,17 @@ export default function Page() {
         <h2 id="yours">Your visit, just now</h2>
         <ThisVisit />
       </section>
+
+      {losses && (
+        <section aria-labelledby="losses">
+          <h2 id="losses">When the reader misses something</h2>
+          <p>
+            We took {losses.replies.toLocaleString("en-IN")} good readings, broke one part of each at a time, and counted how often the page
+            gave no sign. These are the losses that could hurt someone, worst first.
+          </p>
+          <Losses kinds={losses.kinds} />
+        </section>
+      )}
 
       <section aria-labelledby="cases">
         <h2 id="cases">Every case</h2>
@@ -79,6 +91,33 @@ export default function Page() {
 }
 
 const title = (r: Result) => r.title ?? r.id.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
+
+function Losses({ kinds }: { kinds: Loss[] }) {
+  return (
+    <div className="wide-table" tabIndex={0} role="region" aria-label="Losses the page did not notice">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">What we broke</th>
+            <th scope="col">Times</th>
+            <th scope="col">No sign</th>
+          </tr>
+        </thead>
+        <tbody>
+          {kinds.map((k) => (
+            <tr key={k.kind}>
+              <th scope="row">{k.kind.replace(/^./, (c) => c.toUpperCase())}</th>
+              <td>{k.tried.toLocaleString("en-IN")}</td>
+              <td>
+                {k.silent.toLocaleString("en-IN")} ({((100 * k.silent) / k.tried).toFixed(1)}%)
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function Cases({ list }: { list: Result[] }) {
   const sorted = [...list].sort((a, b) => VERDICTS.indexOf(verdictOf(a)) - VERDICTS.indexOf(verdictOf(b)));

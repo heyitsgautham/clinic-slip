@@ -15,6 +15,12 @@ it("gives the chemist English, and leaves words it doesn't know as they were sai
   expect(conditionInEnglish(odd).text).toBe("Sankranti ke baad");
 });
 
+it("never shows the doctor the line meant for the patient when something else is in doubt", () => {
+  const dolo = named("first", "Dolo");
+  const doubt: MedicineLine = { ...dolo, strength: { ...dolo.strength, state: "check" }, timing: { ...dolo.timing, state: "check" } };
+  expect(conditionInEnglish(doubt).text).toBe("If there is pain");
+});
+
 it("never sets a tablet count beside a pattern that already counts them", () => {
   const atorva = named("repeat", "Atorva");
   expect([atorva.timing.text, atorva.amount.text]).toEqual(["0-0-1", "1 tablet"]);

@@ -39,6 +39,25 @@ export function caseResults(): Result[] | null {
   }
 }
 
+const loss = z.object({ kind: z.string(), canHurt: z.boolean(), tried: z.number(), silent: z.number() });
+const losses = z.object({ replies: z.number(), kinds: z.array(loss) });
+
+export type Loss = z.infer<typeof loss>;
+
+/** What the page lets through when the reader misses one thing. Only losses that could hurt, worst first. */
+export function lossResults(): { replies: number; kinds: Loss[] } | null {
+  const text = load("evals/losses.json");
+  if (!text) return null;
+  try {
+    const parsed = losses.safeParse(JSON.parse(text));
+    if (!parsed.success) return null;
+    const kinds = parsed.data.kinds.filter((k) => k.canHurt && k.tried > 0).sort((a, b) => b.silent / b.tried - a.silent / a.tried);
+    return { replies: parsed.data.replies, kinds };
+  } catch {
+    return null;
+  }
+}
+
 /** The choice and what still goes wrong come first. The long tables behind them open on a tap, and nothing is left out. */
 export function splitReport(text: string): { first: string; rest: string } {
   const OPEN_SECTIONS = 2;

@@ -67,7 +67,17 @@ export const isDenied = (text: string) => /^(no|nil|none|denies|not)\b/i.test(te
 export function conditionInEnglish(line: MedicineLine): Field<string> {
   const { condition } = line;
   if (!condition.text) return condition;
-  const alone = { ...line, status: "new" as const, timing: { ...line.timing, value: null } };
+  const sure = <T,>(f: Field<T>): Field<T> => ({ ...f, state: "ok" });
+  // Doubts about the rest of the line would turn this into the patient's "check with the doctor".
+  const alone: MedicineLine = {
+    ...line,
+    status: "new",
+    name: sure(line.name),
+    strength: sure(line.strength),
+    amount: sure(line.amount),
+    duration: sure(line.duration),
+    timing: { ...sure(line.timing), value: null },
+  };
   const [first] = patientText(alone, "en").split(".");
   return first === patientLabels("en").askTiming ? condition : { ...condition, text: first };
 }

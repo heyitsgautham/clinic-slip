@@ -577,6 +577,7 @@ function Foot({ pad, open, hours }: { pad: Pad; open: Props["open"]; hours: stri
         {important && <Ask size={18} />}
         Heard, not used <b>{pad.tray.length}</b>
       </button>
+      {c.heard > 1 && <p className="unchecked">Medicines are not checked against each other for interactions.</p>}
       <p className="hours">{hours}</p>
     </footer>
   );

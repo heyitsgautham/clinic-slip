@@ -829,6 +829,11 @@
   background: var(--marker);
 }
 
+.unchecked {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
+}
+
 .hours {
   flex-basis: 100%;
   padding-top: 0.2rem;
