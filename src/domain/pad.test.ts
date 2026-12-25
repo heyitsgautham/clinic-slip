@@ -959,6 +959,14 @@ describe("words of an order that the model leaves out", () => {
   test("a stop filed as an order", () => {
     for (const words of ["Amaryl aaj se band karo", "Stop Amaryl", "Amaryl abhi rok do"]) expect(one(words, { name: "Amaryl" }).medicines[0].name.question, words).toBe('Heard "no" or "stop" for Amaryl. Still order it?');
   });
+  test("a medicine said again at the same rate is not a dose nobody read", () => {
+    const doses = (words: string, quote: string, strength: string, timing: string) => build({ words, p: { medicines: [med(quote, { name: "Telma", strength, timing, action: "continue" })] } }).tray.filter((t) => t.reason === "Dose heard, not used").map((t) => t.text);
+    expect(doses("Known hypertensive on Telma 40 OD. Fever 2 days. Continue Tab Telma 40 OD", "Continue Tab Telma 40 OD", "40", "OD")).toEqual([]);
+    expect(doses("Known hypertensive on Telma 40 OD. Fever 2 days. Continue Tab Telma 40 OD", "on Telma 40 OD", "40", "OD")).toEqual([]);
+    // Another rate is still something to look at, and so is a dose beside a medicine that never reached the page.
+    expect(doses("On Telma 40 BD. Continue Telma 40 OD", "Continue Telma 40 OD", "40", "OD")).toEqual(["On Telma 40 BD"]);
+    expect(doses("Tab Zorvexin 500 BD. Continue Telma 40 OD", "Continue Telma 40 OD", "40", "OD")).toEqual(["Tab Zorvexin 500 BD"]);
+  });
   test("words told to the patient about another medicine never land on the only line", () => {
     const words = "Emeset 4 SOS. Cefix paanch din";
     const pad = build({ words, p: { medicines: [med("Emeset 4 SOS", { name: "Emeset", strength: "4", timing: "SOS" })], toldPatient: [{ quotes: [q("Cefix paanch din")], medicineName: "Cefix", timing: null, duration: "paanch din" }] } });

@@ -724,7 +724,8 @@ export function parseReview(text: string, today: string): Parsed<{ days: number;
   }
   // "RV 3/12" is three months, "3/52" three weeks and "3/7" three days. A date such as 3/12/2026 is not.
   const short = /(?<![\d/])(\d{1,2})\s*\/\s*(7|52|12)(?![\d/])/.exec(text);
-  if (short) {
+  // "Review on 28/12" is a date. Twenty-eight months is nobody's review, and once printed a day in 2029.
+  if (short && Number(short[1]) <= { 7: 14, 52: 12, 12: 12 }[short[2] as "7" | "52" | "12"] && !/\bon\s*$/i.test(text.slice(0, short.index))) {
     const days = Number(short[1]) * { 7: 1, 52: 7, 12: 30 }[short[2] as "7" | "52" | "12"];
     return { value: { days, date: addDays(today, days) } };
   }

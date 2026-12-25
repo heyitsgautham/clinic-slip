@@ -1590,7 +1590,7 @@ const BROUGHT = /(?<!\p{L})(?:brought|bringing|la(?:a)?y[aei]+|le ?(?:kar|ke) aa
 /** "Sooner if your lips swell": a sign to come back for, that the return date alone would hide. */
 const comesBackSooner = (s: string) => /(?<!\p{L})(if|agar|toh?|unless)(?!\p{L})|अगर|तो/iu.test(s) && /(?<!\p{L})(sooner|earlier|before that|immediately|at once|right away|straight away|emergency|hospital|108|turant|pehle hi|(?:pehle|pahle|jaldi) (?:hi )?(?:aa|aana|aaiye|aaiyega|aao|dikhana|dikhaiye|le aana)|seedha|wapas le aana)(?!\p{L})|तुरंत|अस्पताल|(?:पहले|जल्दी) (?:ही )?(?:आ|दिखा)/iu.test(s)
   // "Review after 5 days or SOS": the date is the visit, and this is what else brings them back.
-  || (/(?<!\p{L})(?:review|come|see me|follow ?up|aana|aa jana|aaiye|dikhana)(?!\p{L})/iu.test(s) && !!parseReview(s, "2026-01-01").value && plannedPart(s) !== s);
+  || (/(?<!\p{L})(?:review|r\/?v|come|see me|follow ?up|aana|aa jana|aaiye|dikhana)(?!\p{L})/iu.test(s) && !!parseReview(s, "2026-01-01").value && plannedPart(s) !== s);
 const quotesOnly = (sentence: string, words: string) => words.includes(sentence);
 const RELATIONS = "mummy|mamma|maa|mataji|papa|pitaji|dadi|dada|dadaji|nani|nana|beta|bete|beti|bachche|bachchi|baby|मम्मी|माँ|मां|पापा|पिताजी|बेटे|बेटी|amma|appa|paatti|thatha|அம்மா|அப்பா|mother|father|mom|dad|grandmother|grandfather";
 const FIRST_PERSON = "mujhe|mujhko|main|mera|meri|mere|i|i've|my|मुझे|मेरा|मेरी|enakku|ennakku|naan|எனக்கு";

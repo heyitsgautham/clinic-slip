@@ -376,7 +376,7 @@ describe("the next visit", () => {
     expect(heard("Review after 3 days if fever continues").value?.reason).toBe("stays:fever");
     expect(heard("Come back in 3 days if fever or cough persists").value?.reason).toMatch(/fever or cough persists/);
   });
-  test.each([["Paanch din baad dikhana, bukhar na utre to pehle aa jana", 5], ["Review after 5 days or SOS", 5], ["Review after 5 days / SOS", 5], ["Review after 5 days, or earlier if needed", 5], ["5 din baad aana, ya zaroorat pade to pehle aa jana", 5], ["Come back in 5 days, or before that if vomiting does not stop", 5], ["Review after one week or if symptoms worsen", 7], ["See me in a week, or sooner if the rash spreads or your lips swell", 7], ["நாளை மறுநாள் வாங்க", 2]])("%s: the date stands alone", (words, days) => {
+  test.each([["Paanch din baad dikhana, bukhar na utre to pehle aa jana", 5], ["Review after 5 days or SOS", 5], ["Review after 5 days / SOS", 5], ["Review after 5 days, or earlier if needed", 5], ["5 din baad aana, ya zaroorat pade to pehle aa jana", 5], ["Come back in 5 days, or before that if vomiting does not stop", 5], ["Review after one week or if symptoms worsen", 7], ["See me in a week, or sooner if the rash spreads or your lips swell", 7], ["நாளை மறுநாள் வாங்க", 2], ["Review after 5 days or SOS.", 5], ["Review after 5 days or PRN.", 5], ["Review after 5 days SOS.", 5], ["Review after 5 days - SOS", 5], ["Review after 5 days (SOS)", 5], ["Follow up after 1 week and SOS.", 7], ["Review after 5 days or before if needed.", 5]])("%s: the date stands alone", (words, days) => {
     expect(heard(words).value).toMatchObject({ days });
     expect(heard(words).value?.reason).toBeUndefined();
   });
@@ -384,6 +384,19 @@ describe("the next visit", () => {
     expect(heard(words).value).toEqual({ days, date: expect.any(String) });
   });
   test.each([["Review after 3 days if not better", "better"], ["Come back in 3 days if the fever continues", "stays:fever"], ["Teen din baad aana agar bukhar na utre", "stays:fever"]])("%s hangs on the if", (words, reason) => expect(heard(words).value).toMatchObject({ days: 3, reason }));
+  test("a day and a month are a date, never that many months", () => {
+    for (const text of ["28/12", "on 30/12", "on 3/12", "31/12."]) {
+      expect(typedReview(text).value, text).toBeNull();
+      expect(heard(`Review ${text}`), text).toMatchObject({ value: null, state: "check" });
+    }
+    expect(typedReview("3/12").value?.days).toBe(90);
+    expect(typedReview("2/52").value?.days).toBe(14);
+    expect(typedReview("5/7").value?.days).toBe(5);
+  });
+  test("a full stop after SOS changes nothing when it is typed", () => {
+    for (const text of ["5 days or SOS.", "5 days or SOS", "after 5 days SOS"]) expect(typedReview(text)).toMatchObject({ value: null, text, state: "doctor" });
+    expect(typedReview("5 days if needed").value).toMatchObject({ days: 5, reason: "needed" });
+  });
   test("what a date can't say stands as it was typed", () => {
     for (const text of ["3 days, sooner if breathing gets worse", "in 48 hours with the CBC report"]) expect(typedReview(text)).toMatchObject({ value: null, text, state: "doctor" });
     expect(typedReview("if fever continues, 3 days").value).toMatchObject({ days: 3, reason: "stays:fever" });

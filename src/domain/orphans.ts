@@ -130,6 +130,8 @@ export type Accounted = {
   words: string;
 };
 
+const SAID_AGAIN: Record<string, number> = { od: 1, hs: 1, bd: 2, bid: 2, tds: 3, tid: 3, qid: 4 };
+
 export function findOrphans(segments: Segment[], done: Accounted, list: MedicineList = commonList): TrayItem[] {
   const out: TrayItem[] = [];
   // "Paracetamol" is the Dolo on the pad. "Crocin" is another brand, and somebody may have ordered it too.
@@ -154,7 +156,8 @@ export function findOrphans(segments: Segment[], done: Accounted, list: Medicine
       out.push({ id: `t-${seg.id}-${start}`, text: seg.text.slice(start, end), reason, important, evidence: [{ segmentId: seg.id, start, end }] });
     };
 
-    for (const m of mentionsIn(seg.text, list)) {
+    const mentions = mentionsIn(seg.text, list);
+    for (const m of mentions) {
       // "No wait, not Norflox" is about the Norflox TZ that was just taken back.
       if (shorter(m) && find(` ${plain(seg.text.slice(0, m.start)).trim().split(" ").slice(-1)[0] ?? ""} `, "not|no|nahi|nahin|नहीं")) continue;
       if (known(m) || done.nameSpans.some((e) => e.segmentId === seg.id && overlap(e, m)) || done.told.some((f) => f.at.segmentId === seg.id && overlap(f.at, m) && (f.key === m.key || f.key === m.ingredients.join()))) continue;
@@ -178,7 +181,9 @@ export function findOrphans(segments: Segment[], done: Accounted, list: Medicine
     t.forEach((x, i) => {
       const w = ` ${x.c} `;
       // "Zorvexin 500 BD": a brand nobody knows, with a dose nobody read.
-      if (/^(?:od|bd|bid|tds|tid|qid|hs|sos)$/.test(x.c) && ![...taken, ...done.nameSpans.filter((e) => e.segmentId === seg.id)].some((e) => overlap(e, x))) add(t[Math.max(0, i - 3)].start, x.end, "Dose heard, not used");
+      // "On Telma 40 OD", and later "continue Telma 40 OD": the same rate beside a medicine on the page is that order said again.
+      const again = x.c in SAID_AGAIN && done.numbers.has(`times ${SAID_AGAIN[x.c]}`) && mentions.some((m) => known(m) && m.end <= x.start && x.start - m.end <= 14);
+      if (/^(?:od|bd|bid|tds|tid|qid|hs|sos)$/.test(x.c) && !again && ![...taken, ...done.nameSpans.filter((e) => e.segmentId === seg.id)].some((e) => overlap(e, x))) add(t[Math.max(0, i - 3)].start, x.end, "Dose heard, not used");
       // A stop inside a long quote for some other medicine is still a stop nobody used.
       const quoted = !free(x) && (!find(w, STOP_WORDS) || [...done.stops, ...done.read].some((e) => e.segmentId === seg.id && overlap(e, x)));
       if (quoted) return;

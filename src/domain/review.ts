@@ -19,7 +19,7 @@ const NEEDED = "if needed|if required|only if needed|sos|prn|zaroorat ho|zaroora
 
 const SOONER = "immediately|at once|right away|straight ?away|sooner|earlier|before (?:that|then)|same day|any ?time|emergency|turant|foran|jaldi|pehle|pahle|seedha|तुरंत|फौरन|जल्दी|पहले|udane|odane|munnadi|munnaadi|உடனே|உடனடியாக|முன்னாடி|முன்பே";
 /** "Five days or SOS": an "or" in front of an "if" is a second way to come back, unless the visit itself hangs on an "if". */
-const OR_IF = /^ ?(?:or|ya|या) (?:if|when|sos|prn|agar|jab|zaroorat|zarurat|अगर|जब|जरूरत|ज़रूरत)(?= |$)|^ ?(?:sos|prn) ?$/;
+const OR_IF = /^ ?(?:or|and|ya|aur|या|और) (?:before )?(?:if|when|sos|prn|agar|jab|zaroorat|zarurat|अगर|जब|जरूरत|ज़रूरत)(?= |$)|^ ?(?:sos|prn) ?$/;
 /**
  * "Review in three days, or come back immediately if breathing gets worse" is a visit on a date, and advice for before it.
  * Joined, they once told a patient who was getting worse to wait three days. The advice stands on its own line.
@@ -27,7 +27,7 @@ const OR_IF = /^ ?(?:or|ya|या) (?:if|when|sos|prn|agar|jab|zaroorat|zarurat|
 export function plannedPart(clause: string): string {
   const next = "(?:come|return|report|call|visit|sooner|earlier|before|immediately|at once|straight|right away|if|when|sos|prn|agar|jab|zaroorat|zarurat|turant|jaldi|pehle|pahle|अगर|जब|जरूरत|ज़रूरत|तुरंत|जल्दी|पहले|udane|உடனே)";
   // "If fever or cough persists" is one clause, so an "or" parts two of them only before a new "come" or "if".
-  const parts = clause.split(new RegExp(`[,;.।\\n/]\\s*|\\s+(?=(?:else|otherwise|warna|वरना|illana|இல்லனா)\\s)|\\s+(?=(?:or|but|and|ya|aur|lekin|या|और|लेकिन)\\s+${next}(?![\\p{L}\\p{N}]))|\\s+(?=(?:sooner|earlier)\\s)`, "iu"));
+  const parts = clause.split(new RegExp(`[,;.।\\n/]\\s*|\\s+(?=(?:else|otherwise|warna|वरना|illana|இல்லனா)\\s)|\\s+(?=(?:or|but|and|ya|aur|lekin|या|और|लेकिन)\\s+${next}(?![\\p{L}\\p{N}]))|\\s+(?=(?:sooner|earlier)\\s)|\\s*[-–—&(]\\s*(?=(?:sos|prn)(?![\\p{L}\\p{N}]))|(?<!\\s(?:or|and|ya|aur|या|और))\\s+(?=(?:sos|prn)[^\\p{L}\\p{N}]*$)`, "iu"));
   const dated = (x: string) => !!parseReview(x, "2026-01-01").value;
   const planned = parts.filter((x, i) => {
     const words = plain(x);
