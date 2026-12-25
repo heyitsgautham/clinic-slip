@@ -419,13 +419,13 @@ describe("where it goes, when that is not the mouth", () => {
 });
 
 describe("words a typed line can't lose", () => {
-  test.each(["Do not restart Telma 40 once daily", "If fever above 101 take Dolo 650 one tablet every 8 hours", "Half tablet Telma 40 at night"])("%s prints whole, with no schedule of its own beside it", (t) => {
+  test.each(["Do not restart Telma 40 once daily", "If fever above 101 take Dolo 650 one tablet every 8 hours", "Half tablet Telma 40 at night", "2 tab Calpol 500 TDS"])("%s prints whole, with no schedule of its own beside it", (t) => {
     const line = typed(t);
     expect([line.asSaid?.text, line.timing.text, line.amount.text]).toEqual([t, "", ""]);
     expect(patientText(line, "hi")).toContain(t);
   });
   test.each([["Dolo 650 1 tablet now then PRN", "1 tablet now then PRN"], ["Betadine gargle 10 ml diluted 1:1 with water twice daily", "10 ml diluted 1:1 with water twice daily"]])("%s", (t, words) => expect(patientText(typed(t), "en")).toContain(words));
-  test.each(["Tab Dolo 650 TDS", "Start Telma 40 OD", "1. Tab. Telma 40 OD", "Continue Telma 40 OD"])("%s needs none", (t) => expect(typed(t).asSaid).toBeUndefined());
+  test.each(["Tab Dolo 650 TDS", "Start Telma 40 OD", "1. Tab. Telma 40 OD", "Continue Telma 40 OD", "T. Cetzine 10 0-0-1 5 days", "- Telma 40 OD", "Also Telma 40 OD", "C. Omez 20 OD", "1 tab Dolo 650 TDS"])("%s needs none", (t) => expect(typed(t).asSaid).toBeUndefined());
 });
 
 describe("respules", () => {

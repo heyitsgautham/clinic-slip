@@ -2536,7 +2536,9 @@ function typedMedicine(id: string, text: string, c: EditContext): Built {
   const beside = readWhole({ lines: [b], segments: [segment], list: c.list, restated: [], used: [] });
   const another = others.some((m) => m.key !== known?.key);
   // "Do not restart Telma 40", "Half tablet Telma 40" and "If fever, Dolo 650": words ahead of the name change the order.
-  const ahead = !stop && !!known && !!plain(text.slice(0, known.start)).replace(new RegExp(`(?<= )(?:${FORM_WORDS}|start|add|take|give|continue|prescribe|rx|\\d+)(?= )`, "giu"), "").trim();
+  // A list number or a bullet is no part of the order, and "T." is a tablet. A count such as "2 tab Dolo" is, so it is never dropped.
+  const before = known ? text.slice(0, known.start).replace(/^\s*(?:\d+\s*[.)]|[-*•#]+)\s*/, "") : "";
+  const ahead = !stop && !!known && !!plain(before).replace(new RegExp(`(?<= )(?:${FORM_WORDS}|start|add|take|give|continue|prescribe|rx|also|and|plus|adv|t|c|sy|tb|1)(?= )`, "giu"), "").trim();
   const sequence = !!find(plain(after), "then|phir|फिर|followed by");
   b.line.ownWords = !stop && (ahead || sequence || mixed || another || b.line.asSaid?.state === "check") && !b.line.hold;
   // It is the doctor's own hand, so nothing on it is in doubt, and the words the page could not place stand as they were typed.
