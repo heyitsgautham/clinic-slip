@@ -197,3 +197,28 @@ Budecort | Cipla | BUDESONIDE | inh 100mcg 200mcg 400mcg
 1-AL | FDC | LEVOCETIRIZINE | tab 5
 Onabet | Glenmark | SERTACONAZOLE | cream 2%
 Volini | Sun | DICLOFENAC | gel -
+# --- slow release and mouth-dissolving packs. The pack and its strengths are on the maker's or NPPA's own list.
+# The contents are the brand's own without the suffix, which those lists often leave out.
+Betacap TR | Sun | PROPRANOLOL | cap~ 20 40 60 80 | Sun Pharma price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Sun%20Pharma%20-Revised%20Price%20List-New%20GST.pdf | official
+Ciplar LA | Cipla | PROPRANOLOL | tab 20 40 80 | NPPA price sheet, https://nppa.gov.in/uploads/archive/2019/01/workingsheet-29-3-16.pdf | official
+Seloken XL | AstraZeneca | METOPROLOL | tab~ 25 50 100 | NPPA ceiling price sheet, https://nppa.gov.in/storage/uploads/tender/0c7293826c6997d7b8b6783b38a48940.pdf | official
+Veniz XR | Sun | VENLAFAXINE | cap~ 37.5 75 150 | Sun Pharma price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Sun%20Pharma%20-Revised%20Price%20List-New%20GST.pdf | official
+Cepodem DT | Sun | CEFPODOXIME | tab 50 100 | Sun Pharma price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Sun%20Pharma%20-Revised%20Price%20List-New%20GST.pdf | official
+Claribid OD | Abbott | CLARITHROMYCIN | tab~ 500 | Abbott price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Abbott%20Healthcare%20Primary%20Care%20Price%20List%20-New%20GST.pdf | official
+Doxolin OD | Zydus | DOXOFYLLINE | tab~ 400 | Zydus product list, https://www.zyduslife.com/products.html | official
+Dytor MD | Cipla | TORSEMIDE | tab 5 10 20 | Cipla price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Cipla%20Price%20List%20-New%20GST.pdf | official
+Emeset MD | Cipla | ONDANSETRON | tab 4 | Cipla price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Cipla%20Price%20List%20-New%20GST.pdf | official
+Eptoin ER | Abbott | PHENYTOIN | tab~ 300 | NPPA price sheet, https://nppa.gov.in/uploads/archive/2019/01/workingsheet-29-3-16.pdf | official
+Flagyl ER | Abbott | METRONIDAZOLE | tab~ 600 | Abbott price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Abbott%20Healthcare%20Primary%20Care%20Price%20List%20-New%20GST.pdf | official
+Galvus OD | Cipla | VILDAGLIPTIN | tab~ 100 | Cipla price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Cipla%20Price%20List%20-New%20GST.pdf | official
+Gluformin XL | Abbott | METFORMIN | tab~ 500 1000 | NPPA price sheet, https://nppa.gov.in/storage/uploads/year2022/118-Revised.pdf | official
+Linid OD | Zydus | LINEZOLID | tab~ 1200 | Zydus product list, https://www.zyduslife.com/products.html | official
+Maxgalin ER | Sun | PREGABALIN | tab~ 75 100 150 | Sun Pharma price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Sun%20Pharma%20-Revised%20Price%20List-New%20GST.pdf | official
+Regestrone CR | Torrent | NORETHINDRONE | tab~ 15 | NPPA price sheet, https://nppa.gov.in/storage/uploads/archive/2021/02/84th-Meeting_24.pdf | official
+Tramazac OD | Zydus | TRAMADOL | tab~ 100 150 200 | Zydus product list, https://www.zyduslife.com/products.html | official
+Tramazac SR | Zydus | TRAMADOL | tab~ 100 | Zydus product list, https://www.zyduslife.com/products.html | official
+Tryptomer SR | Wockhardt | AMITRIPTYLINE | tab~ 50 | NPPA price sheet, https://nppa.gov.in/storage/uploads/year2022/118-Revised.pdf | official
+Wysolone DT | Pfizer | PREDNISOLONE | tab 5 10 20 | Pfizer price list, https://www.pfizerltd.co.in/files/Pfizer_Ltd_Price_List_-_Effective_October_23rd_2026.pdf | official
+Zofer MD | Sun | ONDANSETRON | tab 4 8 | Sun Pharma price list, https://apiv2.netmeds.com/images/NPPA_Pharma_pdf/Sun%20Pharma%20-Revised%20Price%20List-New%20GST.pdf | official
+Zoryl MD | Intas | METFORMIN + GLIMEPIRIDE + DAPAGLIFLOZIN | tab~ 1=500+1+10 2=500+2+10 | Intas product page, https://www.intaspharma.com/products/ | official
+Clavam DT | Alkem | AMOXICILLIN + CLAVULANIC ACID | tab =200+28.5 | Alkem product page, https://www.alkemlabs.com/our-offerings/rx-products | official

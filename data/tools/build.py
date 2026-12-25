@@ -19,7 +19,7 @@ for r in nat["rows"].split("\n"):
     national.setdefault(key(n), []).append([n, M[int(m)], [I[int(x)] for x in i.split(",")], f, s.split(" ")])
 corpus = [json.loads(l) for l in open(corpus_path)]
 
-FORM = {"tab": "tablet", "cap": "capsule", "syr": "syrup", "drops": "drops", "inj": "injection", "cream": "cream", "gel": "gel", "ointment": "ointment", "eye": "eye", "ear": "ear", "nasal": "nasal", "inh": "inhaler", "resp": "respule", "sachet": "sachet", "skin": "skin"}
+FORM = {"tab": "tablet", "cap": "capsule", "tab~": "tablet~", "cap~": "capsule~", "syr": "syrup", "drops": "drops", "inj": "injection", "cream": "cream", "gel": "gel", "ointment": "ointment", "eye": "eye", "ear": "ear", "nasal": "nasal", "inh": "inhaler", "resp": "respule", "sachet": "sachet", "skin": "skin"}
 OWN = ("intaspharma", "abbott.in", "sanofi.com", "aristopharma", "alkemlabs", "mankindpharma", "ipca.com", "alembic", "Sun%20", "gsk.com", "glindia", "indoco", "USV%20", "Cipla%20", "Abbott%20", "Macleods%20", "Emcure%20", "Sanofi%20", "pfizerltd", "zyduslife", "Zydus%20")
 VARIANT = r"(?!\s*[-+]?\s*(?:[A-Z]{1,3}|PLUS|FORTE|DUO|TRIO|GOLD|BETA|ACTIVE|COLD|SPAS|JUNIOR|KID|NEO|MAX|DSR|DUET)\b(?<!TAB)(?<!CAP)(?<!SYP)(?<!INJ)(?<!DT)(?<!MG)(?<!MCG))"
 SYN = {"ACICLOVIR": "ACYCLOVIR|ACICLOVIR", "CEFALEXIN": "CEPHALEXIN|CEFALEXIN", "SERRATIOPEPTIDASE": "SERRA", "CLAVULANIC ACID": "CLAV", "AMOXICILLIN": "AMOX", "PARACETAMOL": "PARACETAMOL|ACETAMINOPHEN", "ASPIRIN": "ASPIRIN|ACETYLS|ASA", "LEVOTHYROXINE": "THYROX", "CHLORTALIDONE": "CHLOR?T?H?ALIDONE", "OMEPRAZOLE": "OME", "CHOLECALCIFEROL": "CALCIFEROL|VIT", "NITROGLYCERIN": "NITROGLYC|GLYCERYL", "MECOBALAMIN": "COBALAMIN", "FORMOTEROL": "FORMOTEROL", "SIMETICONE": "METHICONE|SIMETICONE|METHYLPOLY"}

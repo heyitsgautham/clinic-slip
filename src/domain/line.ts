@@ -1,0 +1,71 @@
+// Small helpers for one medicine line, shared by the pad and the look at leftover words.
+
+import type { Choice, Field, MedicineLine, Timing } from "./types";
+import { FORM_WORDS, perDay, strengthUnit, type SaidStrength } from "./parse";
+import { find, tokens, type Token } from "./text";
+
+export const FIELDS = ["strength", "form", "amount", "timing", "food", "duration", "condition", "route", "side"] as const;
+export const blank = <T>(): Field<T> => ({ value: null, text: "", state: "blank", evidence: [] });
+export const ask = <T>(f: Field<T>, question: string, choices?: Choice[]): Field<T> => ({ ...f, state: "check", question, ...(choices?.length ? { choices } : {}) });
+/** The answers to a yes or no question about a whole line. */
+export const YES = "yes: that is right";
+export const NO = "no: not that";
+/** "No" to "Still order it?" takes the order out, where "no" to "Order it, or already taken?" keeps the medicine in sight. */
+export const DROP = "no: leave it out";
+export const yesNo = (line: MedicineLine, question: string, no = NO): Field<string> => ask(line.name, question, [{ label: "Yes", value: YES }, { label: "No", value: no }]);
+
+/** The same number of doses, whichever way it was said. `exact` also compares how many at each time. */
+export function sameRate(a: Timing | null, b: Timing | null, exact = false): boolean {
+  if (!a || !b) return false;
+  if (exact && a.kind === "daily" && b.kind === "daily" && Math.max(a.morning, a.noon, a.evening, a.night) !== Math.max(b.morning, b.noon, b.evening, b.night)) return false;
+  if (exact && a.kind === "weekly" && b.kind === "weekly" && a.day !== b.day) return false;
+  if (a.kind === "asNeeded" && b.kind === "asNeeded") return true;
+  if (a.kind === "asNeeded" || b.kind === "asNeeded" || a.kind === "once" || b.kind === "once") return a.kind === b.kind;
+  if (a.kind === "daily" && b.kind === "daily") return (["morning", "noon"] as const).every((s) => a[s] > 0 === b[s] > 0) && a.evening + a.night > 0 === b.evening + b.night > 0;
+  return perDay(a) === perDay(b);
+}
+
+/** Takes the strength off the front, so "40 दिन में तीन बार" is read as three times a day. */
+export function withoutStrength(text: string, said: SaidStrength | null): string {
+  const t = tokens(text);
+  let cut = 0;
+  for (let i = 0; i < t.length; i++) {
+    const x = t[i];
+    // "20 units subah" is a dose of insulin.
+    if (x.n !== undefined && find(` ${t[i + 1]?.c ?? ""} `, "units?|यूनिट|யூனிட்") && !said?.amounts.includes(x.n)) break;
+    const strengthLike = x.n !== undefined && (x.n >= 5 || said?.amounts.includes(x.n) || !!strengthUnit(t[i + 1]?.c ?? "") || (t[i + 1]?.n ?? 0) >= 10);
+    if (strengthLike || (cut > 0 && (strengthUnit(x.c) || /^[/-]$/.test(x.c) || x.c === "by")) || (cut === 0 && !!find(` ${x.c} `, FORM_WORDS))) cut = x.end;
+    else if (/[\p{L}\p{N}]/u.test(x.c)) break;
+  }
+  return text.slice(cut);
+}
+
+/** The fewest words that still read as the same value. */
+export function pin<T>(text: string, read: (s: string) => T | null, same: (a: T, b: T) => boolean): { value: T; start: number; end: number } | null {
+  const value = read(text);
+  if (value === null) return null;
+  const t = tokens(text).filter((x) => /[\p{L}\p{N}½¼¾]/u.test(x.c));
+  let [a, b] = [0, t.length - 1];
+  const still = (x: number, y: number) => {
+    const v = read(text.slice(t[x].start, t[y].end));
+    return v !== null && same(v, value);
+  };
+  while (a < b && still(a + 1, b)) a++;
+  while (a < b && still(a, b - 1)) b--;
+  return { value, start: t[a].start, end: t[b].end };
+}
+
+export const joined = (w: Token[]) => ` ${w.map((t) => t.c).join(" ")} `;
+/** Every place a pattern matches among the words, as first and last word. */
+export function places(words: Token[], pattern: string): [number, number][] {
+  const out: [number, number][] = [];
+  for (let from = 0; from < words.length; ) {
+    const hit = find(joined(words.slice(from)), pattern);
+    if (!hit) break;
+    const first = from + joined(words.slice(from)).slice(0, hit.index).trim().split(" ").filter(Boolean).length;
+    const last = first + hit[0].trim().split(" ").length - 1;
+    out.push([first, last]);
+    from = last + 1;
+  }
+  return out;
+}

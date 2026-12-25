@@ -147,7 +147,14 @@ const DAYS_LONG = "days?|din|dino|dinon|दिन|दिनों|naal|naalaikku
 /** "in", "every" and the like, before or between the two halves. */
 const IN = "me|mein|mai|में|la|in|per|a|an|every|har|har ek|हर|ku|kku|ke|के";
 const ORDINALS: [number, string][] = [[2, "dusre|doosre|दूसरे|second|2nd|other"], [3, "teesre|tisre|तीसरे|third|3rd|moonaavadhu"], [4, "chauthe|चौथे|fourth|4th"], [5, "paanchve|पांचवें|fifth|5th"], [7, "saatve|सातवें|seventh|7th"], [15, "pandrahve|पंद्रहवें|15th"]];
-const re = (body: string) => new RegExp(`(?<= )(?:${body.split("|").map(fold).join("|")})(?= )`, "u");
+const made = new Map<string, RegExp>();
+const re = (body: string) => {
+  const old = made.get(body);
+  if (old) return old;
+  const next = new RegExp(`(?<= )(?:${body.split("|").map(fold).join("|")})(?= )`, "u");
+  made.set(body, next);
+  return next;
+};
 const SPACED: { re: RegExp; days: number; per: "week" | "month" }[] = [
   // "3 times a week", "3 days a week", "twice weekly"
   // It needs "times", "days" or "a", because "do hafte" alone is two weeks.
@@ -435,7 +442,7 @@ export function parseDuration(text: string): Parsed<Duration> {
   for (const [days, words] of SPAN) {
     const re = new RegExp(`(?<= )(${N}) (?:${words})(?= )(?! (?:baad|bad|later|ago|pehle|se|back|बाद|से|पहले|kazhichu|kalichu|piragu|apram|appuram|munnadi|aa|கழித்து|பிறகு|முன்|chhod|chod|chhodkar|vittu|chhor|old|ka |ki |me |mein |में |a week|per week|in a week))(?! (?:me |mein |में )?(?:${N}) (?:${TIMES}))`, "gu");
     for (let m = re.exec(s); m; m = re.exec(s)) {
-      if (/(?<= )(?:after|in|every|har|har|alternate|since|for the last|last|past|pichhle|pichle|हर|review|(?:week|hafte|hafta|हफ्ते|vaarathula) (?:me|mein|में)|week) $/.test(s.slice(0, m.index))) continue;
+      if (/(?<= )(?:after|in|every|har|har|alternate|since|for the last|last|past|pichhle|pichle|हर|review|r w|rw|follow up|followup|recheck|repeat after|(?:week|hafte|hafta|हफ्ते|vaarathula) (?:me|mein|में)|week) $/.test(s.slice(0, m.index))) continue;
       const v = Number(m[1]);
       if (v > 0 && v <= 365) found.push(Math.round(v * days));
     }
@@ -493,7 +500,7 @@ export function parseStrength(text: string): SaidStrength | null {
 const FORMS: [string, string][] = [
   ["eye", "eye ?drops?|eyedrops?|aankh (?:ki|me|mein) (?:dawa|boond|drops?)|आंख की दवा|kan sottu|கண் சொட்டு|ophthalmic|eye ointment"],
   ["ear", "ear ?drops?|kaan (?:ki|me|mein) (?:dawa|boond|drops?)|कान की दवा|kaadhu sottu|காது சொட்டு|otic"],
-  ["nasal", "nasal|nasal spray|nose drops?|nasal drops?|naak (?:ki|me|mein) (?:dawa|spray|drops?|boond)|मूक्कு"],
+  ["nasal", "nasal|nasal spray|nose drops?|nasal drops?|naak (?:ki|me|mein) (?:dawa|spray|drops?|boond)|नाक (?:की|में) (?:दवा|स्प्रे|ड्रॉप्स|बूंद)|மூக்கு சொட்டு"],
   ["respule", "respules?|nebuli[sz]ations?|nebuli[sz]er|nebule|neb"],
   ["inhaler", "inhaler|inhalers|rotacaps?|rotahaler|mdi|puffer|इनहेलर|இன்ஹேலர்"],
   ["injection", "inj|injection|injections|vial|ampoule|इंजेक्शन|suyi|sui|ஊசி|oosi"],
@@ -513,7 +520,7 @@ export function parseForm(text: string): string | null {
   return FORMS.find(([, w]) => find(s, w))?.[0] ?? null;
 }
 export const formText = (f: string) =>
-  ({ eye: "eye drops", ear: "ear drops", nasal: "nasal spray", respule: "respule", skin: "for the skin", mouth: "for the mouth", local: "suppository or pessary", "tablet~": "tablet, slow release", "capsule~": "capsule, slow release" })[f] ?? f;
+  ({ eye: "eye drops", ear: "ear drops", nasal: "for the nose", respule: "respule", skin: "for the skin", mouth: "for the mouth", local: "suppository or pessary", "tablet~": "tablet, slow release", "capsule~": "capsule, slow release" })[f] ?? f;
 
 export function parseRoute(text: string): string | null {
   const s = plain(text);
@@ -592,7 +599,7 @@ export function parseReview(text: string, today: string): Parsed<{ days: number;
 export const NEGATION = "nahi|nahin|nai|nahee|na|mat|no|not|never|without|don't|dont|doesn't|didn't|denies|denied|नहीं|नही|ना|मत|न|illa|illai|ille|kidaiyathu|vendam|venda|இல்லை|இல்ல|வேண்டாம்|கிடையாது|bina|बिना|absent|negative|nil";
 export const STOP_WORDS = "stop|stopped|discontinue|band|bandh|बंद|niruthu|niruthunga|niruththu|நிறுத்து|நிறுத்தவும்|நிறுத்துங்க|hata|hatao|हटा|chhod do|chhodo|cancel|withhold|hold";
 export const START_WORDS = "start|shuru|शुरू|begin|add|likh|likho|likhna|लिख|prescribe|prescribing|dena|dijiye|dedo|देना|दीजिए|दे|aarambi|kudunga|கொடுங்க|continue|chalu|चालू|rakhiye|rakho|increase|badha|badhao|बढा|decrease|kam karo|ghata|change";
-export const ALLERGY_WORDS = "allergy|allergic|allergies|elergy|alergy|alerji|एलर्जी|एलर्जिक|அலர்ஜி|ஒவ்வாமை|ovvamai|rash|rashes|hives|anaphylaxis|reaction|daane|chakatte|soojan ho gayi|reaction hua";
+export const ALLERGY_WORDS = "allergy|allergic|allergies|elergy|alergy|alerji|एलर्जी|एलर्जिक|அலர்ஜி|ஒவ்வாமை|ovvamai|rash|rashes|hives|anaphylaxis|reaction|daane|chakatte|soojan ho gayi|reaction hua|sooj gaya|sooj gayi|sooj gaye|sooj jaata|sooj jaati|sooj jata|sooj jati|suj gaya|swelled up|swells up|lips swell|face swelled|सूज गया|सूज गई|सूज जाता";
 const FILLERS = "roz|roj|days|day|pe|pr|hour|अ|आ|ko|ka|ki|ke|kar|karke|karo|kariye|me|mein|mai|mai|main|at|in|on|of|the|a|an|to|and|aur|or|ya|ek|tak|only|just|bas|sirf|se|hi|bhi|le|lo|lena|leni|lene|lein|len|lijiye|lijiyega|do|dena|deni|dijiye|den|take|taken|give|given|kha|khaiye|khao|khani|hai|hain|h|ho|hoga|phir|then|also|same|time|times|waqt|samay|wali|wala|please|ji|sir|haan|no|nahi|gap|interval|start|continue|chalu|rakhiye|rakho|rozana|subject|each|every|day|total|maximum|max|most|up|upto|than|more|zyada|jyada|if|needed|required|when|need|sleep|sleeping|sone|sote|jab|tab|toh|को|का|की|के|कर|करके|में|मे|से|और|या|एक|तक|सिर्फ|बस|ही|भी|लेना|लेनी|लेने|लें|लो|लीजिए|लीजिएगा|लेते|दो|देना|दें|दीजिए|खाना|खानी|खाने|है|हैं|फिर|वाली|वाला|जब|तब|तो|समय|वक्त|मत|नहीं|रोज|உடன்|மட்டும்|போடு|போடுங்க|போடவும்|சாப்பிடுங்க|சாப்பிடவும்|எடுங்க|ஒரு|கு|க்கு|la|le|ku|kku|podu|podunga|saapidunga|edunga|vaanga|oru|mattum|x|for|into|with|water|paani|पानी";
 /** Words in a timing that nobody here understands. A half-read timing must never look finished. */
 export function unknownTimingWords(words: string): string[] {

@@ -1,8 +1,10 @@
 // Complaints, history, allergies, findings, diagnosis, tests and advice.
 
+import { conceptsIn, saidNo } from "./concepts";
+import { mentionsIn } from "./orphans";
 import type { Evidence, FactLine, FactSection, ProposedFact, Quote, Segment, TrayItem } from "./types";
 import { find, key, locate, plain } from "./text";
-import { parseSide } from "./parse";
+import { ALLERGY_WORDS, NEGATION, parseSide } from "./parse";
 import { heardOnce, negationDiffers, noCount, saysKeepGoing } from "./compare";
 
 export type Source = {
@@ -131,9 +133,14 @@ export function buildFacts(section: FactSection, facts: ProposedFact[], ctx: Fac
     if (!f.present) text = plainNo(text);
     const denied = !f.present;
     const saysNo = noCount(said, false) > 0 && !saysKeepGoing(said);
-    if (f.present && saysNo && !NO_WORDS.test(text) && (section === "complaints" || section === "allergies" || section === "history") && onlyNo(s, text)) {
+    if (f.present && saysNo && !NO_WORDS.test(text) && (section === "complaints" || section === "allergies" || section === "history" || section === "findings") && (onlyNo(s, text) || saidNo(said, text) || (section === "allergies" && (!mentionsIn(said).length || !!find(s, `(?:${ALLERGY_WORDS}) (?:[^ ,.]+ ){0,2}(?:${NEGATION})`))))) {
       state = "check";
       notes.push('Heard "no" in these words');
+    }
+    // "Bukhar nahi, khansi hai" quoted for a cough that is marked as absent.
+    if (denied && saysNo && conceptsIn(text).length && conceptsIn(text).every(({ concept }) => find(s, concept.words)) && !saidNo(said, text) && evidence.length === 1) {
+      state = "check";
+      notes.push('The "no" here may be about something else');
     }
     if (denied && !saysNo) {
       state = "check";

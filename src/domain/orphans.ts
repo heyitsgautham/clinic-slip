@@ -2,8 +2,10 @@
 // an allergy or a stop, and reached neither the pad nor the tray, comes back from here.
 
 import type { Evidence, Segment, TrayItem } from "./types";
-import { ALLERGY_WORDS, FORM_WORDS, numbersIn, parseStrength, STOP_WORDS, type SaidNumber } from "./parse";
+import { ALLERGY_WORDS, FORM_WORDS, numbersIn, parseDuration, parseFood, parseStrength, STOP_WORDS, type SaidNumber } from "./parse";
 import { commonList, couldBeMedicine, fits, matchMedicine, type MedicineList, type Product } from "./medicines";
+import { pin, places } from "./line";
+import { conceptsIn, saidNo } from "./concepts";
 import { alike, find, isIndic, key, locate, plain, sound, tokens, type Token } from "./text";
 import { otherListeners } from "./compare";
 
@@ -14,6 +16,7 @@ const ORDINARY = "pan|mox|sumo|happi|alex|remo|act|o2|met|atm|ccm|cital|revital|
 
 /** Three letters that can only be a medicine. */
 const SHORT_NAMES = "ors|pcm|hcq|mtx";
+const ordinaryWords = new Set(ORDINARY.split("|").map((w) => plain(w).trim()));
 
 const scanned = new WeakMap<MedicineList, Map<string, Mention[]>>();
 /** Medicine names in the text, from the common set and the essential list. The same words are only read once. */
@@ -62,7 +65,7 @@ function scan(text: string, list: MedicineList): Mention[] {
       const known = commonList.exact(at.words);
       const products = known.length ? known : at.strength || at.nearForm ? list.exact(at.words) : [];
       if (!products.length) continue;
-      const ordinary = !!find(` ${t.slice(i, i + n).map((x) => x.c).join(" ")} `, ORDINARY) || (key(at.words).length <= 3 && !find(` ${key(at.words)} `, SHORT_NAMES));
+      const ordinary = ordinaryWords.has(t.slice(i, i + n).map((x) => x.c).join(" ")) || (key(at.words).length <= 3 && !find(` ${key(at.words)} `, SHORT_NAMES));
       const rare = !products.some((p) => p.common);
       if ((ordinary || rare) && !at.fitsHere(products) && !(at.nearForm && !rare)) continue;
       take(i, n, { name: at.words, key: key(at.words), ingredients: products[0].ingredients, start: at.start, end: at.end, sure: true });
@@ -86,6 +89,9 @@ function scan(text: string, list: MedicineList): Mention[] {
   return out.sort((a, b) => a.start - b.start);
 }
 
+const HEARD = { condition: "Health condition", symptom: "Complaint", test: "Test", sign: "Finding" } as const;
+/** Talk about somebody else, or about other times. */
+const ASIDE = "padosan|neighbour|neighbor|friend|dost|building|mohalle|colony";
 const DRUG_CONTEXT = `${FORM_WORDS}|dawa|dawai|dawaiyan|dawaai|medicine|medicines|दवा|दवाई|दवाइयां|marundhu|marunthu|மருந்து|antibiotic|insulin`;
 const overlap = (a: { start: number; end: number }, b: { start: number; end: number }) => a.start < b.end && b.start < a.end;
 
@@ -100,16 +106,35 @@ export type Accounted = {
   review: boolean;
   /** Where lengths and times on the pad were said, and what the tray holds. A return date is none of these. */
   times: Evidence[];
-  /** Where the facts on the pad and each part of a medicine were said, without the rest of a long quote. */
+  /** Where the facts on the pad were said, and what the tray holds. */
   read: Evidence[];
+  /** Something on the pad is already carried on from before. */
+  repeated: boolean;
+  /** Where a stop on the pad, or one it asks about, was said. */
+  stops: Evidence[];
+  /** Exactly where each part of each medicine was said, without the rest of a long quote. */
+  parts: Evidence[];
+  /** The numbers the medicines on the pad show, such as "times 3" or "days 5", so a repeat isn't raised. */
+  numbers: Set<string>;
   /** Medicines that have a line or a tray item, by name and by ingredients. */
   names: Set<string>;
   ingredients: string[][];
+  /** Facts that name a medicine, such as "Dolo allergy" or "Takes Telma 40". */
+  told: { at: Evidence; key: string }[];
+  /** Every word the pad shows or was read from, to tell whether a complaint or a test is anywhere on it. */
+  words: string;
 };
 
 export function findOrphans(segments: Segment[], done: Accounted, list: MedicineList = commonList): TrayItem[] {
   const out: TrayItem[] = [];
-  const known = (m: Mention) => done.names.has(m.key) || done.ingredients.some((i) => i.length === m.ingredients.length && i.every((x) => m.ingredients.includes(x)));
+  // "Paracetamol" is the Dolo on the pad. "Crocin" is another brand, and somebody may have ordered it too.
+  const generic = (m: Mention) => key(m.name) === m.ingredients.map((x) => key(x)).join("");
+  // "Pan not 40" can sound like Pantop 40, and it is the Pan on the pad.
+  const same = (m: Mention) => done.ingredients.some((i) => i.length === m.ingredients.length && i.every((x) => m.ingredients.includes(x)));
+  // "Septran nahi" is about the Septran DS on the pad.
+  const shorter = (m: Mention) => m.key.length > 3 && [...done.names].some((n) => n.length > 3 && (n.startsWith(m.key) || m.key.startsWith(n)));
+  const known = (m: Mention) => done.names.has(m.key) || (shorter(m) && same(m)) || (!m.sure && m.name.includes(" ") && done.names.has(key(m.name.split(/\s+/)[0]))) || (generic(m) && same(m));
+  const raised = new Set<string>();
   for (const [at, seg] of segments.entries()) {
     const answered = (i: { start: number; end: number }) => {
       const mark = /[?？.!।\n]/.exec(seg.text.slice(i.end));
@@ -119,22 +144,32 @@ export function findOrphans(segments: Segment[], done: Accounted, list: Medicine
     const used = done.spans.filter((e) => e.segmentId === seg.id);
     const free = (x: { start: number; end: number }) => !used.some((e) => overlap(e, x));
     const t = tokens(seg.text);
-    const add = (start: number, end: number, reason: string) => {
+    const add = (start: number, end: number, reason: string, important = true) => {
       if (out.some((o) => o.evidence[0].segmentId === seg.id && overlap(o.evidence[0], { start, end }))) return;
-      out.push({ id: `t-${seg.id}-${start}`, text: seg.text.slice(start, end), reason, important: true, evidence: [{ segmentId: seg.id, start, end }] });
+      out.push({ id: `t-${seg.id}-${start}`, text: seg.text.slice(start, end), reason, important, evidence: [{ segmentId: seg.id, start, end }] });
     };
 
     for (const m of mentionsIn(seg.text, list)) {
-      if (known(m) || done.nameSpans.some((e) => e.segmentId === seg.id && overlap(e, m))) continue;
+      if (known(m) || done.nameSpans.some((e) => e.segmentId === seg.id && overlap(e, m)) || done.told.some((f) => f.at.segmentId === seg.id && overlap(f.at, m) && (f.key === m.key || f.key === m.ingredients.join()))) continue;
       const end = clauseEnd(seg.text, t, m.end);
       const allergy = !!find(` ${tokens(seg.text.slice(m.start, end)).map((x) => x.c).join(" ")} `, ALLERGY_WORDS);
       add(m.start, end, allergy ? "Allergy or reaction heard, not on the pad" : m.sure ? "Medicine heard, not on the pad" : "May be a medicine, not on the pad");
     }
-    const loose: SaidNumber[] = numbersIn(seg.text).filter((n) => ["strength", "amount", "times"].includes(n.kind) && free(n));
-    for (const n of loose) if (!(n.kind === "strength" && n.unit === "%")) add(n.start, n.end, "Number heard, not used");
+    const taken = [...done.parts, ...done.read].filter((e) => e.segmentId === seg.id);
+    const loose: SaidNumber[] = numbersIn(seg.text).filter((n) => ["strength", "amount", "times", "days"].includes(n.kind) && !taken.some((e) => overlap(e, n)) && !done.numbers.has(`${n.kind} ${n.kind === "days" ? daysOf(n) : n.n}`));
+    for (const n of loose) {
+      if ((n.kind === "strength" && n.unit === "%") || (n.kind === "amount" && /(?:\bper|\/|\bby)\s*$/i.test(seg.text.slice(0, n.start)))) continue;
+      if (n.kind !== "days") add(n.start, n.end, "Number heard, not used");
+      // "Teen din se" is how long it has hurt. "Teen din baad" is a return date, and has its own reason below.
+      else if (seg.source !== "photo" && !find(plain(seg.text.slice(n.end, n.end + 12)), `${AFTERWARDS}|nahi|nahin|no|sorry|नहीं|vendam|illa|வேண்டாம்|இல்ல`) && !find(plain(seg.text.slice(Math.max(0, n.start - 14), n.start)), RETURN_BEFORE)) add(n.start, n.end, "Length of time heard, not used", !find(plain(seg.text.slice(n.end, n.end + 8)).split(" ").slice(0, 2).join(" ") + " ", SINCE) && !find(plain(seg.text.slice(Math.max(0, n.start - 14), n.start)), SINCE_BEFORE));
+    }
     t.forEach((x, i) => {
-      if (!free(x)) return;
       const w = ` ${x.c} `;
+      // "Zorvexin 500 BD": a brand nobody knows, with a dose nobody read.
+      if (/^(?:od|bd|bid|tds|tid|qid|hs|sos)$/.test(x.c) && ![...taken, ...done.nameSpans.filter((e) => e.segmentId === seg.id)].some((e) => overlap(e, x))) add(t[Math.max(0, i - 3)].start, x.end, "Dose heard, not used");
+      // A stop inside a long quote for some other medicine is still a stop nobody used.
+      const quoted = !free(x) && (!find(w, STOP_WORDS) || [...done.stops, ...done.read].some((e) => e.segmentId === seg.id && overlap(e, x)));
+      if (quoted) return;
       const [start, end] = [t[Math.max(0, i - 3)].start, t[Math.min(t.length - 1, i + 3)].end];
       if (find(w, ALLERGY_WORDS) && answered(x)) return;
       if (find(w, ALLERGY_WORDS)) add(start, end, "Allergy or reaction heard, not on the pad");
@@ -148,8 +183,22 @@ export function findOrphans(segments: Segment[], done: Accounted, list: Medicine
     if (seg.source !== "photo") for (const s of sentences(seg.text)) {
       const words = plain(seg.text.slice(s.start, s.end));
       if (/[?？]\s*$/.test(seg.text.slice(s.start, s.end))) continue;
+      const here = seg.text.slice(s.start, s.end);
+      for (const { concept } of conceptsIn(here)) {
+        if (raised.has(concept.id) || find(done.words, concept.words) || find(words, ASIDE)) continue;
+        // "Call me if a fever comes back", and a scan nobody wants yet.
+        if ((concept.kind === "symptom" && find(words, "if|agar|अगर|in case")) || (concept.kind === "test" && saidNo(here, find(words, concept.words)![0]))) continue;
+        raised.add(concept.id);
+        const hit = find(words, concept.words)!;
+        const at = locate(here, hit[0].trim())[0] ?? { start: 0, end: here.trimEnd().length };
+        const [text, start] = [here.trim(), s.start + at.start];
+        if (!out.some((o) => o.evidence[0]?.segmentId === seg.id && overlap(o.evidence[0], { start, end: s.start + at.end })))
+          out.push({ id: `t-${seg.id}-${start}-${concept.id}`, text: text.length > 140 ? here.slice(at.start, at.end) : text, reason: `${HEARD[concept.kind]} heard, not on the pad`, important: concept.kind === "test" || concept.kind === "condition", evidence: [{ segmentId: seg.id, start, end: s.start + at.end }] });
+      }
       const back = done.review ? null : comeBack(seg.text, s, t);
-      if (back && !done.times.some((e) => e.segmentId === seg.id && overlap(e, back))) add(back.start, back.end, "Return visit heard, not on the pad");
+      // "Repeat HbA1c in three months" is on the pad as a test.
+      const again = back?.test && done.read.some((e) => e.segmentId === seg.id && overlap(e, back));
+      if (back && !again && !done.times.some((e) => e.segmentId === seg.id && overlap(e, back))) add(back.start, back.end, "Return visit heard, not on the pad");
       const tip = find(words, ADVICE) && !find(words, NOT_ADVICE) ? t.find((x) => x.start >= s.start && x.end <= s.end && find(` ${x.c} `, ADVICE_TOPICS)) : undefined;
       // A fact taken from beside these words means somebody read them.
       if (tip && !done.read.some((e) => e.segmentId === seg.id && overlap(e, s) && overlap(e, { start: tip.start - 25, end: tip.end + 25 }))) {
@@ -157,6 +206,21 @@ export function findOrphans(segments: Segment[], done: Accounted, list: Medicine
         const i = near.indexOf(tip);
         add(near[Math.max(0, i - 4)].start, near[Math.min(near.length - 1, i + 5)].end, "Advice heard, not on the pad");
       }
+    }
+
+    // "Khane ke baad" or "aadhi kar do" said on its own, a breath after the name.
+    if (seg.source !== "photo") for (const s of sentences(seg.text)) {
+      const here = seg.text.slice(s.start, s.end);
+      const words = plain(here);
+      if (/[?？]\s*$/.test(here) || find(words, NOT_ADVICE) || find(words, PAST_TALK)) continue;
+      const food = pin(here, (w) => parseFood(w).value, (a, b) => a === b);
+      const short = t.filter((x) => x.start >= s.start && x.end <= s.end && /[\p{L}\p{N}]/u.test(x.c)).length <= 7 || !!find(words, ORDERING);
+      if (food && short && !conceptsIn(here).length && !taken.some((e) => overlap(e, { start: s.start + food.start, end: s.start + food.end })) && !used.some((e) => overlap(e, { start: s.start + food.start, end: s.start + food.end }))) add(s.start + food.start, s.start + food.end, "Food timing heard, not used");
+      const keeps = done.repeated && find(words, "chalu|continue|chalne|jaari|चालू|चलने|thodarndhu|தொடருங்க");
+      const spoken = t.filter((x) => x.start >= s.start && x.end <= s.end && /[\p{L}\p{N}]/u.test(x.c));
+      const [x, y] = keeps ? [] : (places(spoken, NAMELESS)[0] ?? []);
+      const at = x === undefined || y === undefined ? null : { start: spoken[x].start - s.start, end: spoken[y].end - s.start };
+      if (at && ![...done.nameSpans, ...done.stops, ...done.read].some((e) => e.segmentId === seg.id && overlap(e, { start: s.start + at.start, end: s.start + at.end })) && !mentionsIn(here, list).some((m) => m.end > at.start - 25 && m.start < at.end)) add(s.start + at.start, s.start + at.end, "An order without a name, not on the pad");
     }
 
     for (const other of otherListeners(seg)) {
@@ -174,6 +238,20 @@ export function findOrphans(segments: Segment[], done: Accounted, list: Medicine
   return out;
 }
 
+const SINCE = "se|since|ago|pehle|old|से|पहले|munnadi|aa|ஆ|முன்னாடி|purana|purani|hue|ho gaye|ho gaya";
+const SINCE_BEFORE = "since|past|last|for|about|pichhle|pichle|पिछले|almost|nearly|kareeb";
+const RETURN_BEFORE = "after|in|within|review|r w|next";
+const AFTERWARDS = "baad|bad|later|after|बाद|kazhichu|kalichu|கழிச்சு|கழித்து";
+/** "2 weeks" as 14. */
+export function daysOf(n: SaidNumber): number {
+  const d = parseDuration(`${n.n} ${n.unit}`).value;
+  return d && "days" in d ? d.days : n.n;
+}
+
+const PAST_TALK = "tha|thi|था|थी|थे|lete the|was|were|had|hota hai|hoti hai|होता है|होती है|leti hoon|leta hoon";
+const ORDERING = "lena|leni|lo|lijiye|dena|dijiye|take|लेना|लेनी|लीजिए|दीजिए|podunga|saapidunga|போடுங்க|சாப்பிடுங்க";
+const PILL = "dawa|dawai|dawaai|goli|goliyan|tablet|medicine|cream|syrup|injection|insulin|drops|दवा|दवाई|गोली|marundhu|marunthu|maathirai|மருந்து|மாத்திரை";
+const NAMELESS = `(?:${PILL}) (?:[^ ]+ ){0,3}(?:(?:0\\.5|kam|double|half|badha|ghata|कम|बढ़ा|घटा|दुगनी|आधी) (?:kar do|kar dijiye|kar dena|karo|kar dete|do|dijiye|कर दो|कर दीजिए|कर देते|दो)|(?:chalu|चालू) (?:rakho|rakhiye|rakhna|rakhein|रखो|रखिए|रखना)|(?:chalne|चलने) (?:do|dijiye|dena|दो|2|दीजिए)|jaari (?:rakho|rakhiye)|continue (?:karo|kariye|kijiye|rakhiye|करो|कीजिए)|thodarndhu|தொடருங்க)|(?:adhu|adha|adhe|atha|woh|wahi|yeh|that|it|அது|அதை|वो|वह|यह) (?:[^ ]+ ){0,2}(?:continue (?:pannunga|karo|kariye|kijiye|பண்ணுங்க)|(?:chalu|चालू) (?:rakho|rakhiye|रखो|रखिए)|(?:chalne|चलने) (?:do|dijiye|दीजिए)|continue)`;
 const DRUGS = "medicine|medicines|meds|dawa|dawai|dawaai|davai|dawaiyan|dawaiyaan|tablets|treatment|prescription|दवा|दवाई|दवाइयां|दवाएं|marundhu|marunthu|மருந்து|மருந்துகள்";
 const SAME = "same|wahi|vahi|सेम|वही|adhe|athe|அதே";
 const SAME_AGAIN = `(?:${SAME}) (?:${DRUGS})|(?:${DRUGS}) (?:sab |saari |सब )?(?:${SAME})(?! (?:nahi|nahin|नहीं))|same as (?:last|before|previous|earlier)|(?:repeat|rpt|continue|ct|cont) (?:all|same|previous|old)|(?:baaki|baki|बाकी|sab|सब) (?:sab |सब )?(?:${SAME})|cst|purani (?:wali )?(?:${DRUGS}) (?:chalu|continue|jaari|chalne)`;
@@ -199,11 +277,13 @@ const NOT_ADVICE = "main|मैं|mai|maine|मैंने|mujhe|मुझे|
 
 /** "Paanch din baad aana", "review after 7 days", "kal dikhana": a length or a day beside a word for coming back. */
 const SPAN = "day|days|mth|mths|wk|wks|din|दिन|week|weeks|hafte|hafta|हफ्ते|हफ्ता|month|months|mahine|mahina|महीने|महीना|naal|நாள்|vaaram|வாரம்|maasam|மாதம்";
-const RETURN = "aana|aaiye|aaiyega|aa jaana|aake|aakar|aajao|dikhana|dikhaana|dikhaiye|dikhaiyega|dikha|dikhao|milna|milte|miliye|milo|aao|aa|मिलो|आओ|check in|see you|आना|आइए|आइएगा|आकर|आके|आ जाना|दिखाना|दिखाइए|दिखाइएगा|दिखाएं|दिखा|मिलना|मिलते|मिलिए|review|follow - up|follow up|followup|फॉलोअप|फॉलो अप|रिव्यू|lao|laao|laana|leke aao|लाओ|लाना|come back|come after|come on|come with|visit|see me|r w|vaanga|vaarunga|varanum|vandhu|வாங்க|வாருங்க|வரவும்|வரணும்|paarkalam|பார்க்கலாம்";
-const WHEN_BACK = `\\d+ (?:${SPAN}) (?:ke |के )?(?:baad|bad|later|after|me|mein|में|बाद|kazhichu|kalichu|கழிச்சு|கழித்து)|(?:after|in|within) \\d+ (?:${SPAN})|(?:r w|review|followup|follow up|follow - up) \\d+ ?(?:${SPAN}|d|w|m)|kal|कल|naalaikku|நாளைக்கு|tomorrow|parso|परसों|next week|next month|agle hafte|अगले हफ्ते|agle mahine|अगले महीने|adutha vaaram|அடுத்த வாரம்|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|somwar|mangalwar|budhwar|guruwar|shukrawar|shaniwar|itwar|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार) (?:ko|को)`;
+const RETURN = "aana|aaiye|aaiyega|aa jaana|aake|aakar|aajao|dikhana|dikhaana|dikhaiye|dikhaiyega|dikha|dikhao|milna|milte|miliye|phone karna|phone kar dena|phone kijiye|call me|milo|aao|aa|मिलो|आओ|check in|see you|आना|आइए|आइएगा|आकर|आके|आ जाना|दिखाना|दिखाइए|दिखाइएगा|दिखाएं|दिखा|मिलना|मिलते|मिलिए|review|follow - up|follow up|followup|फॉलोअप|फॉलो अप|रिव्यू|lao|laao|laana|leke aao|लाओ|लाना|come back|come after|come on|come with|visit|see me|r w|vaanga|vaarunga|varanum|vandhu|வாங்க|வாருங்க|வரவும்|வரணும்|paarkalam|பார்க்கலாம்";
+const TEST_AGAIN = "repeat|recheck|check again|test again|phir se test|dobara test";
+const MONTH = "january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर";
+const WHEN_BACK = `\\d+ (?:th |st |nd |rd )?(?:of |on )?(?:${MONTH})|(?:${MONTH}) \\d+|\\d+ (?:${SPAN}) (?:ke |के )?(?:baad|bad|later|after|me|mein|में|बाद|kazhichu|kalichu|கழிச்சு|கழித்து)|(?:after|in|within) (?:\\d+|a|an|one) (?:${SPAN})|(?:r w|review|followup|follow up|follow - up) \\d+ ?(?:${SPAN}|d|w|m)|kal|कल|naalaikku|நாளைக்கு|tomorrow|parso|परसों|next week|next month|agle hafte|अगले हफ्ते|agle mahine|अगले महीने|adutha vaaram|அடுத்த வாரம்|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|somwar|mangalwar|budhwar|guruwar|shukrawar|shaniwar|itwar|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार) (?:ko|को)`;
 const ALONE = new RegExp(`(?:^|,|aur|और|then|ok) \\d+ (?:${SPAN}) (?:ke |के )?(?:baad|बाद|later|kazhichu|கழிச்சு)(?: [^ ,]+){0,4} $`, "u");
 const PAST = "tha|thi|the|hua|hui|था|थी|थे|हुआ|हुई|aaya|aayi|आया|आई|se|से|since|phir se|start|started|shuru|शुरू|band|बंद|stop";
-function comeBack(text: string, s: { start: number; end: number }, t: Token[]): { start: number; end: number } | null {
+function comeBack(text: string, s: { start: number; end: number }, t: Token[]): { start: number; end: number; test: boolean } | null {
   const inside = t.filter((x) => x.start >= s.start && x.end <= s.end && /[\p{L}\p{N}-]/u.test(x.c));
   const words = ` ${inside.map((x) => x.c).join(" ")} `;
   const when = find(words, WHEN_BACK);
@@ -211,7 +291,9 @@ function comeBack(text: string, s: { start: number; end: number }, t: Token[]): 
   // "Do hafte baad." on its own, or with a report, can only be the next visit.
   const all = t.filter((x) => x.start >= s.start && x.end <= s.end && /[\p{L}\p{N},]/u.test(x.c));
   const alone = ALONE.exec(` ${all.map((x) => x.c).join(" ")} `);
-  const go = find(words, RETURN) ?? (alone && !find(words, NOT_ADVICE) && !find(words, PAST) ? when : null);
+  const visit = find(words, RETURN);
+  const test = visit ? null : find(words, TEST_AGAIN);
+  const go = visit ?? test ?? (alone && !find(words, NOT_ADVICE) && !find(words, PAST) ? when : null);
   if (!go) return null;
   const at = (i: number) => words.slice(0, i).split(" ").length - 2;
   const [a, b] = [at(when.index), at(go.index)];
@@ -219,13 +301,13 @@ function comeBack(text: string, s: { start: number; end: number }, t: Token[]): 
   if (Math.abs(a - b) > 9) return null;
   const first = inside[Math.max(0, Math.min(a, b))];
   const last = inside[Math.min(inside.length - 1, Math.max(a + when[0].split(" ").length - 1, b + go[0].split(" ").length - 1))];
-  return { start: first.start, end: last.end };
+  return { start: first.start, end: last.end, test: !!test };
 }
 /** Pieces between full stops, commas left in, so advice is judged by its own sentence. */
 function sentences(text: string): { start: number; end: number }[] {
   const out: { start: number; end: number }[] = [];
   let start = 0;
-  const cut = /[.?!।\n]+(?=\s|$)/g;
+  const cut = /[.?!।]+(?=\s|$)|\n+/g;
   for (let m = cut.exec(text); m; m = cut.exec(text)) {
     out.push({ start, end: m.index + m[0].length });
     start = m.index + m[0].length;

@@ -2,6 +2,16 @@
 
 /** Lower case, one spelling for Hindi signs that vary between keyboards. Never use its length as an offset. */
 export function fold(word: string): string {
+  let done = folded.get(word);
+  if (done === undefined) {
+    // The same few thousand words come back on every build. The limit only guards against a very long visit.
+    if (folded.size > 20_000) folded.clear();
+    folded.set(word, (done = foldAnew(word)));
+  }
+  return done;
+}
+const folded = new Map<string, string>();
+function foldAnew(word: string): string {
   return word
     .normalize("NFKD")
     .replace(/[\u093C\u0300-\u036F\u200B-\u200D]/g, "")
@@ -115,7 +125,7 @@ const NUMBER_WORDS: Record<string, string> = {
   "97": "सत्तानवे",
   "98": "अट्ठानवे",
   "99": "निन्यानवे",
-  "0.5": "half aadha aadhi aadhe adha adhi आधा आधी आधे arai அரை",
+  "0.5": "half aadha aadhi aadhe adha adhi आधा आधी आधे arai ara அரை",
   "1.5": "dedh derh डेढ onnarai ondrarai ஒன்றரை",
   "2.5": "dhai dhaai adhai ढाई अढाई rendarai இரண்டரை",
   "0.75": "pauna पौना mukkaal முக்கால்",
@@ -144,7 +154,7 @@ const MINUS_QUARTER = new Set(list("paune पौने").map(fold));
 const PLUS_QUARTER = new Set(list("sawa sava सवा").map(fold));
 
 /** "kar do", "likh do": here "do" is give, not two. "do not" is English. */
-const GIVE_BEFORE = new Set(list("kar karr likh de rehne rahne hata chhod chod bata dikha laga band de rakh कर लिख दे रहने हटा छोड बता दिखा लगा रख to can will should could").map(fold));
+const GIVE_BEFORE = new Set(list("kar karr likh de rehne rahne hata chhod chod bata dikha laga band de rakh rok badha ghata mat chalne jaane rukne कर लिख दे रहने हटा छोड बता दिखा लगा रख रोक बढा घटा बंद मत चलने जाने to can will should could").map(fold));
 const DO_AFTER = new Set(list("not it this that you we i the nt n't your").map(fold));
 
 export type Token = {
@@ -245,7 +255,7 @@ function readWhole(t: Raw[], i: number): { value: number; next: number } | null 
   }
   if (HUNDRED.has(r.f) && r.f !== fold("noothi")) return { value: 100, next: i + 1 };
   if (THOUSAND.has(r.f) && r.f !== "k") return { value: 1000, next: i + 1 };
-  if (r.f === fold("do") && ((t[i - 1] && GIVE_BEFORE.has(t[i - 1].f)) || (t[i + 1] && DO_AFTER.has(t[i + 1].f)))) return null;
+  if ((r.f === fold("do") || r.f === fold("दो")) && ((t[i - 1] && GIVE_BEFORE.has(t[i - 1].f)) || (t[i + 1] && DO_AFTER.has(t[i + 1].f)))) return null;
   const first = small(r);
   if (first === null) return null;
   let value = first;
