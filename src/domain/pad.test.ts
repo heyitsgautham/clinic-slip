@@ -1575,7 +1575,8 @@ test("every mark is short, sourced when it is a rule, and never suggests a medic
 });
 
 // Breaks one part at a time of every third visit above, as evals/losses.ts does with real replies.
-test("few losses in these visits are silent, and never a dose, a length or a dropped allergy on an order", () => {
+// Which visits those are, and the limits below, were set with both lists running.
+test.runIf(fullList)("few losses in these visits are silent, and never a dose, a length or a dropped allergy on an order", () => {
   list = commonList;
   const silent: string[] = [];
   let tried = 0;
