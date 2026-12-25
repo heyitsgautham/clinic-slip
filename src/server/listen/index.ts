@@ -1,11 +1,25 @@
 import type { Heard } from "@/domain/types";
-import { hear, ListenError, parseEar, type Ear } from "./listeners";
+import { withCommon } from "./common";
+import { hear, ListenError, parseEar, type Ear, type Said } from "./listeners";
 import { borrowTimes } from "./times";
 import type { Wav } from "./wav";
 
 // Chosen from bench/speech/RESULTS.md. The first two listen. Any after them step in when one of those fails.
 const BEST = "gemini:gemini-3.5-flash+hints,deepgram:nova-3-medical+hints,sarvam:codemix+hints";
 const WITHOUT_GEMINI = "sarvam:codemix+hints,deepgram:nova-3-medical+hints";
+/** Deepgram's medical model knows no Tamil and writes nonsense for it, so for Tamil this one takes its place. */
+const FOR_TAMIL = parseEar("deepgram:nova-3/ta");
+const knowsTamil = (ear: Ear) => ear.listener !== "deepgram" || Boolean(ear.language);
+
+/** A listener that refuses our key or has no credit left will refuse the next request too, so it is left alone a while. */
+const REST_MS = 10 * 60_000;
+const refused = new Map<Ear["listener"], { until: number; error: string }>();
+/** For tests. */
+export const wakeAll = () => refused.clear();
+const resting = (ear: Ear) => {
+  const rest = refused.get(ear.listener);
+  return rest && rest.until > Date.now() ? rest.error : null;
+};
 
 /** The longest one request may take. */
 const TRY_MS = 5_000;
@@ -24,45 +38,59 @@ export function ears(env: Partial<Record<string, string>> = process.env): Ear[] 
 
 type Options = { panel?: Ear[]; ask?: typeof hear; tryMs?: number; hedgeMs?: number; enoughMs?: number };
 
-/** Asks two listeners at once and returns what each heard, the first listener first. Never throws. */
+/**
+ * Asks two listeners at once and returns what each heard, the first listener first. Never throws.
+ * A listener that could not help is still in the answer, with the reason, so one opinion is never taken for two.
+ */
 export async function listen(wav: Wav, hints: string[], options: Options = {}): Promise<Heard[]> {
   const { panel = ears(), ask = hear, tryMs = TRY_MS, hedgeMs = HEDGE_MS, enoughMs = ENOUGH_MS } = options;
-  const spare = [...panel];
+  if (wav.loudest < SILENT) return panel.slice(0, 2).map((ear) => ({ listener: ear.listener, text: "" }));
+  const awake = panel.filter((ear) => !resting(ear));
+  // With nobody left to ask, asking again costs nothing.
+  const spare = awake.length ? awake : [...panel];
+  const asleep = awake.length ? panel.slice(0, 2).filter(resting) : [];
   const first = spare.splice(0, 2);
-  if (wav.loudest < SILENT) return first.map((ear) => ({ listener: ear.listener, text: "" }));
+  const names = withCommon(hints);
 
   const started = Date.now();
   const enough = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const tamil = Promise.withResolvers<void>();
   const once = async (ear: Ear, signal: AbortSignal) => {
     const either = AbortSignal.any([signal, AbortSignal.timeout(tryMs)]);
-    const said = await orAbort(ask(ear, { wav: wav.bytes, hints, signal: either }), either);
+    const said = await orAbort(ask(ear, { wav: wav.bytes, hints: names, signal: either }), either);
     if (runaway(said.text, wav.seconds)) throw new ListenError("It repeated itself.", true);
     return said;
   };
   const one = async (ear: Ear): Promise<Heard[]> => {
-    const heard = await twice(ear, (signal) => once(ear, signal), enough.signal, hedgeMs);
+    const { tamil: isTamil, ...heard } = await twice(ear, (signal) => once(ear, signal), enough.signal, hedgeMs);
     if (!heard.error) {
+      if (isTamil && knowsTamil(ear)) tamil.resolve();
       timer ??= setTimeout(() => enough.abort(), Math.max(300, enoughMs - (Date.now() - started)));
       return [heard];
     }
     const next = enough.signal.aborted ? undefined : spare.shift();
     return next ? [heard, ...(await one(next))] : [heard];
   };
-  const heard = (await Promise.all(first.map(one))).flat();
+  const answers = first.map((ear) => ({ ear, heard: one(ear) }));
+  const knowing = answers.filter((a) => knowsTamil(a.ear)).map((a) => a.heard);
+  // The Tamil model is sent in as soon as someone hears Tamil, without waiting for the medical one's nonsense.
+  const isTamil = Promise.race([tamil.promise.then(() => true), Promise.all(knowing).then(() => false)]);
+  const settled = await Promise.all(answers.map(async (a) => (knowsTamil(a.ear) || !(await isTamil) ? a.heard : one(FOR_TAMIL))));
+  const heard: Heard[] = [...asleep.map((ear) => ({ listener: ear.listener, text: "", error: resting(ear) ?? undefined })), ...settled.flat()];
   clearTimeout(timer);
   const timed = heard.find((h) => h.words?.length)?.words;
   return heard.map((h) => (timed && h.text && !h.words?.length ? { ...h, words: borrowTimes(h.text, timed) } : h));
 }
 
 /** At most two tries. The second starts when the first fails in a way that may pass, or is slow. The first answer wins. */
-function twice(ear: Ear, once: (signal: AbortSignal) => Promise<Omit<Heard, "listener">>, enough: AbortSignal, hedgeMs: number): Promise<Heard> {
+function twice(ear: Ear, once: (signal: AbortSignal) => Promise<Said>, enough: AbortSignal, hedgeMs: number): Promise<Heard & Said> {
   return new Promise((resolve) => {
     const over = new AbortController();
     const signal = AbortSignal.any([enough, over.signal]);
     let tries = 0;
     let running = 0;
-    const finish = (heard: Omit<Heard, "listener">) => {
+    const finish = (heard: Omit<Heard, "listener"> & Said) => {
       clearTimeout(slow);
       resolve({ listener: ear.listener, ...heard });
       over.abort();
@@ -73,6 +101,7 @@ function twice(ear: Ear, once: (signal: AbortSignal) => Promise<Omit<Heard, "lis
       once(signal).then(finish, (e: unknown) => {
         running--;
         const error = e instanceof ListenError ? e : new ListenError("It failed.", false);
+        if ([401, 402, 403].includes(error.status)) refused.set(ear.listener, { until: Date.now() + REST_MS, error: error.message });
         if (error.retry && tries < 2 && !signal.aborted) {
           clearTimeout(slow);
           slow = setTimeout(go, error.status === 429 ? 400 : 0);

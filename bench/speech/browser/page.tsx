@@ -2,9 +2,10 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Segment } from "@/domain/types";
-import { deleteSound, playSound, soundOf, useRecorder, type RecorderApi } from "@/client/audio";
+import { deleteSound, playSound, resendSaved, soundOf, useRecorder, type RecorderApi } from "@/client/audio";
 
-type Arrival = Segment & { visitId: string; atMs: number };
+/** One call of onSegment. The same id comes again when more of the same order was joined to it. */
+type Arrival = Segment & { visitId: string; atMs: number; at: number; saidAt: number | null };
 const probe = {
   api: null as RecorderApi | null,
   arrivals: [] as Arrival[],
@@ -13,7 +14,7 @@ const probe = {
   levels: [] as number[],
   finished: null as boolean | null,
   uploaded: null as boolean | null,
-  soundOf, playSound, deleteSound,
+  soundOf, playSound, deleteSound, resendSaved,
 };
 declare global {
   interface Window {
@@ -30,8 +31,8 @@ function Page() {
     visitId,
     segments,
     hints: (new URLSearchParams(location.search).get("hints") ?? "").split(",").filter(Boolean),
-    onSegment: (segment, from) => {
-      probe.arrivals.push({ ...segment, visitId: from, atMs: performance.now() });
+    onSegment: (segment, from, saidAt) => {
+      probe.arrivals.push({ ...segment, visitId: from, atMs: performance.now(), at: Date.now(), saidAt });
       setSegments((all) => [...all.filter((s) => s.id !== segment.id), segment].sort((a, b) => a.startMs - b.startMs));
     },
   });

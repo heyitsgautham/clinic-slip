@@ -36,10 +36,10 @@ const covers = (cuts: Cut[], fromMs: number, toMs: number) => cuts.some((c) => c
 
 describe("Cutter", () => {
   it("cuts at a pause and keeps both sides whole", () => {
-    const cuts = run(mix([quiet(500), voice(2000, -20), quiet(1200), voice(1500, -20), quiet(1000)], -60));
+    const cuts = run(mix([quiet(500), voice(3000, -20), quiet(1200), voice(1500, -20), quiet(1000)], -60));
     expect(cuts).toHaveLength(2);
-    expect(covers(cuts, 500, 2500)).toBe(true);
-    expect(covers(cuts, 3700, 5200)).toBe(true);
+    expect(covers(cuts, 500, 3500)).toBe(true);
+    expect(covers(cuts, 4700, 6200)).toBe(true);
   });
 
   it("does not cut inside a short breath", () => {
@@ -123,15 +123,79 @@ describe("Cutter", () => {
   });
 
   it("still finds the voice over a fan", () => {
-    const cuts = run(mix([quiet(1500), voice(2500, -20), quiet(1500), voice(2000, -20), quiet(1200)], -34));
+    const cuts = run(mix([quiet(1500), voice(3000, -20), quiet(1500), voice(2000, -20), quiet(1200)], -34));
     expect(cuts).toHaveLength(2);
-    expect(covers(cuts, 1500, 4000)).toBe(true);
-    expect(covers(cuts, 5500, 7500)).toBe(true);
+    expect(covers(cuts, 1500, 4500)).toBe(true);
+    expect(covers(cuts, 6000, 8000)).toBe(true);
   });
 
   it("holds what has not been sent yet, for saving", () => {
     const cutter = new Cutter();
     cutter.push(mix([voice(1200, -20)], -60));
     expect(cutter.pending()).toMatchObject({ startMs: 0, endMs: 1200 });
+  });
+
+  /** Loudest 20 ms between two points of a stretch, in dB. */
+  const loudest = (x: Float32Array, fromMs: number, toMs: number) => {
+    let most = -120;
+    for (let i = fromMs * 16; i + 320 <= Math.min(x.length, toMs * 16); i += 320) most = Math.max(most, 10 * Math.log10(x.slice(i, i + 320).reduce((n, v) => n + v * v, 0) / 320 + 1e-12));
+    return most;
+  };
+
+  it("joins the pieces of a slowly spoken order, with the long pauses shortened", () => {
+    // "Tablet Telma" ... "forty" ... "one in the morning", as in the order that was once lost.
+    const cuts = run(mix([quiet(1000), voice(830, -20), quiet(2650), voice(500, -20), quiet(2850), voice(930, -20), quiet(6000)], -60));
+    expect(cuts).toHaveLength(1);
+    expect(covers(cuts, 1000, 8760)).toBe(true);
+    expect(cuts[0].samples.length / 16).toBeLessThan(5000);
+  });
+
+  it("shortens a pause without losing a soft word inside it", () => {
+    for (const after of [0, 800, 2500]) {
+      const cuts = run(mix([voice(900, -18), quiet(1800), voice(350, -48), quiet(after)], -60));
+      expect(cuts, `after ${after}`).toHaveLength(1);
+      expect(loudest(cuts[0].samples, 1100, 99_000), `after ${after}`).toBeGreaterThan(-52);
+    }
+  });
+
+  it("does not hold a full order open", () => {
+    const cutter = new Cutter();
+    const sound = mix([voice(3200, -20), quiet(1300)], -60);
+    const cuts: Cut[] = [];
+    for (let i = 0; i < sound.length; i += 320) cuts.push(...cutter.push(sound.slice(i, i + 320)));
+    expect(cuts).toHaveLength(1);
+  });
+
+  // In the blind test the last line waited for Finish, because the noise after it was louder than the room had been.
+  it.each([[-38], [-32], [-28]])("cuts when a steady noise at %i dB takes over from the voice", (db) => {
+    const cutter = new Cutter();
+    const sound = mix([mix([quiet(800), voice(3500, -18)], -46), mix([quiet(2500)], db)], -90);
+    let cutAt = 0;
+    for (let i = 0; i < sound.length && !cutAt; i += 320) if (cutter.push(sound.slice(i, i + 320)).length) cutAt = i / 16;
+    expect(cutAt).toBeGreaterThan(4300);
+    expect(cutAt - 4300).toBeLessThan(1300);
+  });
+
+  it("cuts in uneven noise once the voice has been gone a while, and drops nothing", () => {
+    const clatter = Array.from({ length: 12 }, (_, i) => (i % 2 ? voice(180, -36) : quiet(230)));
+    const sound = mix([voice(3500, -16), ...clatter], -44);
+    const cuts = run(sound);
+    expect(cuts.length).toBeGreaterThan(1);
+    expect(cuts[0].endMs).toBeLessThan(5600);
+    expect(cuts[0].endMs).toBeGreaterThanOrEqual(3500);
+    for (let i = 1; i < cuts.length; i++) expect(Math.abs(cuts[i].startMs - cuts[i - 1].endMs)).toBeLessThanOrEqual(1);
+  });
+
+  it("sends no more than 1.6 times the sound of a long, halting visit", () => {
+    // Half a second of breath after every phrase makes an early try fail each time.
+    const phrases = Array.from({ length: 60 }, (_, i) => [voice(900 + (i % 5) * 200, -20), quiet(i % 4 === 3 ? 1400 : 450)]).flat();
+    const sound = mix(phrases, -60);
+    const cutter = new Cutter();
+    let sent = 0;
+    for (let i = 0; i < sound.length; i += 640) {
+      for (const cut of cutter.push(sound.slice(i, i + 640))) if (!cut.sameAsEarly) sent += cut.samples.length;
+      sent += cutter.takeEarly()?.samples.length ?? 0;
+    }
+    expect(sent / sound.length).toBeLessThan(1.6);
   });
 });

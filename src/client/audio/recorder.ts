@@ -5,7 +5,7 @@ import { FileTrouble, readSound } from "./file";
 import { type Mic, type MicEvents, openMic } from "./mic";
 import { Outbox, type OutboxOptions, type Reply } from "./outbox";
 import { sendClip } from "./send";
-import { type Clip, type ClipStore, memoryStore, openStore } from "./store";
+import { browserMarks, type Clip, type ClipStore, type Mark, type Marks, memoryStore, openStore } from "./store";
 import { toWav } from "./wav";
 
 export type RecorderOptions = {
@@ -15,10 +15,12 @@ export type RecorderOptions = {
   /** Medicine names this doctor uses, most used first. */
   hints: string[];
   /**
-   * Called once per stretch of speech, as soon as its words are back. Stretches can come back out of order, so sort by
-   * startMs. After a crash the same id can arrive twice, so replace by id. `visitId` is the visit it was recorded in.
+   * Called as soon as a stretch's words are back. Stretches can come back out of order, so sort by startMs.
+   * The same id comes again when the doctor pauses in the middle of an order and then goes on. It then holds the whole
+   * order, so replace by id. `visitId` is the visit it was recorded in. `saidAt` is the time of day the last word ended,
+   * or null for a file and for sound recovered after a reload.
    */
-  onSegment: (segment: Segment, visitId: string) => void;
+  onSegment: (segment: Segment, visitId: string, saidAt: number | null) => void;
 };
 
 export type RecorderState = {
@@ -40,16 +42,26 @@ export type RecorderState = {
   offline: boolean;
   /** Stretches that were refused for good. Their sound is kept, and retry() sends them again. */
   failed: number;
+  /** The same two counts for every visit that has any, open or not. Empty when all sound has its words. */
+  unheard: Record<string, { waiting: number; failed: number }>;
+  /**
+   * Set when this page was reloaded or closed while recording. `seconds` of sound had no words yet and were saved.
+   * `reading` turns false when their words are back. Null again after start() or clearCut().
+   */
+  cut: { visitId: string; seconds: number; reading: boolean } | null;
   trouble: MicTrouble | null;
 };
 
 export const IDLE: RecorderState = {
-  recording: false, starting: false, paused: false, opening: false, level: 0, seconds: 0, waiting: 0, offline: false, failed: 0, trouble: null,
+  recording: false, starting: false, paused: false, opening: false, level: 0, seconds: 0, waiting: 0, offline: false, failed: 0, unheard: {}, cut: null,
+  trouble: null,
 };
 
 const DAY = 86_400_000;
 /** While someone speaks, their unfinished sentence is saved this often, so a closed tab loses a second at most. */
 const SAVE_EVERY_MS = 1_000;
+/** A recording page renews its mark every second. One this old belongs to a page that is gone. */
+const GONE_MS = 3_500;
 const FINISH_WAIT_MS = 20_000;
 
 /** Swapped out in tests. */
@@ -59,6 +71,7 @@ export type Parts = {
   readSound: (file: File) => Promise<Float32Array>;
   send: OutboxOptions["send"];
   online: () => boolean;
+  marks: Marks;
 };
 
 export class Recorder {
@@ -86,13 +99,22 @@ export class Recorder {
   private loudest = 0;
   private words = 0;
   /** A copy of the stretch being spoken, sent the moment a pause began. */
-  private early: { id: string; reply: Promise<Reply | null>; stop: AbortController } | null = null;
+  private early: { clip: Clip; reply: Promise<Reply | null>; stop: AbortController } | null = null;
   /** Answers to early copies that turned out to be the whole stretch. */
   private readonly answered = new Map<string, Promise<Reply | null>>();
+  /** The answer last shown for a stretch that was still open. */
+  private readonly shown = new Map<string, Heard[]>();
+  /** Turns a time on the cutter's clock into the time of day. */
+  private clockAt = 0;
+  /** Left by a page that was recording when it went away. */
+  private left: Mark | null;
+  private setConfigured = () => {};
+  private readonly configured = new Promise<void>((done) => (this.setConfigured = done));
   private lock: { release(): Promise<void> } | null = null;
 
   constructor(parts: Partial<Parts> = {}) {
-    this.parts = { openMic, openStore, readSound, send: sendClip, online: () => navigator.onLine, ...parts };
+    this.parts = { openMic, openStore, readSound, send: sendClip, online: () => navigator.onLine, marks: browserMarks(), ...parts };
+    this.left = this.parts.marks.read();
     this.ready = this.parts.openStore().then(async ({ store }) => {
       this.store = store;
       this.outbox = new Outbox({ store, send: this.send, online: this.parts.online, onHeard: this.heard, onChange: this.count });
@@ -120,7 +142,9 @@ export class Recorder {
       this.beginStretch();
     }
     this.options = options;
-    if (before?.visitId !== options.visitId) void this.recover(options.visitId);
+    this.setConfigured();
+    if (before?.visitId !== options.visitId) void this.resendSaved([options.visitId]);
+    if (before?.visitId !== options.visitId) this.mark();
   }
 
   private set(change: Partial<RecorderState>) {
@@ -131,6 +155,9 @@ export class Recorder {
   private readonly count = () => {
     const visitId = this.options?.visitId;
     if (!visitId || !this.outbox) return;
+    const unheard = this.outbox.unheard();
+    const cut = this.state.cut && { ...this.state.cut, reading: Boolean(unheard[this.state.cut.visitId]?.waiting) };
+    if (JSON.stringify([unheard, cut]) !== JSON.stringify([this.state.unheard, this.state.cut])) this.set({ unheard, cut });
     const waiting = this.outbox.waiting(visitId);
     const failures = this.outbox.failures(visitId);
     const failed = failures?.clips.length ?? 0;
@@ -148,13 +175,21 @@ export class Recorder {
   };
 
   readonly clear = () => this.set({ trouble: null });
+  readonly clearCut = () => this.set({ cut: null });
+
+  /** Says that this page is recording this visit now, or no longer is. */
+  private mark() {
+    const { marks } = this.parts;
+    if (this.mic && this.options) marks.write({ visitId: this.options.visitId, tab: marks.tab, at: Date.now() });
+    else if (marks.read()?.tab === marks.tab && !this.left) marks.write(null);
+  }
 
   // ---------- Microphone ----------
 
   /** Turns the microphone on, or carries on after a phone call. Call it straight from a tap. */
   readonly start = async (): Promise<void> => {
     if (this.state.starting || (this.mic && !this.state.paused) || !this.options) return;
-    this.set({ starting: true, trouble: null });
+    this.set({ starting: true, trouble: null, cut: null });
     if (this.mic) {
       if (await this.mic.revive()) return this.set({ starting: false, paused: false });
       await this.mic.close();
@@ -172,6 +207,7 @@ export class Recorder {
     }
     this.beginStretch();
     this.lastSoundAt = Date.now();
+    this.mark();
     clearInterval(this.timer);
     this.timer = setInterval(this.tick, SAVE_EVERY_MS);
     void this.stayAwake();
@@ -186,6 +222,7 @@ export class Recorder {
     await mic.close();
     if (this.mic !== mic) return this.words > 0;
     this.mic = null;
+    this.mark();
     clearInterval(this.timer);
     void this.lock?.release().catch(() => {});
     this.lock = null;
@@ -197,8 +234,11 @@ export class Recorder {
 
   private readonly sound = (samples: Float32Array<ArrayBuffer>) => {
     this.lastSoundAt = Date.now();
-    void this.take(this.cutter.push(samples));
+    const cuts = this.cutter.push(samples);
+    this.clockAt = this.lastSoundAt - this.cutter.heardMs;
+    void this.take(cuts);
     this.tryEarly();
+    if (this.cutter.takeSettled()) this.showEarly();
     this.startedMs += samples.length / 16;
     this.loudest = Math.max(this.loudest, ...samples);
     if (this.lastSoundAt - this.lastShownAt < 80) return;
@@ -224,6 +264,7 @@ export class Recorder {
 
   private readonly tick = () => {
     this.saveLive();
+    this.mark();
     if (this.state.paused || !this.mic) return;
     // Some phones stop the sound without telling the page.
     if (Date.now() - this.lastSoundAt > 4_000) return this.lost();
@@ -309,7 +350,7 @@ export class Recorder {
     if (!cuts.length) return Promise.resolve();
     const [first, ...rest] = cuts;
     const id = this.liveId;
-    if (this.early?.id === id) {
+    if (this.early?.clip.id === id) {
       if (first.sameAsEarly) this.answered.set(id, this.early.reply);
       else this.early.stop.abort();
       this.early = null;
@@ -325,7 +366,19 @@ export class Recorder {
     this.early?.stop.abort();
     const stop = new AbortController();
     const clip = this.clip(cut, this.options.visitId, this.zeroMs, "mic", "live", this.liveId);
-    this.early = { id: clip.id, stop, reply: this.parts.send(clip, stop.signal).catch(() => null) };
+    this.early = { clip, stop, reply: this.parts.send(clip, stop.signal).catch(() => null) };
+  }
+
+  /** The pause is long enough to show these words, though more of the same order may follow and join them. */
+  private showEarly() {
+    if (!this.early) return;
+    const { clip, reply, stop } = this.early;
+    this.saveLive();
+    void reply.then((answer) => {
+      if (!answer?.ok || stop.signal.aborted) return;
+      this.shown.set(clip.id, answer.heard);
+      this.heard(clip, answer.heard);
+    });
   }
 
   /** Uses the early answer when there is a good one, and otherwise sends as normal. */
@@ -344,7 +397,8 @@ export class Recorder {
 
   private clip(cut: Cut, visitId: string, zero: number, source: Clip["source"], state: Clip["state"], id: string = crypto.randomUUID()): Clip {
     const hints = this.options?.hints.slice(0, 50) ?? [];
-    return { id, visitId, source, startMs: Math.round(zero + cut.startMs), endMs: Math.round(zero + cut.endMs), wav: toWav(cut.samples), state, hints, savedAt: Date.now() };
+    return { id, visitId, source, startMs: Math.round(zero + cut.startMs), endMs: Math.round(zero + cut.endMs), wav: toWav(cut.samples), state, hints, savedAt: Date.now(),
+      ...(source === "mic" ? { saidAt: Math.round(this.clockAt + cut.saidMs) } : {}) };
   }
 
   /** Saves the sentence being spoken right now. */
@@ -361,27 +415,49 @@ export class Recorder {
   }
 
   private readonly heard = (clip: Clip, heard: Heard[]) => {
+    // Already shown while the stretch was open, and nothing was added since.
+    if (clip.state !== "live" && this.shown.get(clip.id) === heard) return void this.shown.delete(clip.id);
     const text = heard.find((h) => !h.error && h.text)?.text;
     if (!text) return;
     this.words++;
     const { id, source, startMs, endMs } = clip;
-    this.options?.onSegment({ id, source, startMs, endMs, text, heard }, clip.visitId);
+    this.options?.onSegment({ id, source, startMs, endMs, text, heard }, clip.visitId, clip.saidAt ?? null);
   };
 
-  /** Sends what a closed or crashed tab left behind for this visit. */
-  private async recover(visitId: string) {
-    const { store, outbox } = await this.ready;
-    const left = (await store.list().catch(() => [])).filter((c) => c.visitId === visitId);
-    // A live stretch saved a moment ago belongs to a tab that is still recording.
-    const orphans = left.filter((c) => c.state === "waiting" || c.state === "failed" || (c.state === "live" && Date.now() - c.savedAt > 3 * SAVE_EVERY_MS));
-    this.nextMs.set(visitId, Math.max(this.nextMs.get(visitId) ?? 0, ...left.map((c) => c.endMs)));
-    if (orphans.length) outbox.enqueue(orphans.map((c) => ({ ...c, state: "waiting" as const })));
-    this.count();
+  /** The visit another open page is recording at this moment, whose unfinished sentence is not ours to send. */
+  private elsewhere(): string | null {
+    const mark = this.parts.marks.read();
+    return mark && mark.tab !== this.parts.marks.tab && Date.now() - mark.at < GONE_MS ? mark.visitId : null;
   }
 
-  /** Sends refused stretches again. */
-  readonly retry = async (): Promise<void> => {
-    const visitId = this.options?.visitId;
+  /**
+   * Sends the sound a closed or reloaded page left without words, each stretch under its own visit.
+   * The open visit is done without asking. Call this for the visits that are waiting.
+   */
+  readonly resendSaved = async (visitIds: string[]): Promise<void> => {
+    const { store, outbox } = await this.ready;
+    await this.configured;
+    const elsewhere = this.elsewhere();
+    const saved = (await store.list().catch(() => [])).filter((c) => visitIds.includes(c.visitId));
+    for (const c of saved) this.nextMs.set(c.visitId, Math.max(this.nextMs.get(c.visitId) ?? 0, c.endMs));
+    const unheard = saved.filter((c) => c.state !== "heard" && c.id !== this.liveId && !(c.state === "live" && c.visitId === elsewhere));
+    const { left } = this;
+    if (left && visitIds.includes(left.visitId) && left.visitId !== elsewhere) {
+      this.left = null;
+      this.mark();
+      const mine = unheard.filter((c) => c.visitId === left.visitId && c.state !== "failed");
+      const seconds = Math.round(mine.reduce((n, c) => n + (c.wav.byteLength - 44) / 32_000, 0));
+      if (!this.mic) this.set({ cut: { visitId: left.visitId, seconds, reading: mine.length > 0 } });
+    }
+    // Its words were said some time ago, so no wait is counted from them.
+    outbox.enqueue(unheard.map((c) => ({ ...c, saidAt: undefined, state: "waiting" as const })));
+    this.count();
+    // If the other page has gone by then, its sentence is sent too.
+    if (elsewhere && visitIds.includes(elsewhere)) setTimeout(() => void this.resendSaved([elsewhere]), GONE_MS);
+  };
+
+  /** Sends refused stretches again, for the open visit or another. */
+  readonly retry = async (visitId = this.options?.visitId): Promise<void> => {
     if (!visitId) return;
     const { outbox } = await this.ready;
     outbox.enqueue(outbox.failures(visitId)?.clips ?? []);
@@ -424,7 +500,10 @@ export class Recorder {
     const { store, outbox } = await this.ready;
     this.early?.stop.abort();
     this.early = null;
+    // The sentence being spoken goes too, if it belongs to what is deleted.
+    if (this.mic && (what === "everything" || ("visitId" in what && what.visitId === this.options?.visitId))) this.beginStretch();
     this.answered.clear();
+    this.shown.clear();
     const all = await store.list();
     const gone = what === "everything" ? all : all.filter((c) => ("visitId" in what ? c.visitId === what.visitId : what.segmentIds.includes(c.id)));
     if (what === "everything") new Set(all.map((c) => c.visitId)).forEach((v) => outbox.forget(v));

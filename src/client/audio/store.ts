@@ -14,6 +14,8 @@ export type Clip = {
   hints: string[];
   heard?: Heard[];
   savedAt: number;
+  /** The time of day its last word ended. Left out for files, where it means nothing. */
+  saidAt?: number;
 };
 
 export type ClipStore = {
@@ -22,6 +24,34 @@ export type ClipStore = {
   list(): Promise<Clip[]>;
   remove(ids: string[]): Promise<void>;
 };
+
+/** Says which visit a page is recording and that it still is, in a way that survives the page being closed. */
+export type Mark = { visitId: string; tab: string; at: number };
+export type Marks = { tab: string; read(): Mark | null; write(mark: Mark | null): void };
+
+export function browserMarks(): Marks {
+  const KEY = "parcha-recording-now";
+  const quietly = <T>(work: () => T): T | null => {
+    try {
+      return work();
+    } catch {
+      // Storage is blocked. Nobody is told after a reload, and saved sound is still sent.
+      return null;
+    }
+  };
+  // Kept by the browser across a reload of this tab, so a reloaded page knows its own old mark.
+  const tab = quietly(() => sessionStorage.getItem(KEY)) ?? crypto.randomUUID();
+  quietly(() => sessionStorage.setItem(KEY, tab));
+  return {
+    tab,
+    read: () =>
+      quietly(() => {
+        const mark = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Mark> | null;
+        return mark?.visitId && mark.tab && mark.at ? (mark as Mark) : null;
+      }),
+    write: (mark) => void quietly(() => (mark ? localStorage.setItem(KEY, JSON.stringify(mark)) : localStorage.removeItem(KEY))),
+  };
+}
 
 const NAME = "parcha-sound";
 const TABLE = "clips";

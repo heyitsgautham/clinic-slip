@@ -11,6 +11,14 @@ const LETTER: Record<string, string> = {
   उ: "U", ऊ: "U", "ु": "U", "ू": "U", ओ: "U", औ: "U", ऑ: "U", "ो": "U", "ौ": "U", "ॉ": "U", ऋ: "rI", "ृ": "rI",
 };
 
+// Tamil writes one letter for k and g, one for t and d, and so on. The capital stands for either.
+const TAMIL: Record<string, string> = {
+  க: "K", ங: "n", ச: "S", ஞ: "n", ஜ: "z", ட: "T", ண: "n", த: "T", ந: "n", ப: "P", ம: "m", ய: "I", ர: "r", ல: "l", வ: "v", ழ: "l", ள: "l", ற: "r", ன: "n",
+  ஷ: "s", ஸ: "s", ஹ: "h", அ: "A", ஆ: "A", "ா": "A", இ: "I", ஈ: "I", "ி": "I", "ீ": "I", எ: "I", ஏ: "I", ஐ: "I", "ெ": "I", "ே": "I", "ை": "I",
+  உ: "U", ஊ: "U", "ு": "U", "ூ": "U", ஒ: "U", ஓ: "U", ஔ: "U", "ொ": "U", "ோ": "U", "ௌ": "U",
+};
+const EITHER: Record<string, string> = { K: "kg", T: "td", P: "pb", S: "scz" };
+
 const SPELLED: Record<string, string> = {
   a: "I", b: "bI", c: "sI", d: "dI", e: "I", f: "If", g: "zI", h: "Ic", i: "AI", j: "zI", k: "kI", l: "Il", m: "Im",
   n: "In", o: "U", p: "pI", q: "kIU", r: "Ar", s: "Is", t: "tI", u: "IU", v: "vI", w: "dblIU", x: "Iks", y: "vAI", z: "zId",
@@ -26,6 +34,10 @@ function soundOfToken(token: string): string {
     // य़-style dots are dropped, except the flapped ड़ and ढ़, which sound like r.
     const plain = token.normalize("NFD").replace(/[डढ]\u093c/g, "र").replace(/\u093c/g, "");
     return squeeze([...plain].map((c) => LETTER[c] ?? "").join(""));
+  }
+  if (/[\u0b80-\u0bff]/.test(token)) {
+    const plain = token.normalize("NFC").replace(/ஃப/g, "f").replace(/ஃஜ/g, "z").replace(/ற்ற/g, "T").replace(/க்ஷ/g, "ks");
+    return squeeze([...plain].map((c) => (c === "f" || c === "z" || c === "T" || c === "k" || c === "s" ? c : (TAMIL[c] ?? ""))).join(""));
   }
   const t = token.toLowerCase();
   if ((t.length <= 3 && !/[aeiouy]/.test(t)) || (token.length <= 2 && token === token.toUpperCase()) || t.length === 1) {
@@ -48,6 +60,9 @@ const NEAR: Record<string, number> = { sz: 0.2, Gz: 0, Gg: 0, mn: 0.4, dt: 0.4, 
 function swap(a: string, b: string): number {
   if (a === b) return 0;
   if (isVowel(a) && isVowel(b)) return 0.15;
+  if (EITHER[a]?.includes(b) || EITHER[b]?.includes(a)) return 0;
+  if (EITHER[a]) return Math.min(...[...EITHER[a]].map((c) => swap(c, b)));
+  if (EITHER[b]) return Math.min(...[...EITHER[b]].map((c) => swap(a, c)));
   return NEAR[a < b ? a + b : b + a] ?? Math.max(weight(a), weight(b));
 }
 
@@ -79,7 +94,7 @@ export function tokens(text: string): string[] {
       .normalize("NFC")
       .replace(/(\d),(?=\d{3})/g, "$1")
       .replace(/([०-९])/g, (d) => String(d.charCodeAt(0) - 0x966))
-      .match(/\d+(?:\.\d+)?|[A-Za-z]+(?:'[a-z]+)?|[\u0900-\u0963\u0970-\u097f\u200d]+|%/g) ?? []
+      .match(/\d+(?:\.\d+)?|[A-Za-z]+(?:'[a-z]+)?|[\u0900-\u0963\u0970-\u097f\u200d]+|[\u0b80-\u0be5]+|%/g) ?? []
   );
 }
 
@@ -137,13 +152,41 @@ say(70, "seventy सेवेंटी सत्तर");
 say(75, "पचहत्तर");
 say(80, "eighty एटी अस्सी assi");
 say(90, "ninety नाइंटी नब्बे");
-const HALF: Record<string, number> = { आधा: 0.5, आधी: 0.5, आधे: 0.5, half: 0.5, हाफ: 0.5, aadha: 0.5, aadhi: 0.5, डेढ़: 1.5, dedh: 1.5, ढाई: 2.5, dhai: 2.5 };
-const TIMES: Record<string, number> = { hundred: 100, हंड्रेड: 100, सौ: 100, sau: 100, thousand: 1000, थाउजेंड: 1000, हज़ार: 1000, हजार: 1000, hazaar: 1000, k: 1000 };
+say(1, "ஒண்ணு ஒன்னு ஒன்று ஒரு");
+say(2, "ரெண்டு இரண்டு");
+say(3, "மூணு மூன்று");
+say(4, "நாலு நான்கு");
+say(5, "அஞ்சு ஐந்து");
+say(6, "ஆறு");
+say(7, "ஏழு");
+say(8, "எட்டு");
+say(9, "ஒன்பது ஒம்பது");
+say(10, "பத்து");
+say(14, "பதினாலு பதினான்கு");
+say(15, "பதினஞ்சு பதினைந்து");
+say(20, "இருபது இருபத்தி இருபத்து");
+say(30, "முப்பது முப்பத்தி முப்பத்து");
+say(40, "நாற்பது நாப்பது நாற்பத்தி நாற்பத்து");
+say(50, "ஐம்பது அம்பது ஐம்பத்தி ஐம்பத்து");
+say(60, "அறுபது அறுபத்தி அறுபத்து");
+say(70, "எழுபது எழுபத்தி எழுபத்து");
+say(80, "எண்பது எம்பது எண்பத்தி எண்பத்து");
+say(90, "தொண்ணூறு தொண்ணூத்தி தொண்ணூற்று");
+say(200, "இருநூறு இருநூத்தி இருநூற்றி");
+say(500, "ஐநூறு ஐந்நூறு அஞ்சுநூறு ஐநூத்தி");
+say(600, "அறுநூறு அறுநூத்தி அறுநூற்றி");
+const HALF: Record<string, number> = { आधा: 0.5, आधी: 0.5, आधे: 0.5, half: 0.5, हाफ: 0.5, aadha: 0.5, aadhi: 0.5, அரை: 0.5, डेढ़: 1.5, dedh: 1.5, ढाई: 2.5, dhai: 2.5 };
+const TIMES: Record<string, number> = { நூறு: 100, நூத்தி: 100, நூற்றி: 100, நூற்று: 100, ஆயிரம்: 1000, hundred: 100, हंड्रेड: 100, सौ: 100, sau: 100, thousand: 1000, थाउजेंड: 1000, हज़ार: 1000, हजार: 1000, hazaar: 1000, k: 1000 };
 const HALVES = new Map(Object.entries(HALF).map(([w, n]) => [w.normalize("NFC"), n]));
 const SCALES = new Map(Object.entries(TIMES).map(([w, n]) => [w.normalize("NFC"), n]));
 
 /** The words with every spoken number turned into digits, so "फाइव हंड्रेड" and "500" are the same. */
 export function withDigits(text: string): string[] {
+  // "forty, one in the morning" is 40 and 1. A comma inside "60,000" stays.
+  return text.split(/[,;.!?।](?=\s|$)/).flatMap(clauseWithDigits);
+}
+
+function clauseWithDigits(text: string): string[] {
   const words = tokens(text);
   const out: string[] = [];
   for (let i = 0; i < words.length; i++) {
@@ -152,14 +195,10 @@ export function withDigits(text: string): string[] {
       out.push(String(HALVES.get(w)));
       continue;
     }
-    // "सौ mg" and "hundred ml" are 100. A lone "k" is a letter.
-    if (SCALES.has(w) && w !== "k") {
-      out.push(String(SCALES.get(w)));
-      continue;
-    }
     const plusHalf = w === "साढ़े".normalize("NFC") || w === "sadhe";
     const first = plusHalf ? words[i + 1]?.toLowerCase() : w;
-    let n = first === undefined ? NaN : /^\d/.test(first) ? Number(first) : (NUMBER[first] ?? NaN);
+    // "सौ mg" and "hundred ml" are 100. A lone "k" is a letter.
+    let n = first === undefined ? NaN : SCALES.has(first) && first !== "k" ? SCALES.get(first)! : /^\d/.test(first) ? Number(first) : (NUMBER[first] ?? NaN);
     if (Number.isNaN(n)) {
       out.push(words[i]);
       continue;
@@ -185,23 +224,23 @@ export function withDigits(text: string): string[] {
 // ---------- Facts ----------
 
 const UNITS: [string, RegExp][] = [
-  ["mg", /^(mg|milligrams?|मिलीग्राम|एमजी)$/i],
+  ["mg", /^(mg|milligrams?|मिलीग्राम|एमजी|எம்ஜி|மில்லிகிராம்)$/i],
   ["mcg", /^(mcg|micrograms?|माइक्रोग्राम|एमसीजी)$/i],
-  ["ml", /^(ml|millilit\w*|एमएल|मिलीलीटर|मिली)$/i],
-  ["unit", /^(iu|iuv?|units?|आईयू|आई\.?यू|यूनिट|यूनिट्स)$/i],
+  ["ml", /^(ml|millilit\w*|एमएल|मिलीलीटर|मिली|எம்எல்|மில்லி)$/i],
+  ["unit", /^(iu|iuv?|units?|आईयू|आई\.?यू|यूनिट|यूनिट्स|யூனிட்|யூனிட்ஸ்)$/i],
   ["%", /^(%|percent|परसेंट|प्रतिशत)$/i],
   ["g", /^(gm|g|grams?|ग्राम)$/i],
 ];
 
 const TIME_WORDS: [string, RegExp][] = [
-  ["morning", /सुबह|मॉर्निंग|\b(subah|morning)\b/],
-  ["noon", /दोपहर|लंच|आफ्टरनून|\b(dopahar|afternoon|lunch)\b/],
-  ["evening", /शाम|इवनिंग|\b(shaam|sham|evening)\b/],
-  ["night", /रात|नाइट|डिनर|\b(raat|night|bedtime|dinner)\b/],
-  ["before food", /(खाने|नाश्ते|भोजन) (से|के) पहले|खाली पेट|बिफोर (मील|फूड)|\b(khali pet|khane se pehle|before (food|meals?|eating|breakfast)|empty stomach)\b/],
-  ["after food", /(खाने|नाश्ते|भोजन) के बाद|आफ्टर (मील|फूड)|\b(khane ke baad|after (food|meals?|eating))\b/],
-  ["weekly", /(हफ्ते|हफ़्ते|सप्ताह) में|वीकली|\b(hafte mein|weekly|(a|per|every) week)\b/],
-  ["only if", /(हो|आए|लगे) तो|\b(ho to|sos|s o s|if needed|when required|as needed)\b/],
+  ["morning", /காலை|सुबह|मॉर्निंग|\b(subah|morning)\b/],
+  ["noon", /மதியம்|दोपहर|लंच|आफ्टरनून|\b(dopahar|afternoon|lunch)\b/],
+  ["evening", /சாயங்கால|மாலை|शाम|इवनिंग|\b(shaam|sham|evening)\b/],
+  ["night", /ராத்திரி|இரவு|रात|नाइट|डिनर|\b(raat|night|bedtime|dinner)\b/],
+  ["before food", /சாப்பா\S* (முன்|முன்ன)|வெறும் வயி|(खाने|नाश्ते|भोजन) (से|के) पहले|खाली पेट|बिफोर (मील|फूड)|\b(khali pet|khane se pehle|before (food|meals?|eating|breakfast)|empty stomach)\b/],
+  ["after food", /சாப்பா\S* (அப்புறம்|பிறகு|பின்)|(खाने|नाश्ते|भोजन) के बाद|आफ्टर (मील|फूड)|\b(khane ke baad|after (food|meals?|eating))\b/],
+  ["weekly", /வாரத்து|வாரம் ஒரு|(हफ्ते|हफ़्ते|सप्ताह) में|वीकली|\b(hafte mein|weekly|(a|per|every) week)\b/],
+  ["only if", /இருந்தா|வந்தா|(हो|आए|लगे) तो|\b(ho to|sos|s o s|if needed|when required|as needed)\b/],
 ];
 
 export type Facts = { numbers: string[]; strengths: string[]; timing: string[]; noes: number };
@@ -217,19 +256,19 @@ export function facts(text: string): Facts {
     if (unit) strengths.push(`${w} ${unit[0]}`);
   });
   const timing = TIME_WORDS.filter(([, re]) => re.test(line)).map(([name]) => name);
-  for (const m of line.matchAll(/([\d.]+) (बार|baar|bar|times?|टाइम्स?)(?= |$)/g)) timing.push(`${m[1]} times`);
+  for (const m of line.matchAll(/([\d.]+) (बार|baar|bar|times?|टाइम्स?|வேளை|தடவை|முறை)(?= |$)/g)) timing.push(`${m[1]} times`);
   for (const [n, re] of [["1 times", /\b(once|od)\b|वन्स/], ["2 times", /\b(twice|bd|bid)\b|ट्वाइस/], ["3 times", /\b(thrice|tds|tid)\b|थ्राइस/]] as const) {
     if (re.test(line)) timing.push(n);
   }
-  for (const m of line.matchAll(/([\d.]+) (दिन|दिनों|डेज़?|days?|din)(?= |$)/g)) timing.push(`${m[1]} days`);
-  for (const m of line.matchAll(/([\d.]+) (हफ्ते|हफ्तों|हफ्ता|वीक्स?|weeks?|hafte)(?= |$)/g)) timing.push(`${m[1]} weeks`);
-  for (const m of line.matchAll(/([\d.]+) (महीने|महीना|महीनों|मंथ्स?|months?|mahine|mahina)(?= |$)/g)) timing.push(`${m[1]} months`);
-  for (const m of line.matchAll(/([\d.]+) (घंटे|घंटा|hours?|ghante|ghanta)(?= |$)/g)) timing.push(`${m[1]} hours`);
+  for (const m of line.matchAll(/([\d.]+) (दिन|दिनों|डेज़?|days?|din|நாள்|நாளா|நாளாக|நாளைக்கு|நாட்கள்)(?= |$)/g)) timing.push(`${m[1]} days`);
+  for (const m of line.matchAll(/([\d.]+) (हफ्ते|हफ्तों|हफ्ता|वीक्स?|weeks?|hafte|வாரம்)(?= |$)/g)) timing.push(`${m[1]} weeks`);
+  for (const m of line.matchAll(/([\d.]+) (महीने|महीना|महीनों|मंथ्स?|months?|mahine|mahina|மாசம்|மாதம்)(?= |$)/g)) timing.push(`${m[1]} months`);
+  for (const m of line.matchAll(/([\d.]+) (घंटे|घंटा|hours?|ghante|ghanta|மணி)(?= |$)/g)) timing.push(`${m[1]} hours`);
   const noes = words.filter((w) => NO.test(w.normalize("NFC"))).length;
   return { numbers, strengths, timing: [...new Set(timing)], noes };
 }
 
-const NO = /^(नहीं|नही|नहि|नई|मत|बिना|नो|नॉट|डोंट|no|not|nahi|nahin|nahi+n?|mat|never|without|don't|don|didn't|doesn't|can't)$/;
+const NO = /^(இல்லை|இல்ல|இல்லையே|வேண்டாம்|வேணாம்|கூடாது|नहीं|नही|नहि|नई|मत|बिना|नो|नॉट|डोंट|no|not|nahi|nahin|nahi+n?|mat|never|without|don't|don|didn't|doesn't|can't)$/;
 
 export type Tally = { said: number; heard: number; extra: number };
 

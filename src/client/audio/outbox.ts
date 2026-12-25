@@ -31,6 +31,8 @@ type Flight = { clip: Clip; stop: AbortController };
 export class Outbox {
   private readonly o: Required<OutboxOptions>;
   private queue: Clip[] = [];
+  /** Being written to the device. Counted as waiting, so nobody thinks all the words are in. */
+  private saving = new Set<Clip>();
   private flights = new Map<string, Flight>();
   private refused = new Map<string, { clip: Clip; message: string }>();
   private deletions = new Map<string, number>();
@@ -46,7 +48,9 @@ export class Outbox {
   /** Saves first, then queues. If saving fails the clip is still sent, because hearing it matters more. */
   async add(clip: Clip): Promise<void> {
     const deletions = this.deletions.get(clip.visitId);
+    this.saving.add(clip);
     await this.o.store.put(clip).catch(() => {});
+    this.saving.delete(clip);
     if (this.deletions.get(clip.visitId) !== deletions) {
       // Its visit was deleted while it was being saved.
       await this.o.store.remove([clip.id]).catch(() => {});
@@ -138,13 +142,23 @@ export class Outbox {
   /** Clips not heard yet, not counting any the server refused for good. */
   waiting(visitId?: string): number {
     const mine = (c: Clip) => visitId === undefined || c.visitId === visitId;
-    return this.queue.filter(mine).length + [...this.flights.values()].filter((f) => mine(f.clip)).length;
+    return [...this.saving, ...this.queue].filter(mine).length + [...this.flights.values()].filter((f) => mine(f.clip)).length;
   }
 
   /** Clips the server refused for good, with the last reason. */
   failures(visitId: string): { clips: Clip[]; message: string } | null {
     const mine = [...this.refused.values()].filter((r) => r.clip.visitId === visitId);
     return mine.length ? { clips: mine.map((r) => r.clip), message: mine[mine.length - 1].message } : null;
+  }
+
+  /** Every visit that still has sound without words, and how many stretches. */
+  unheard(): Record<string, { waiting: number; failed: number }> {
+    const all: Record<string, { waiting: number; failed: number }> = {};
+    const add = (clip: Clip, what: "waiting" | "failed") => (all[clip.visitId] ??= { waiting: 0, failed: 0 })[what]++;
+    for (const clip of [...this.saving, ...this.queue]) add(clip, "waiting");
+    for (const { clip } of this.flights.values()) add(clip, "waiting");
+    for (const { clip } of this.refused.values()) add(clip, "failed");
+    return all;
   }
 
   /** Resolves when nothing is waiting. With a dead network that can take a long time, so callers race it. */
@@ -156,6 +170,7 @@ export class Outbox {
   forget(visitId: string) {
     this.deletions.set(visitId, (this.deletions.get(visitId) ?? 0) + 1);
     this.queue = this.queue.filter((c) => c.visitId !== visitId);
+    for (const clip of this.saving) if (clip.visitId === visitId) this.saving.delete(clip);
     for (const [id, { clip, stop }] of this.flights) {
       if (clip.visitId !== visitId) continue;
       stop.abort();

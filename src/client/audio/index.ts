@@ -17,10 +17,12 @@ export type RecorderApi = RecorderState & {
   finish: () => Promise<boolean>;
   /** Any common sound file up to 15 minutes. Resolves when all of it is back. True when anything was heard. */
   upload: (file: File) => Promise<boolean>;
-  /** Sends stretches the server refused, again. */
-  retry: () => Promise<void>;
+  /** Sends stretches the server refused, again. For the open visit unless another is named. */
+  retry: (visitId?: string) => Promise<void>;
   /** Puts away the trouble message. */
   clear: () => void;
+  /** Puts away the note that a reload stopped the recording. start() does it too. */
+  clearCut: () => void;
 };
 
 const nowhere = () => () => {};
@@ -50,12 +52,12 @@ export function useRecorder(options: RecorderOptions): RecorderApi {
       document.removeEventListener("visibilitychange", r.visibility);
     };
   }, []);
-  const { start, finish, upload, retry, clear } = typeof window === "undefined" ? NONE : recorder();
-  return { ...state, start, finish, upload, retry, clear };
+  const { start, finish, upload, retry, clear, clearCut } = typeof window === "undefined" ? NONE : recorder();
+  return { ...state, start, finish, upload, retry, clear, clearCut };
 }
 
 const NONE = {
-  start: async () => {}, finish: async () => false, upload: async () => false, retry: async () => {}, clear: () => {},
+  start: async () => {}, finish: async () => false, upload: async () => false, retry: async () => {}, clear: () => {}, clearCut: () => {},
 };
 
 /** The sound of a stretch, or of the part between two times inside it, as a WAV. Null once it has been deleted. */
@@ -63,6 +65,12 @@ export const soundOf = (segmentId: string, fromMs?: number, toMs?: number) => re
 
 /** Deletes sound from this device and stops anything still being sent. Call it at sign-off with the visit's id. */
 export const deleteSound = (what: { visitId: string } | { segmentIds: string[] } | "everything") => recorder().deleteSound(what);
+
+/**
+ * Sends sound that a closed page left without words, for these visits, each under its own id.
+ * The words arrive through onSegment. Call it once, when the list of waiting visits has been read back.
+ */
+export const resendSaved = (visitIds: string[]) => recorder().resendSaved(visitIds);
 
 let playing: HTMLAudioElement | null = null;
 

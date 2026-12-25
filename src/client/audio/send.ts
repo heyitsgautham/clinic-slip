@@ -26,15 +26,27 @@ export async function sendClip(clip: Clip, signal: AbortSignal): Promise<Reply> 
   form.set("visitId", clip.visitId);
   form.set("segmentId", clip.id);
   form.set("hints", JSON.stringify(clip.hints));
-  const late = AbortSignal.timeout(LATE_MS);
+  // Written out, because phones from before 2024 have no AbortSignal.any.
+  const stop = new AbortController();
+  const drop = () => stop.abort();
+  signal.addEventListener("abort", drop, { once: true });
+  if (signal.aborted) drop();
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    drop();
+  }, LATE_MS);
   let response: Response;
   let body: unknown;
   try {
-    response = await fetch("/api/listen", { method: "POST", body: form, signal: AbortSignal.any([signal, late]) });
+    response = await fetch("/api/listen", { method: "POST", body: form, signal: stop.signal });
     body = await response.json().catch(() => null);
   } catch (e) {
-    if (late.aborted) return { ok: false, again: true, message: "The listening service took too long." };
+    if (late) return { ok: false, again: true, message: "The listening service took too long." };
     throw e;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", drop);
   }
   if (response.ok) {
     const answer = Answer.safeParse(body);

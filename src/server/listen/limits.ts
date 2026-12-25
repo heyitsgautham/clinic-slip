@@ -17,7 +17,10 @@ const minutes = (name: string, fallback: number) => {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 };
 
-/** Takes the time off today's allowance, or says which one has run out. */
+/**
+ * 120 minutes a day is about 60 Sarvam credits, so a week of full days costs near 410.
+ * Takes the time off today's allowance, or says which one has run out.
+ */
 export function spend(address: string, seconds: number, now = Date.now()): "ok" | "visitor" | "day" {
   const day = Math.floor(now / DAY);
   if (total.day !== day) {
@@ -27,11 +30,11 @@ export function spend(address: string, seconds: number, now = Date.now()): "ok" 
   }
   // A flood of tiny clips still costs something.
   const cost = Math.max(seconds, 2);
-  if (total.seconds + cost > minutes("LISTEN_MINUTES_PER_DAY", 200) * 60) return "day";
+  if (total.seconds + cost > minutes("LISTEN_MINUTES_PER_DAY", 120) * 60) return "day";
   // Addresses are never kept, only a scrambled form that dies with this process.
   const who = createHash("sha256").update(salt).update(address).digest("base64url");
   const mine = visitors.get(who) ?? { day, seconds: 0 };
-  if (mine.seconds + cost > minutes("LISTEN_MINUTES_PER_VISITOR", 60) * 60) return "visitor";
+  if (mine.seconds + cost > minutes("LISTEN_MINUTES_PER_VISITOR", 30) * 60) return "visitor";
   mine.seconds += cost;
   total.seconds += cost;
   visitors.set(who, mine);

@@ -2,9 +2,10 @@ import { GoogleAuth } from "google-auth-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/listen/route";
 import { toWav } from "@/client/audio/wav";
-import { ears, listen, runaway } from "./index";
+import { ears, listen, runaway, wakeAll } from "./index";
 import { spend } from "./limits";
-import { hear, ListenError, parseEar } from "./listeners";
+import { withCommon } from "./common";
+import { type Ear, hear, ListenError, parseEar } from "./listeners";
 import { borrowTimes } from "./times";
 import { readWav } from "./wav";
 
@@ -12,6 +13,7 @@ const speech = (seconds: number) => toWav(Float32Array.from({ length: 16_000 * s
 const wav = readWav(speech(2))!;
 const panel = ["sarvam:codemix", "gemini:gemini-3.5-transcribe", "deepgram:nova-3-medical"].map(parseEar);
 const hang = () => new Promise<never>(() => {});
+beforeEach(wakeAll);
 
 describe("listen", () => {
   it("asks two at once and keeps their order, whoever answers first", async () => {
@@ -115,6 +117,75 @@ describe("listen", () => {
   });
 });
 
+describe("Tamil", () => {
+  const live = ["sarvam:codemix+hints", "deepgram:nova-3-medical+hints"].map(parseEar);
+  const asked: string[] = [];
+  const ask = (tamil: boolean, slow = 0) => async (ear: Ear) => {
+    asked.push(`${ear.listener}:${ear.model}/${ear.language ?? ""}`);
+    if (ear.listener === "sarvam") {
+      await new Promise((r) => setTimeout(r, slow));
+      return { text: tamil ? "டெல்மா 40" : "Telma 40", tamil };
+    }
+    return ear.language === "ta" ? { text: "டெல்மா நாற்பது", tamil: true } : { text: tamil ? "तोलो आरनुरू" : "Telma forty" };
+  };
+  beforeEach(() => void (asked.length = 0));
+
+  it.each([0, 30])("puts the Tamil listener in the place of the one that writes nonsense, whoever is faster (%i ms)", async (slow) => {
+    const heard = await listen(wav, [], { panel: live, ask: ask(true, slow) });
+    expect(heard).toEqual([{ listener: "sarvam", text: "டெல்மா 40" }, { listener: "deepgram", text: "டெல்மா நாற்பது" }]);
+  });
+  it("asks nobody extra for Hindi or English", async () => {
+    await listen(wav, [], { panel: live, ask: ask(false, 10) });
+    expect(asked).toEqual(["sarvam:codemix/", "deepgram:nova-3-medical/"]);
+  });
+  it("never passes one opinion off as two when the Tamil listener fails", async () => {
+    const heard = await listen(wav, [], {
+      panel: live,
+      ask: async (ear) => {
+        if (ear.language === "ta") throw new ListenError("It could not read this sound.", false, 400);
+        return ask(true)(ear);
+      },
+    });
+    expect(heard).toEqual([{ listener: "sarvam", text: "டெல்மா 40" }, { listener: "deepgram", text: "", error: "It could not read this sound." }]);
+  });
+});
+
+describe("a listener that refuses our key", () => {
+  afterEach(() => vi.useRealTimers());
+  it("is asked once, says why each time, and is tried again after ten minutes", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: 5_000_000 });
+    const asked: string[] = [];
+    let status = 403;
+    const ask = async (ear: Ear) => {
+      asked.push(ear.listener);
+      if (ear.listener === "gemini" && status) throw new ListenError("Its key was refused.", false, status);
+      return { text: ear.listener };
+    };
+    const again = () => ((asked.length = 0), listen(wav, [], { panel: ["gemini:gemini-3.5-flash", "deepgram:nova-3-medical", "sarvam:codemix"].map(parseEar), ask }));
+    await again();
+    expect(asked).toEqual(["gemini", "deepgram", "sarvam"]);
+    const heard = await again();
+    expect(asked).toEqual(["deepgram", "sarvam"]);
+    expect(heard).toEqual([{ listener: "gemini", text: "", error: "Its key was refused." }, { listener: "deepgram", text: "deepgram" }, { listener: "sarvam", text: "sarvam" }]);
+    status = 0;
+    vi.setSystemTime(5_000_000 + 9 * 60_000);
+    await again();
+    expect(asked).not.toContain("gemini");
+    vi.setSystemTime(5_000_000 + 10 * 60_000 + 1);
+    expect((await again()).map((h) => h.text)).toEqual(["gemini", "deepgram"]);
+  });
+});
+
+describe("hints", () => {
+  it("puts the doctor's own names first and fills up with common ones", () => {
+    const names = withCommon(["Olmez", "telma"]);
+    expect(names.slice(0, 3)).toEqual(["Olmez", "telma", "Dolo"]);
+    expect(names).toHaveLength(50);
+    expect(names).not.toContain("Telma");
+    expect(withCommon(Array.from({ length: 50 }, (_, i) => `Name${i}`))).not.toContain("Dolo");
+  });
+});
+
 describe("borrowed word times", () => {
   const timed = [["Pan", 100, 300], ["D", 300, 400], ["सुबह", 600, 900], ["खाली", 1000, 1300], ["पेट,", 1300, 1500], ["ten", 1800, 2000], ["दिन.", 2000, 2300]].map(
     ([text, startMs, endMs]) => ({ text: String(text), startMs: Number(startMs), endMs: Number(endMs) }),
@@ -141,10 +212,9 @@ describe("limits", () => {
   const DAY = 86_400_000;
   it("stops one visitor without stopping others, then everyone, and starts again the next day", () => {
     const now = 1000 * DAY;
-    for (let i = 0; i < 60; i++) expect(spend("a", 60, now)).toBe("ok");
+    for (let i = 0; i < 30; i++) expect(spend("a", 60, now)).toBe("ok");
     expect(spend("a", 60, now)).toBe("visitor");
-    for (const who of ["b", "c"]) for (let i = 0; i < 60; i++) expect(spend(who, 60, now)).toBe("ok");
-    for (let i = 0; i < 20; i++) expect(spend("e", 60, now)).toBe("ok");
+    for (const who of ["b", "c", "d"]) for (let i = 0; i < 30; i++) expect(spend(who, 60, now)).toBe("ok");
     expect(spend("f", 60, now)).toBe("day");
     expect(spend("a", 60, now + DAY)).toBe("ok");
   });
@@ -234,7 +304,10 @@ describe("POST /api/listen", () => {
     const log = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       if (url.includes("deepgram")) return new Response("{}", { status: 402 });
-      expect((init.body as FormData).get("keyterms")).toBe('["Dolo"]');
+      const names = JSON.parse(String((init.body as FormData).get("keyterms"))) as string[];
+      expect(names[0]).toBe("Dolo");
+      expect(names).toHaveLength(50);
+      expect(names.join()).not.toContain("script");
       return Response.json({ transcript: "गुप्त शब्द", words: [] });
     });
     const response = await post(good());

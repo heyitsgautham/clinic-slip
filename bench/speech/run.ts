@@ -4,30 +4,40 @@
 //   GOOGLE_APPLICATION_CREDENTIALS=... node --import ./bench/speech/hook.mjs bench/speech/run.ts <listener>@<set>[:limit] ...
 //
 // <listener> is written as in LISTENERS, for example sarvam:codemix+hints.
-// <set> is hindi, english, own, empty, trap or path.
+// <set> is hindi, english, own, empty, tamil, tamilread, slow, blind, common, rare, trap or path.
 //   trap  gives each clip hints that hold lookalikes but never the right name.
 //   path  cuts each clip the way the app does and sends the pieces, over the Hindi conversations, own and empty clips.
-//         "path-900-600" tries other pause lengths, in milliseconds, for a short and a long stretch.
+//         "path-900-600-0" tries other pauses, in milliseconds, for a short and a long stretch, and how much talking
+//         makes a stretch long enough to close (0 never waits for more words).
+//   slowpath  the same for the slow orders.
+// The listener "live" is the whole /api/listen step with the pair the site uses today, for a doctor with no list of
+// their own yet. It works with the sets hindi, english, own, empty, tamil, slow and blind, and always cuts as the app does.
+// "~common" or "~both" after the set swaps the clip's own hints for the 50 common brands, in English letters only, or in
+// Hindi and Tamil letters too.
 // Finished clips are skipped, so a second run only fills gaps. It stops before it passes a spending cap.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Cutter } from "@/client/audio/cutter";
 import { toWav } from "@/client/audio/wav";
+import type { Heard } from "@/domain/types";
+import { listen } from "@/server/listen";
+import { commonHints } from "@/server/listen/common";
 import { hear, ListenError, parseEar } from "@/server/listen/listeners";
-import { closeness, sound } from "./score";
+import { readWav } from "@/server/listen/wav";
+import { closeness, sameName, sound } from "./score";
 
 export type Clip = { id: string; group: string; style: string; seconds: number; text: string; medicines: string[] };
-export type Run = { id: string; text: string; ms: number; words: number; pieces?: number[]; error?: string; status?: number };
+export type Run = { id: string; text: string; ms: number; words: number; pieces?: number[]; failed?: string; error?: string; status?: number };
 
 const CACHE = new URL("./.cache/", import.meta.url);
 const latin: Record<string, string> = JSON.parse(readFileSync(new URL("./latin.json", import.meta.url), "utf8"));
 
 // Highest price we could be charged, so the cap errs on the safe side. Sarvam in credits, the others in dollars.
 const PER_MINUTE = { sarvam: 0.49, deepgram: 0.0117, gemini: 0.0062 } as Record<string, number>;
-const CAP = { sarvam: 300, deepgram: 10, gemini: 10 } as Record<string, number>;
+const CAP = { sarvam: 376, deepgram: 12.8, gemini: 6.2 } as Record<string, number>;
 
 export function clips(): Clip[] {
-  return ["eka.json", "own.json"].flatMap((f) => JSON.parse(readFileSync(new URL(f, CACHE), "utf8")).clips as Clip[]);
+  return ["eka.json", "own.json", "more.json", "blind.json"].flatMap((f) => (existsSync(new URL(f, CACHE)) ? (JSON.parse(readFileSync(new URL(f, CACHE), "utf8")).clips as Clip[]) : []));
 }
 
 const pool: string[] = (JSON.parse(readFileSync(new URL("eka.json", CACHE), "utf8")).otherNames as string[]).filter((n) =>
@@ -66,8 +76,17 @@ export function hintsFor(clip: Clip, trap: boolean): string[] {
   return shuffled([...first, ...shuffled(others.filter((n) => !first.includes(n)), clip.id).slice(0, 50 - first.length)], clip.id);
 }
 
+const isCommon = (name: string) => commonHints("deepgram", false).some((c) => sameName(sound(c), sound(latin[name] ?? name)));
+
 function pick(set: string, limit: number): Clip[] {
   const all = clips();
+  // Clips that name a common brand, and clips that name only others, to see what a list of common brands does to each.
+  if (set === "common") return all.filter((c) => (c.group === "hindi" || c.group === "blind") && c.medicines.some(isCommon)).slice(0, limit);
+  if (set === "rare") {
+    const rare = (g: string) => all.filter((c) => c.group === g && c.medicines.length && !c.medicines.some(isCommon));
+    return [...rare("hindi").slice(0, limit), ...rare("english").slice(0, limit)];
+  }
+  if (set === "slowpath") return all.filter((c) => c.group === "slow").slice(0, limit);
   if (set === "path") return all.filter((c) => c.group === "own" || c.group === "empty" || c.style === "conversation" && c.group === "hindi").slice(0, limit);
   const found =
     set === "trap"
@@ -77,13 +96,51 @@ function pick(set: string, limit: number): Clip[] {
 }
 
 /** The clip as the app would send it. */
-function cut(wav: Uint8Array, [pauseMs, minPauseMs]: number[]): Uint8Array<ArrayBuffer>[] {
+function cut(wav: Uint8Array, [pauseMs = 900, minPauseMs = 600, shortMs = 2500]: number[]): Uint8Array<ArrayBuffer>[] {
   const view = new DataView(wav.buffer, wav.byteOffset + 44);
   const sound = Float32Array.from({ length: view.byteLength / 2 }, (_, i) => view.getInt16(i * 2, true) / 32768);
-  const cutter = new Cutter(pauseMs ? { pauseMs, minPauseMs } : {});
+  const cutter = new Cutter({ pauseMs, minPauseMs, shortMs, live: false });
   const cuts = [];
   for (let i = 0; i < sound.length; i += 640) cuts.push(...cutter.push(sound.subarray(i, i + 640)));
   return [...cuts, ...cutter.flush()].map((c) => new Uint8Array(toWav(c.samples)));
+}
+
+const LIVE = ["sarvam:codemix+hints", "deepgram:nova-3-medical+hints"].map(parseEar);
+
+async function runLive(target: string, spend: Record<string, number>, spendFile: URL) {
+  const [set, limit] = target.split(":");
+  const files = [1, 2].map((n) => new URL(`runs/live-${n}@path.json`, CACHE));
+  const [a, b]: Record<string, Run>[] = files.map((f) => (existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {}));
+  const conversation = set === "talk";
+  const todo = pick(conversation ? "hindi" : set, Infinity)
+    .filter((c) => !conversation || c.style === "conversation")
+    .slice(0, limit ? Number(limit) : Infinity)
+    .filter((c) => !a[c.id] || !b[c.id]);
+  const worker = async () => {
+    for (let clip = todo.shift(); clip; clip = todo.shift()) {
+      const pieces = cut(new Uint8Array(readFileSync(new URL(`wav/${clip.id}.wav`, CACHE))), []);
+      const minutes = pieces.reduce((n, p) => n + p.length / 32_000 / 60, 0);
+      if (spend.sarvam + minutes * PER_MINUTE.sarvam > CAP.sarvam || spend.deepgram + minutes * PER_MINUTE.deepgram > CAP.deepgram) return console.log("spending cap");
+      spend.sarvam += minutes * PER_MINUTE.sarvam;
+      spend.deepgram += minutes * PER_MINUTE.deepgram;
+      const said: Heard[][] = [];
+      const took: number[] = [];
+      for (const piece of pieces) {
+        const from = performance.now();
+        said.push(await listen(readWav(piece.buffer)!, [], { panel: LIVE }));
+        took.push(Math.round(performance.now() - from));
+      }
+      [a, b].forEach((run, n) => {
+        const mine = said.map((s) => s.filter((h) => h.listener === LIVE[n].listener).at(-1));
+        const error = mine.find((h) => h?.error)?.error;
+        run[clip.id] = { id: clip.id, text: mine.map((h) => h?.text ?? "").join(" ").trim(), ms: took.reduce((x, y) => x + y, 0), words: 0, pieces: took, ...(error ? { failed: error } : {}) };
+      });
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  files.forEach((f, n) => writeFileSync(f, JSON.stringify([a, b][n])));
+  writeFileSync(spendFile, JSON.stringify(spend));
+  console.log("live", target, Object.keys(a).length, "kept,", [a, b].map((r) => Object.values(r).filter((x) => x.failed).length).join(" and "), "with a stretch one listener missed");
 }
 
 async function main() {
@@ -91,13 +148,15 @@ async function main() {
   const spendFile = new URL("spend.json", CACHE);
   const spend: Record<string, number> = existsSync(spendFile) ? JSON.parse(readFileSync(spendFile, "utf8")) : {};
 
+  for (const arg of process.argv.slice(2).filter((a) => a.startsWith("live@"))) await runLive(arg.slice(5), spend, spendFile);
   await Promise.all(
-    process.argv.slice(2).map(async (arg) => {
+    process.argv.slice(2).filter((a) => !a.startsWith("live@")).map(async (arg) => {
       const [spec, target] = arg.split("@");
-      const [name, limit] = target.split(":");
+      const [whole, limit] = target.split(":");
+      const [name, kind] = whole.split("~");
       const [set, ...pauses] = name.split("-");
       const ear = parseEar(spec);
-      const file = new URL(`runs/${spec.replaceAll(":", "_")}${set === "trap" || set === "path" ? `@${name}` : ""}.json`, CACHE);
+      const file = new URL(`runs/${spec.replaceAll(/[:/]/g, "_")}${set === "trap" || set.endsWith("path") || kind ? `@${whole}` : ""}.json`, CACHE);
       const done: Record<string, Run> = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
       const todo = pick(set, limit ? Number(limit) : Infinity).filter((c) => !done[c.id] || done[c.id].error);
       let stopped = "";
@@ -113,12 +172,12 @@ async function main() {
           for (let attempt = 0; attempt < 4; attempt++) {
             const started = performance.now();
             try {
-              const hints = hintsFor(clip, set === "trap");
+              const hints = kind ? commonHints(ear.listener, kind === "tamil" ? "tamil" : kind === "both") : hintsFor(clip, set === "trap");
               const said = [];
               const pieces: number[] = [];
-              for (const piece of set === "path" ? cut(wav, pauses.map(Number)) : [wav]) {
+              for (const piece of set.endsWith("path") ? cut(wav, pauses.map(Number)) : [wav]) {
                 const from = performance.now();
-                said.push(await hear(ear, { wav: piece, hints, signal: AbortSignal.timeout(set === "path" ? 10_000 : 60_000) }));
+                said.push(await hear(ear, { wav: piece, hints, signal: AbortSignal.timeout(set.endsWith("path") ? 10_000 : 60_000) }));
                 pieces.push(Math.round(performance.now() - from));
               }
               const ms = Math.round(performance.now() - started);

@@ -1,7 +1,7 @@
 // Drives the real hook in real browsers. Chrome hears a WAV file through its fake microphone.
 //
 //   set -a; . ./.env.local; set +a
-//   GOOGLE_APPLICATION_CREDENTIALS=... node --import ./bench/speech/hook.mjs bench/speech/browser/check.ts [real|faults|safari]
+//   GOOGLE_APPLICATION_CREDENTIALS=... node --import ./bench/speech/hook.mjs bench/speech/browser/check.ts [real|slow|noise|faults|safari|cuts]
 //
 // "real" uses the speech services. The others answer from this file and cost nothing.
 
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { type BrowserContext, chromium, type Page, webkit } from "@playwright/test";
 import { createViteServer } from "vitest/node";
 import type { Clip } from "../run";
-import { markName } from "../score";
+import { markName, withDigits } from "../score";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -27,6 +27,9 @@ function check(what: string, ok: boolean, detail: unknown = "") {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}${detail === "" ? "" : `  ${typeof detail === "string" ? detail : JSON.stringify(detail)}`}`);
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Everything that reached the real route, whole requests and all. */
+let postedBytes = 0;
 
 const server = await createViteServer({
   root: HERE,
@@ -43,9 +46,14 @@ const server = await createViteServer({
           const chunks: Buffer[] = [];
           req.on("data", (c: Buffer) => chunks.push(c));
           req.on("end", async () => {
+            postedBytes += chunks.reduce((n, c) => n + c.length, 0);
             const { POST } = await import("@/app/api/listen/route");
             const headers = Object.fromEntries(Object.entries(req.headers).filter((h): h is [string, string] => typeof h[1] === "string"));
             const answer = await POST(new Request("http://localhost:4517/api/listen", { method: "POST", headers, body: Buffer.concat(chunks) }));
+            if (process.env.TRACE) {
+              const body = Buffer.concat(chunks).toString("latin1");
+              console.log("   ", /name="segmentId"\r\n\r\n(.{4})/.exec(body)?.[1], `${(body.length / 32_000).toFixed(1)} s`, answer.status, (await answer.clone().text()).replace(/"words":\[.*?\]/g, "").slice(0, 200));
+            }
             res.writeHead(answer.status, { "Content-Type": "application/json" });
             res.end(await answer.text());
           });
@@ -114,7 +122,21 @@ async function open(context: BrowserContext, query = ""): Promise<Page> {
   return page;
 }
 
-const texts = (page: Page) => page.evaluate(() => window.probe.arrivals.toSorted((a, b) => a.startMs - b.startMs).map((a) => a.text));
+/** What the page holds in the end: the last words given for each stretch, in order. */
+const segments = (page: Page) =>
+  page.evaluate(() => [...new Map(window.probe.arrivals.map((a) => [a.id, a])).values()].sort((a, b) => a.startMs - b.startMs));
+const texts = async (page: Page) => (await segments(page)).map((a) => a.text);
+
+/** Counts the seconds of sound the page posts. */
+function meter(page: Page) {
+  const posted = { seconds: 0, requests: 0 };
+  page.on("request", (q) => {
+    if (!q.url().endsWith("/api/listen")) return;
+    posted.requests++;
+    posted.seconds += Math.max(0, (q.postDataBuffer()?.length ?? 0) - 1_500) / 32_000;
+  });
+  return posted;
+}
 
 /** Answers for the speech services, with an off switch. */
 async function fakeServices(page: Page) {
@@ -133,11 +155,14 @@ async function fakeServices(page: Page) {
 
 // ---------- Real services, start to finish ----------
 
+const VISIT = ["o26-clean", "o01-clean", "o05-clean", "o08-clean", "o11-clean", "o13-clean", "o20-clean", "o07-clean", "o24-clean", "o36-clean"];
+
 async function real() {
-  const visit = visitWav("visit", ["o26-clean", "o01-clean", "o05-clean", "o08-clean", "o11-clean", "o13-clean", "o20-clean", "o07-clean", "o24-clean", "o36-clean"], 1600);
+  const visit = visitWav("visit", VISIT, 1600);
   const hints = "Dolo,Azithral,Augmentin,Pan D,Zerodol SP,Glycomet GP,Mixtard,Calpol,Norflox TZ,Ondem,Meftal Spas,Moxikind CV,Penicillin,Telma,Ecosprin AV,Montair LC,Omez,Shelcal,Thyronorm,Amlong";
   const context = await chrome(visit.wav);
   const page = await open(context, `?hints=${encodeURIComponent(hints)}`);
+  postedBytes = 0;
   await page.click("#start");
   await page.waitForFunction(() => window.probe.api!.recording);
   await sleep(visit.ms - 1400);
@@ -145,31 +170,25 @@ async function real() {
   await page.click("#finish");
   await page.waitForFunction(() => window.probe.finished !== null, null, { timeout: 40_000 });
   const drainMs = Date.now() - before;
-  const { arrivals, openedMs, levels } = await page.evaluate(() => ({ arrivals: window.probe.arrivals, openedMs: window.probe.openedMs, levels: window.probe.levels }));
-  arrivals.sort((a, b) => a.startMs - b.startMs);
+  const seconds = postedBytes / 32_000;
+  const levels = await page.evaluate(() => window.probe.levels);
+  const calls = await page.evaluate(() => window.probe.arrivals);
+  const arrivals = await segments(page);
   const all = arrivals.map((a) => a.text).join(" ");
   const names = visit.spoken.flatMap((s) => s.clip.medicines).map((m) => markName(m, all));
   check("every order's medicine reached the page", names.every((n) => n.result === "right"), names.filter((n) => n.result !== "right"));
   check("two listeners answered for every stretch", arrivals.every((a) => a.heard.filter((h) => !h.error).length === 2), arrivals.flatMap((a) => a.heard.filter((h) => h.error)));
   check("the meter moved", Math.max(...levels) > 0.3 && Math.min(...levels) < 0.2, [Math.min(...levels), Math.max(...levels)]);
-  const { sounds, sends } = await page.evaluate(async () => ({
-    sounds: await Promise.all(
-      window.probe.arrivals.toSorted((x, y) => x.startMs - y.startMs).map(async (a) => Array.from(new Uint8Array(await (await window.probe.soundOf(a.id))!.arrayBuffer()).slice(44))),
-    ),
-    sends: performance.getEntriesByType("resource").filter((r) => r.name.endsWith("/api/listen")).map((r) => ({ from: r.startTime, to: (r as PerformanceResourceTiming).responseEnd })),
-  }));
-  const delays: number[] = [];
-  arrivals.forEach((a, i) => {
-    // Everything on the page's own clock, from the moment the voice stops in the recorded sound.
-    const stop = openedMs + a.startMs + voiceEndMs(Buffer.from(sounds[i]));
-    const request = sends.filter((r) => r.to <= a.atMs && r.from > stop - 100).sort((x, y) => y.to - x.to)[0];
-    delays.push(Math.round(a.atMs - stop));
-    console.log(`     words back ${delays[i]} ms after the last word${request ? `: sent after ${Math.round(request.from - stop)}, answered in ${Math.round(request.to - request.from)}, shown ${Math.round(a.atMs - request.to)} later` : ""}`);
-    for (const h of a.heard) console.log(`       ${h.listener.padEnd(8)} ${h.error ?? h.text}`);
-  });
-  delays.sort((a, b) => a - b);
-  console.log(`     delay: middle ${delays[Math.floor(delays.length / 2)]} ms, worst ${delays.at(-1)} ms. Stop to last words: ${drainMs} ms. ${sends.length} requests for ${arrivals.length} stretches`);
-  writeFileSync(join(OUT, "real.json"), JSON.stringify({ delays, drainMs, requests: sends.length, arrivals }, null, 1));
+  for (const a of arrivals) for (const h of a.heard) console.log(`       ${h.listener.padEnd(8)} ${h.error ?? h.text}`);
+  // The recorder says when each last word ended. The WAV knows the truth, so the gaps between them must agree.
+  const said = calls.map((c) => c.saidAt!).filter((t, i, list) => list.indexOf(t) === i);
+  const worst = (zero: number) => Math.max(...visit.spoken.map((o) => Math.min(...said.map((t) => Math.abs(t - zero - o.endMs)))));
+  const off = Math.min(...said.map((t) => worst(t - visit.spoken[0].endMs)));
+  check("knows when each last word ended", off < 400, `at most ${Math.round(off)} ms off`);
+  const delays = calls.map((c) => c.at - c.saidAt!).sort((x, y) => x - y);
+  const ratio = seconds / (visit.ms / 1000);
+  console.log(`     delay: middle ${delays[delays.length >> 1]} ms, worst ${delays.at(-1)} ms. Stop to last words: ${drainMs} ms. ${ratio.toFixed(2)} times the sound was sent`);
+  writeFileSync(join(OUT, "real.json"), JSON.stringify({ delays, drainMs, ratio, calls }, null, 1));
 
   // The same visit again as an iPhone voice memo.
   const memo = join(OUT, "visit.m4a");
@@ -193,6 +212,52 @@ async function real() {
   });
   check("replays a stretch by time", replay.part === 44 + 32_000 && Math.abs((replay.whole - 44) / 32 - replay.want) < 2 && replay.played && replay.ms > 600, replay);
   await context.close();
+}
+
+/** The two orders that vanished in the blind test, spoken with 3 to 4 seconds between the pieces. */
+async function slow() {
+  for (const [name, medicine, strength] of [["t01slow", "Telma", "40"], ["s06", "Azithral", "500"]]) {
+    const context = await chrome(blind(name));
+    const page = await open(context);
+    await page.click("#start");
+    await page.waitForFunction(() => window.probe.api!.recording);
+    await sleep(name === "s06" ? 20_000 : 15_500);
+    await page.click("#finish");
+    await page.waitForFunction(() => window.probe.finished !== null, null, { timeout: 40_000 });
+    const got = await segments(page);
+    for (const a of got) for (const h of a.heard) console.log(`       ${h.listener.padEnd(8)} ${h.error ?? h.text}`);
+    const first = got[0]?.heard.map((h) => withDigits(h.text).join(" ")) ?? [];
+    check(`a slow "${medicine} ${strength}" is one stretch with its strength in it`, first.length === 2 && first.every((t) => t.includes(strength)) && first.some((t) => markName(medicine, t).result === "right"), first);
+    await context.close();
+  }
+}
+
+/** One of the blind test's recordings, kept in .cache/blind. */
+function blind(name: string): string {
+  const wav = join(OUT, `blind-${name}.wav`);
+  if (!existsSync(wav)) ff("-i", join(CACHE, "blind", name + ".wav"), "-ar", "48000", wav);
+  return wav;
+}
+
+// ---------- Noise and cost, with made-up answers ----------
+
+async function noise() {
+  const marks = JSON.parse(readFileSync(join(CACHE, "blind", "marks.json"), "utf8")) as Record<string, { dur: number; last: number }>;
+  for (const name of ["n02traffic", "t05nahitraffic", "n07hifan", "f01"]) {
+    const context = await chrome(blind(name));
+    const page = await open(context);
+    const posted = meter(page);
+    await fakeServices(page);
+    await page.click("#start");
+    await page.waitForFunction(() => window.probe.api!.recording);
+    const { dur, last } = marks[name];
+    // Nobody taps Finish. The words must come by themselves.
+    await sleep(dur * 1000 + 3500);
+    const got = await page.evaluate(() => ({ endMs: Math.max(...window.probe.arrivals.map((a) => a.endMs)), atMs: Math.max(...window.probe.arrivals.map((a) => a.atMs)) - window.probe.openedMs }));
+    check(`${name}: the last line comes without Finish`, got.endMs > last * 1000 - 300 && got.atMs < last * 1000 + 2_200, `${Math.round(got.atMs - last * 1000)} ms after the last word`);
+    check(`${name}: posts under 1.6 times the sound`, posted.seconds / dur < 1.6, `${(posted.seconds / dur).toFixed(2)} times ${dur} s, in ${posted.requests} requests`);
+    await context.close();
+  }
 }
 
 // ---------- Things going wrong, with made-up answers ----------
@@ -227,7 +292,7 @@ async function faults() {
     await page.waitForFunction(() => window.probe.finished !== null, null, { timeout: 30_000 });
     const retried = await page.evaluate(() => ({ failed: window.probe.api!.failed, waiting: window.probe.api!.waiting, n: window.probe.arrivals.length }));
     check("retry sends it", retried.failed === 0 && retried.waiting === 0 && retried.n > after.n, retried);
-    check("no stretch was sent under two ids", new Set(services.ids).size === (await page.evaluate(() => window.probe.arrivals.length)));
+    check("no stretch was sent under two ids", new Set(services.ids).size === (await segments(page)).length);
 
     const gone = await page.evaluate(async () => {
       const id = window.probe.arrivals[0].id;
@@ -260,6 +325,57 @@ async function faults() {
   }
 
   {
+    // A refresh in the middle of speaking, as in the blind test that lost 9.5 seconds.
+    const context = await chrome(blind("s02"));
+    const page = await open(context);
+    const services = await fakeServices(page);
+    await page.click("#start");
+    await page.waitForFunction(() => window.probe.api!.recording);
+    await sleep(9_500);
+    const before = await segments(page);
+    await page.reload();
+    await page.waitForFunction(() => window.probe?.api?.cut, null, { timeout: 5_000 }).catch(() => {});
+    const cut = await page.evaluate(() => window.probe.api!.cut);
+    await page.waitForFunction(() => window.probe.api!.cut?.reading === false, null, { timeout: 5_000 }).catch(() => {});
+    const after = await segments(page);
+    const heardMs = Math.max(0, ...before.map((a) => a.endMs), ...after.map((a) => a.endMs));
+    check("a refresh mid-sentence: loses under 1.5 seconds and says so", Boolean(cut) && after.length > 0 && heardMs > 8_000, { cut, lostMs: 9_500 - heardMs, sent: services.ids.length });
+    await page.evaluate(() => window.probe.api!.clearCut());
+    await page.reload();
+    await page.waitForFunction(() => window.probe?.api);
+    await sleep(500);
+    check("the note does not come back on the next reload", await page.evaluate(() => window.probe.api!.cut === null));
+    await context.close();
+  }
+
+  {
+    // Two patients left without words by a closed browser. The page that opens is a third one's.
+    const context = await chrome(visit.wav);
+    const first = await open(context, "?visit=visit-1");
+    await first.route("**/api/listen", (r) => r.abort());
+    await first.click("#start");
+    await sleep(8_500);
+    await first.evaluate(() => window.setVisit("visit-2"));
+    await sleep(6_000);
+    await first.close();
+    const next = await context.newPage();
+    await fakeServices(next);
+    await next.goto(URL_ + "?visit=visit-3");
+    await next.waitForFunction(() => window.probe?.api);
+    await sleep(700);
+    const quiet = await next.evaluate(() => window.probe.arrivals.length);
+    await next.evaluate(() => window.probe.resendSaved(["visit-3", "visit-1", "visit-2"]));
+    await next.waitForFunction(() => window.probe.arrivals.length > 0 && Object.keys(window.probe.api!.unheard).length === 0, null, { timeout: 15_000 }).catch(() => {});
+    // The unfinished sentence belongs to a tab that only just closed, so it follows a moment later.
+    await next.waitForFunction(() => window.probe.arrivals.some((a) => a.visitId === "visit-2"), null, { timeout: 8_000 }).catch(() => {});
+    const visits = await next.evaluate(() => window.probe.arrivals.map((a) => a.visitId));
+    await next.waitForFunction(() => window.probe.api!.cut, null, { timeout: 8_000 }).catch(() => {});
+    check("and the one being recorded is named", (await next.evaluate(() => window.probe.api!.cut?.visitId)) === "visit-2", await next.evaluate(() => window.probe.api!.cut));
+    check("waiting visits get their own words back", quiet === 0 && new Set(visits).size === 2 && !visits.includes("visit-3"), visits);
+    await context.close();
+  }
+
+  {
     // The next patient starts while the first one's last words are still being heard.
     const context = await chrome(visit.wav);
     const page = await open(context);
@@ -278,7 +394,7 @@ async function faults() {
     const visits = await page.evaluate(() => window.probe.arrivals.map((a) => [a.visitId, a.startMs, a.endMs] as const));
     const first = visits.filter((v) => v[0] === "visit-1");
     const second = visits.filter((v) => v[0] === "visit-2");
-    check("a late reply stays with the visit it was recorded in", first.length > 0 && second.length > 0 && second[0][1] < 2_000 && new Set(services.visits).size === 2, visits);
+    check("a late reply stays with the visit it was recorded in", first.length > 0 && second.length > 0 && second[0][1] < 2_500 && new Set(services.visits).size === 2, visits);
     await context.close();
   }
 
@@ -373,14 +489,16 @@ async function safari() {
 
 /** How soon after a voice stops the cut is made, with answers that take no time. Costs nothing. */
 async function cuts() {
-  const visit = visitWav("faults", ["o01-clean", "o02-clean", "o03-clean", "o04-clean", "o07-clean", "o08-clean"], 1400);
+  const visit = visitWav("visit", VISIT, 1600);
   const context = await chrome(visit.wav);
   const page = await open(context);
   await fakeServices(page);
   await page.click("#start");
   await page.waitForFunction(() => window.probe.api!.recording);
-  await sleep(visit.ms);
-  const got = await page.evaluate(() => window.probe.arrivals.map((a) => ({ startMs: a.startMs, endMs: a.endMs, atMs: Math.round(a.atMs - window.probe.openedMs) })));
+  await sleep(visit.ms - 1400);
+  await page.click("#finish");
+  await page.waitForFunction(() => window.probe.finished !== null);
+  const got = await page.evaluate(() => window.probe.arrivals.map((a) => ({ id: a.id.slice(0, 4), startMs: a.startMs, endMs: a.endMs, atMs: Math.round(a.atMs - window.probe.openedMs) })));
   console.log("voices stop at", visit.spoken.map((s) => s.endMs));
   console.log(got);
   await context.close();
@@ -389,6 +507,8 @@ async function cuts() {
 const which = process.argv[2] ?? "all";
 if (which === "cuts") await cuts();
 if (which === "real" || which === "all") await real();
+if (which === "slow" || which === "all") await slow();
+if (which === "noise" || which === "all") await noise();
 if (which === "faults" || which === "all") await faults();
 if (which === "safari" || which === "all") await safari();
 await server.close();

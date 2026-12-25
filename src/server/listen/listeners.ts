@@ -2,17 +2,19 @@ import { GoogleAuth } from "google-auth-library";
 import { z } from "zod";
 import type { Heard, Listener } from "@/domain/types";
 import { removeStamps } from "@/domain/text";
+import { tidy } from "./tidy";
 
 // One function per speech service. The benchmark in bench/speech imports these, so it tests what the app runs.
 //
-// A listener is written as "service:model" with an optional "+hints", for example "sarvam:codemix+hints".
-// LISTENERS holds two of them, first listener first.
+// A listener is written as "service:model", then "/language" and "+hints" when wanted.
+// "sarvam:codemix+hints" and "deepgram:nova-3/ta" are two of them. LISTENERS holds two or more, first listener first.
 
-export type Ear = { listener: Listener; model: string; hints: boolean };
+export type Ear = { listener: Listener; model: string; language?: string; hints: boolean };
 
 type Ask = { wav: Uint8Array<ArrayBuffer>; hints: string[]; signal: AbortSignal };
 type Words = NonNullable<Heard["words"]>;
-type Said = { text: string; words?: Words };
+/** `tamil` is set by a listener that can tell languages apart. */
+export type Said = { text: string; words?: Words; tamil?: boolean };
 
 /** A failure in plain words. Never carries audio, a transcript or a key. */
 export class ListenError extends Error {
@@ -27,16 +29,20 @@ export class ListenError extends Error {
 }
 
 export function parseEar(spec: string): Ear {
-  const match = /^(sarvam|deepgram|gemini):([\w.-]+?)(\+hints)?$/.exec(spec.trim());
+  const match = /^(sarvam|deepgram|gemini):([\w.-]+)(?:\/([\w-]+))?(\+hints)?$/.exec(spec.trim());
   if (!match) throw new Error(`Unknown listener "${spec}". Use for example sarvam:codemix+hints.`);
-  return { listener: match[1] as Ear["listener"], model: match[2], hints: Boolean(match[3]) };
+  return { listener: match[1] as Ear["listener"], model: match[2], ...(match[3] ? { language: match[3] } : {}), hints: Boolean(match[4]) };
 }
 
-export function hear(ear: Ear, ask: Ask): Promise<Said> {
+export async function hear(ear: Ear, ask: Ask): Promise<Said> {
   const asked = { ...ask, hints: ear.hints ? ask.hints : [] };
-  if (ear.listener === "sarvam") return sarvam(ear.model, asked);
-  if (ear.listener === "deepgram") return deepgram(ear.model, asked);
-  return gemini(ear.model, asked);
+  const said = await (ear.listener === "sarvam"
+    ? sarvam(ear.model, ear.language, asked)
+    : ear.listener === "deepgram"
+      ? deepgram(ear.model, ear.language, asked)
+      : gemini(ear.model, asked));
+  const { tamil, ...rest } = said;
+  return { ...rest, ...tidy(rest), ...(tamil || /[\u0b80-\u0bff]/.test(rest.text) ? { tamil: true } : {}) };
 }
 
 async function send(url: string, init: RequestInit): Promise<unknown> {
@@ -79,17 +85,19 @@ function key(name: string): string {
 
 const SarvamReply = z.object({
   transcript: z.string().nullable(),
+  language_code: z.string().nullish(),
   words: z
     .array(z.object({ text: z.string(), start: z.number().nullable(), end: z.number().nullable() }))
     .nullish(),
 });
 
 /** Sarvam has no per-request training opt-out. It is a switch in the account settings. See RESULTS.md. */
-async function sarvam(mode: string, { wav, hints, signal }: Ask): Promise<Said> {
+async function sarvam(mode: string, language: string | undefined, { wav, hints, signal }: Ask): Promise<Said> {
   const form = new FormData();
   form.set("file", new Blob([wav], { type: "audio/wav" }), "segment.wav");
   form.set("model", "saaras:v4");
   form.set("mode", mode);
+  if (language) form.set("language_code", language);
   form.set("timestamp_granularity", "word");
   if (hints.length) form.set("keyterms", JSON.stringify(hints.slice(0, 50).map((h) => h.slice(0, 64))));
   const reply = read(
@@ -102,6 +110,7 @@ async function sarvam(mode: string, { wav, hints, signal }: Ask): Promise<Said> 
     }),
   );
   return {
+    tamil: reply.language_code === "ta-IN",
     text: (reply.transcript ?? "").trim(),
     words: reply.words?.flatMap((w) =>
       w.start === null || w.end === null ? [] : [{ text: w.text, startMs: ms(w.start), endMs: ms(w.end) }],
@@ -132,20 +141,21 @@ const DeepgramReply = z.object({
   }),
 });
 
-async function deepgram(model: string, { wav, hints, signal }: Ask): Promise<Said> {
+async function deepgram(model: string, language = "multi", { wav, hints, signal }: Ask): Promise<Said> {
   // Numbers stay as spoken words. Deepgram's own digits split them, as in "4 57 mg" for 457. See RESULTS.md.
   const query = new URLSearchParams({
     model,
-    language: "multi",
+    language,
     punctuate: "true",
     mip_opt_out: "true",
     redact_usage: "true",
   });
-  // The limit is 500 tokens over all hints. Names run at 2 to 3 letters a token.
-  let letters = 0;
-  for (const hint of hints) {
-    letters += hint.length + 1;
-    if (letters > 1000) break;
+  // The limit is 500 tokens over all hints, and going over it fails the whole request. Measured: about half a token for
+  // an English letter, and over one for a Hindi or Tamil letter.
+  let tokens = 0;
+  for (const hint of hints.slice(0, 100)) {
+    tokens += 1 + [...hint].reduce((n, letter) => n + (letter < "\u0250" ? 0.5 : 1.25), 0);
+    if (tokens > 480) break;
     query.append("keyterm", hint);
   }
   const reply = read(

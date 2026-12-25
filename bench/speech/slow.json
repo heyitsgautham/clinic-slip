@@ -1,0 +1,22 @@
+[
+  { "voice": "Aman (English (India))", "say": ["Tablet Telma", "forty", "one in the morning", "for one month."], "text": "Tablet Telma 40, one in the morning, for one month.", "medicines": ["Telma"] },
+  { "voice": "Rishi", "say": ["Tablet Azithral", "five hundred", "once a day", "for three days."], "text": "Tablet Azithral 500, once a day, for three days.", "medicines": ["Azithral"] },
+  { "voice": "Tara", "say": ["Tablet Dolo", "six fifty", "three times a day", "after food."], "text": "Tablet Dolo 650, three times a day, after food.", "medicines": ["Dolo"] },
+  { "voice": "Aman (English (India))", "say": ["Capsule Omez", "twenty", "before breakfast."], "text": "Capsule Omez 20, before breakfast.", "medicines": ["Omez"] },
+  { "voice": "Rishi", "say": ["Tablet Pan D", "one in the morning", "empty stomach."], "text": "Tablet Pan D, one in the morning, empty stomach.", "medicines": ["Pan D"] },
+  { "voice": "Tara", "say": ["Tablet Thyronorm", "fifty", "microgram", "empty stomach."], "text": "Tablet Thyronorm 50 microgram, empty stomach.", "medicines": ["Thyronorm"] },
+  { "voice": "Aman (English (India))", "say": ["Syrup Ascoril", "five ml", "three times a day."], "text": "Syrup Ascoril 5 ml, three times a day.", "medicines": ["Ascoril"] },
+  { "voice": "Rishi", "say": ["Tablet Montair LC", "one at night", "for ten days."], "text": "Tablet Montair LC, one at night, for ten days.", "medicines": ["Montair LC"] },
+  { "voice": "Tara", "say": ["Tablet Rosuvas", "ten", "at bedtime."], "text": "Tablet Rosuvas 10, at bedtime.", "medicines": ["Rosuvas"] },
+  { "voice": "Aman (English (India))", "say": ["Tablet Glycomet GP", "two", "before food", "twice a day."], "text": "Tablet Glycomet GP 2, before food, twice a day.", "medicines": ["Glycomet GP"] },
+  { "voice": "Rishi", "say": ["Tablet Wysolone", "ten", "for five days", "after breakfast."], "text": "Tablet Wysolone 10, for five days, after breakfast.", "medicines": ["Wysolone"] },
+  { "voice": "Tara", "say": ["Tablet Folitrax", "seven point five", "once a week", "only on Tuesday."], "text": "Tablet Folitrax 7.5, once a week, only on Tuesday.", "medicines": ["Folitrax"] },
+  { "voice": "Lekha", "say": ["टैबलेट डोलो", "650", "दिन में तीन बार", "खाने के बाद।"], "text": "टैबलेट डोलो 650, दिन में तीन बार, खाने के बाद।", "medicines": ["Dolo"] },
+  { "voice": "Lekha", "say": ["टेल्मा", "40", "सुबह एक गोली", "एक महीना।"], "text": "टेल्मा 40, सुबह एक गोली, एक महीना।", "medicines": ["Telma"] },
+  { "voice": "Lekha", "say": ["टैबलेट एज़िथ्रल", "500", "दिन में एक बार", "पाँच दिन।"], "text": "टैबलेट एज़िथ्रल 500, दिन में एक बार, पाँच दिन।", "medicines": ["Azithral"] },
+  { "voice": "Lekha", "say": ["पैन 40", "सुबह खाली पेट", "पाँच दिन।"], "text": "पैन 40, सुबह खाली पेट, पाँच दिन।", "medicines": ["Pan"] },
+  { "voice": "Lekha", "say": ["मॉन्टेयर एल सी", "रात को एक गोली", "दस दिन।"], "text": "मॉन्टेयर एल सी, रात को एक गोली, दस दिन।", "medicines": ["Montair LC"] },
+  { "voice": "Lekha", "say": ["क्रोसिन", "650", "बुखार हो तो", "दो दिन।"], "text": "क्रोसिन 650, बुखार हो तो, दो दिन।", "medicines": ["Crocin"] },
+  { "voice": "Lekha", "say": ["ग्लाइकोमेट", "500", "दिन में दो बार", "खाने से पहले।"], "text": "ग्लाइकोमेट 500, दिन में दो बार, खाने से पहले।", "medicines": ["Glycomet"] },
+  { "voice": "Lekha", "say": ["ऑगमेंटिन", "625", "सुबह शाम", "सात दिन।"], "text": "ऑगमेंटिन 625, सुबह शाम, सात दिन।", "medicines": ["Augmentin"] }
+]

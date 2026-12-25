@@ -1,5 +1,5 @@
 // Prints the tables in RESULTS.md from the kept answers:
-//   node --import ./bench/speech/hook.mjs bench/speech/report.ts [clips|noise|path|pairs|empty|trap|drops|delay|misses <listener> <group>]
+//   node --import ./bench/speech/hook.mjs bench/speech/report.ts [of <set> <listener>...|clips|noise|path|pairs|empty|trap|drops|delay|misses <listener> <group>]
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { clips, hintsFor, type Clip, type Run } from "./run";
@@ -22,6 +22,9 @@ const GROUPS: [string, (c: Clip) => boolean][] = [
   ["Hindi, 127 conversations", (c) => c.group === "hindi" && c.style === "conversation"],
   ["English", (c) => c.group === "english"],
   ["Own code-mixed, all four sound versions", (c) => c.group === "own"],
+  ["Tamil orders, macOS voice", (c) => c.group === "tamil" && c.style === "mac"],
+  ["Tamil orders, Sarvam's own voices", (c) => c.group === "tamil" && c.style === "sarvam"],
+  ["Tamil, people reading general text", (c) => c.group === "tamilread"],
 ];
 const NOISES: [string, (c: Clip) => boolean][] = [
   ["Own code-mixed, clean", (c) => c.group === "own" && c.style === "clean"],
@@ -115,6 +118,17 @@ function pairs(title: string, use: Clip[], list: string[]) {
 }
 
 const [what = "clips", ...rest] = process.argv.slice(2);
+
+/** Files as named in .cache/runs. "of tamil sarvam_codemix deepgram_nova-3_ta+hints@tamil~common" */
+if (what === "of") {
+  const [set, ...list] = rest;
+  const within = set.startsWith("in:") ? load(set.slice(3)) : null;
+  const runs = list.map((n): [string, Record<string, Run>] => [n, load(n)]);
+  // Only clips that every one of them heard, so like is compared with like.
+  const use = all.filter((c) => (within ? within[c.id] : c.group === set || `${c.group}/${c.style}` === set) && runs.every(([, run]) => run[c.id] && !run[c.id].error));
+  table(set, use, runs);
+  pairs(`Pairs, ${set}`, use, list);
+}
 
 if (what === "clips") for (const [title, test] of GROUPS) table(title, all.filter(test), plain.map((n) => [n, load(n)]));
 
