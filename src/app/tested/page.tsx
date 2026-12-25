@@ -21,6 +21,20 @@ const BLIND_TESTS = [
     serious: "1 of 90",
     verdict: "Yes for invented visits, no for real patients",
   },
+  {
+    who: "Fourth, 60 ordinary visits",
+    any: "11 of 60, 9 of them minor",
+    harm: "2 of 60",
+    serious: "0 of 60",
+    verdict: "Yes for invented visits, no for real patients",
+  },
+  {
+    who: "Fourth, 50 made hard on purpose: two people in one visit, changed doses, limits and meals",
+    any: "15 of 50, 8 of them minor",
+    harm: "7 of 50, the serious ones included",
+    serious: "2 of 50",
+    verdict: "Two people in one visit is the weakest part",
+  },
 ];
 
 const seconds = (ms: number | null) => (ms === null ? null : `${(ms / 1000).toFixed(1)} s`);
