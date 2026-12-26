@@ -62,7 +62,7 @@ test("speaking shows the light, writes the line, and signing off deletes the sou
         }),
     );
 
-  await page.goto("/");
+  await page.goto("/visit");
   await expect(page.getByText("May I record this to write your prescription?")).toHaveCount(0);
   await page.getByRole("button", { name: "New patient" }).click();
   await expect(page.getByText("May I record this to write your prescription?")).toBeVisible();
@@ -70,7 +70,7 @@ test("speaking shows the light, writes the line, and signing off deletes the sou
   await expect(page.locator(".rec-light")).toBeVisible();
   await expect(page.getByText("Recording", { exact: true })).toBeVisible();
   // Leaving would hide the light while the microphone is on.
-  await expect(page.getByRole("link", { name: "My pad" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Clinic Slip" })).toHaveCount(0);
   await expect(line(page)).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(page.locator(".rec-light")).toHaveCount(0);
@@ -95,7 +95,7 @@ test("a page left while its sound is still on its way keeps every word", async (
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
   await clinic(page, () => held);
-  await page.goto("/");
+  await page.goto("/visit");
   await newPatient(page);
   await speak(page);
   await expect(light(page)).toBeVisible();
@@ -117,7 +117,7 @@ test("a reload in the middle of a recording says so, and reads what was saved", 
   let release = () => {};
   let held = new Promise<void>((done) => (release = done));
   await clinic(page, () => held);
-  await page.goto("/");
+  await page.goto("/visit");
   await newPatient(page);
   await speak(page);
   await expect(light(page)).toBeVisible();
@@ -150,7 +150,7 @@ test("a reload in the middle of a recording says so, and reads what was saved", 
 
 test("starting the microphone again puts the notice away", async ({ page }) => {
   await clinic(page);
-  await page.goto("/");
+  await page.goto("/visit");
   await newPatient(page);
   await speak(page);
   await expect(line(page)).toBeVisible({ timeout: 20_000 });
@@ -165,7 +165,7 @@ test("a waiting page gets its words after a reload, without being opened", async
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
   await clinic(page, () => held);
-  await page.goto("/");
+  await page.goto("/visit");
   await newPatient(page);
   await speak(page);
   await expect(light(page)).toBeVisible();
@@ -186,7 +186,7 @@ test("a waiting page gets its words after a reload, without being opened", async
 
 test("finishing in one tab waits for the words another tab is still recording", async ({ page }) => {
   await clinic(page);
-  await page.goto("/");
+  await page.goto("/visit");
   await newPatient(page);
   await page.getByRole("button", { name: "Add a medicine" }).click();
   await page.getByLabel("Medicine line").fill("Telma 40 OD 30 days");
@@ -198,7 +198,7 @@ test("finishing in one tab waits for the words another tab is still recording", 
 
   const other = await page.context().newPage();
   await clinic(other);
-  await other.goto("/");
+  await other.goto("/visit");
   await other.getByRole("navigation", { name: "Pages not finished" }).getByRole("button").first().click();
   await expect(telma(other)).toBeVisible();
   await printButton(other).click();
@@ -210,4 +210,21 @@ test("finishing in one tab waits for the words another tab is still recording", 
   // The page is not signed under the tab that is recording, and its words still land.
   await expect(line(page)).toBeVisible({ timeout: 20_000 });
   await expect(telma(page)).toBeVisible();
+});
+
+test("the button on the first page starts the microphone on a clean visit", async ({ page }) => {
+  await clinic(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start speaking" }).click();
+  await page.waitForURL("**/visit");
+  await expect(light(page)).toBeVisible();
+  await expect(line(page)).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(light(page)).toHaveCount(0);
+  // Coming back later must not start it again.
+  await page.getByRole("link", { name: "Clinic Slip" }).click();
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await page.goBack();
+  await expect(line(page)).toBeVisible();
+  await expect(light(page)).toHaveCount(0);
 });

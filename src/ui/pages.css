@@ -1,36 +1,265 @@
-/* The pages behind the pad: settings and test results. One plain sheet each. */
+/* ---------- The cover of the pad ---------- */
+
+.home {
+  background: var(--paper);
+}
+
+.cover {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--press);
+  color: #fff;
+}
+
+.cover .top,
+.home-rest {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 2rem;
+}
+
+.cover .top {
+  color: #fff;
+}
+
+.cover :focus-visible {
+  outline-color: var(--marker);
+}
+
+.cover-in {
+  display: grid;
+  grid-template-columns: minmax(0, 29rem) minmax(0, 1fr);
+  gap: 4.5rem;
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 3.5rem 0 0 2rem;
+}
+
+.cover-words {
+  padding-bottom: 5rem;
+}
+
+.cover h1 {
+  margin: 0;
+  font-size: 3.5rem;
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.cover-words > p {
+  max-width: 26rem;
+  margin: 1.25rem 0 2.25rem;
+  color: #d5def5;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.start {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 4rem;
+  padding: 0.5rem 1.75rem 0.5rem 1.4rem;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--press);
+  font-size: 1.25rem;
+  font-weight: 650;
+  transition: background-color 150ms;
+}
+
+.start:hover {
+  background: #e4eafa;
+}
+
+.start-other {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0 -0.9rem;
+}
+
+.cover .way:hover {
+  background: #2c50a8;
+}
+
+.cover-words > .cover-demo {
+  max-width: none;
+  margin: 2.25rem 0 0;
+  font-size: 1rem;
+}
+
+/* A real slip, cut by the edge of the cover as a sheet half out of the pad. */
+.cover-slip {
+  align-self: end;
+  width: 54rem;
+  max-height: 34rem;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  background: var(--paper);
+  box-shadow: 0 0 60px -10px rgb(8 20 56 / 0.6);
+  text-align: left;
+}
+
+.cover-slip img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.home-rest {
+  display: grid;
+  gap: 4rem;
+  padding-block: 4.5rem 3rem;
+}
+
+.home-rest h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.home-foot {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* A list whose every row opens something. */
+.rows {
+  max-width: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  max-width: none;
+  border-top: 1px solid var(--rule);
+}
+
+.page-sheet .rows li {
+  max-width: none;
+}
+
+.rows li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 0.15rem 2rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 1.05rem 0;
+  text-align: left;
+}
+
+.row b {
+  color: var(--press);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 150ms;
+}
+
+.row:hover b {
+  text-decoration-color: currentColor;
+}
+
+.row span {
+  max-width: 68ch;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 1019px) {
+  .cover .top,
+  .home-rest {
+    padding-inline: 1.25rem;
+  }
+
+  .cover-in {
+    display: block;
+    padding: 2rem 0 0 1.25rem;
+  }
+
+  .cover-words {
+    padding: 0 1.25rem 2.5rem 0;
+  }
+
+  .cover h1 {
+    font-size: 2.5rem;
+  }
+
+  .cover-words > p {
+    margin: 1rem 0 1.75rem;
+    font-size: 1.0625rem;
+  }
+
+  .cover-slip {
+    display: block;
+    width: 44rem;
+    max-height: 19rem;
+  }
+
+  .home-rest {
+    gap: 3rem;
+    padding-block: 3rem 2rem;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .start {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .start-other {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .start-other .way {
+    flex: 1;
+  }
+}
+
+/* ---------- The pages beside the slip ---------- */
 
 .page {
-  max-width: 60rem;
+  min-height: 100dvh;
+  background: var(--paper);
+}
+
+.page .top,
+.page-sheet {
+  max-width: 64rem;
   margin-inline: auto;
-  padding: 0.75rem 1.5rem 3rem;
-}
-
-.page-top {
-  margin-bottom: 0.75rem;
-}
-
-.page-top a {
-  text-decoration: none;
+  padding-inline: 2rem;
 }
 
 .page-sheet {
-  padding: 2rem 3rem 3rem;
-  border-radius: 2px;
-  background: var(--paper);
-  box-shadow:
-    0 1px 1px rgb(20 32 28 / 0.25),
-    0 14px 30px -12px rgb(20 32 28 / 0.55);
+  padding-block: 2.5rem 5rem;
 }
 
 .page-sheet h1 {
   margin: 0;
-  color: var(--press);
-  font-size: 2rem;
-  font-weight: 700;
-  font-stretch: 112%;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  font-size: 2.75rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 
 .page-intro {
@@ -41,10 +270,10 @@
 }
 
 .page-sheet h2 {
-  margin: 2.5rem 0 0.6rem;
-  color: var(--press);
-  font-size: 1.375rem;
-  font-weight: 700;
+  margin: 3rem 0 0.6rem;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
@@ -328,21 +557,17 @@
 }
 
 @media (max-width: 719px) {
-  .page {
-    padding: 0.5rem 0 2rem;
-  }
-
-  .page-top {
-    padding-inline: 1rem;
+  .page .top,
+  .page-sheet {
+    padding-inline: 1.25rem;
   }
 
   .page-sheet {
-    padding: 1.25rem 1rem 2rem;
-    border-radius: 0;
+    padding-block: 1.25rem 3rem;
   }
 
   .page-sheet h1 {
-    font-size: 1.625rem;
+    font-size: 2rem;
   }
 
   .form-grid {

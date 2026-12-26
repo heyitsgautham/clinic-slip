@@ -1,15 +1,20 @@
-import Link from "next/link";
-import { Back } from "./icons";
+import { TopBar } from "./TopBar";
 
-/** The two pages behind the pad share one plain sheet and one way back. */
-export function Shell({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
+/** The pages beside the slip share one plain layout. */
+export function Shell({
+  title,
+  intro,
+  here,
+  children,
+}: {
+  title: string;
+  intro: string;
+  here?: React.ComponentProps<typeof TopBar>["here"];
+  children: React.ReactNode;
+}) {
   return (
     <div className="page">
-      <header className="page-top on-desk">
-        <Link href="/" className="desk-btn">
-          <Back /> Back to the pad
-        </Link>
-      </header>
+      <TopBar here={here} />
       <main className="page-sheet">
         <h1>{title}</h1>
         <p className="page-intro">{intro}</p>

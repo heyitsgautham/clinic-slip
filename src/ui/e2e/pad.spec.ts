@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { dolo, moveHand, newPatient, order, paper, printButton, reader, type } from "./helpers";
+import { dolo, goByLink, moveHand, newPatient, order, paper, printButton, reader, sample, type } from "./helpers";
 
 test("opens on a finished visit with no microphone, no login and no call to our server", async ({ page }) => {
   const calls: string[] = [];
@@ -12,7 +12,7 @@ test("opens on a finished visit with no microphone, no login and no call to our 
       throw new Error("asked for the microphone");
     };
   });
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/visit", { waitUntil: "networkidle" });
   await expect(paper(page).getByText("Nitrofurantoin").first()).toBeVisible();
   await expect(paper(page).locator(".allergy-name")).toBeVisible();
   await expect(page.getByText("Invented patients only")).toBeVisible();
@@ -21,7 +21,7 @@ test("opens on a finished visit with no microphone, no login and no call to our 
 });
 
 test("a line shows its own words and plays them", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/visit");
   await paper(page)
     .getByRole("button", { name: /Nitrofurantoin/ })
     .first()
@@ -40,7 +40,7 @@ test("a line shows its own words and plays them", async ({ page }) => {
 });
 
 test("one tap answers a question, and the page remembers who answered", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/visit");
   await expect(page.locator(".open-asks").locator("visible=true")).toContainText("question");
   const name = paper(page).locator('[data-line*="omez"] .med-title');
   await expect(name.locator(".doubt")).toBeVisible();
@@ -51,7 +51,7 @@ test("one tap answers a question, and the page remembers who answered", async ({
 });
 
 test("watching a sample ends on the finished page", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/visit");
   await page.getByRole("button", { name: /^Watch it/ }).click();
   await expect(page.locator(".caption")).toContainText("Aaiye");
   await expect(paper(page).getByText("Nitrofurantoin")).toHaveCount(0);
@@ -61,7 +61,7 @@ test("watching a sample ends on the finished page", async ({ page }) => {
 
 test("a typed order lands on the page and can be put right by hand", async ({ page }) => {
   await reader(page, dolo);
-  await page.goto("/");
+  await page.goto("/visit");
   await type(page, "Dolo 650");
   const line = paper(page).getByRole("button", { name: /Dolo/ });
   await expect(line).toBeVisible();
@@ -79,7 +79,7 @@ test("a late answer goes to the page it was asked for, never to this one", async
   await reader(page, dolo, async (r) => {
     if (r.segments[0].text.includes("first")) await held;
   });
-  await page.goto("/");
+  await page.goto("/visit");
   await type(page, "first visit, Dolo 650");
   await newPatient(page);
   await type(page, "second visit, nothing to give");
@@ -102,7 +102,7 @@ test("one visit has one reading on its way at a time, and the newest words go ne
     await new Promise((done) => setTimeout(done, 1500));
     now--;
   });
-  await page.goto("/");
+  await page.goto("/visit");
   await newPatient(page);
   for (const text of ["Cough", "Cold", "Fever", "Dolo 650"]) await type(page, text);
   await expect(paper(page).getByText(/Dolo/).first()).toBeVisible();
@@ -116,7 +116,7 @@ test("a failed reader keeps the words and lets the doctor place them", async ({ 
     await route.fulfill({ status: 502, json: { error: { code: "down", message: "The reader is not answering. Your words are saved." } } });
     return true;
   });
-  await page.goto("/");
+  await page.goto("/visit");
   await type(page, "Dolo 650 teen baar");
   await expect(page.getByText("The reader is not answering.")).toBeVisible({ timeout: 10_000 });
   await page.getByText("Place the words by hand").click();
@@ -128,7 +128,7 @@ test("a slow reader says so and stays usable", async ({ page }) => {
   await reader(page, dolo, async () => {
     await new Promise((r) => setTimeout(r, 6000));
   });
-  await page.goto("/");
+  await page.goto("/visit");
   await type(page, "Dolo 650");
   await expect(page.getByText(/^Slow just now/)).toBeVisible({ timeout: 8000 });
   await expect(paper(page).getByText(/Dolo/).first()).toBeVisible({ timeout: 8000 });
@@ -142,7 +142,7 @@ test("a second patient can be parted from the first", async ({ page }) => {
       newPatientAt: hello && r.segments[0].text.includes("Dolo") ? { segmentId: hello.id, quote: "Aaiye, baithiye" } : null,
     };
   });
-  await page.goto("/");
+  await page.goto("/visit");
   await type(page, "Dolo 650. Aaiye, baithiye. Pet dard hai.");
   await expect(page.getByText("Is this a new patient?")).toBeVisible();
   await page.getByRole("button", { name: "Start their page here" }).click();
@@ -156,7 +156,7 @@ test("a refused microphone offers another way in", async ({ page }) => {
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("no", "NotAllowedError"));
   });
-  await page.goto("/");
+  await page.goto("/visit");
   await page.getByRole("button", { name: "Speak", exact: true }).click();
   await expect(page.getByText("The microphone is off for this page.")).toBeVisible();
   await page.getByRole("button", { name: "Type instead" }).click();
@@ -170,7 +170,7 @@ test.describe("inside a chat app", () => {
   });
   test("says why there is no microphone and how to get one", async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(navigator, "mediaDevices", { value: undefined }));
-    await page.goto("/");
+    await page.goto("/visit");
     await page.getByRole("button", { name: "Speak", exact: true }).click();
     await expect(page.getByText("This app’s browser blocks the microphone.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy the link" })).toBeVisible();
@@ -178,7 +178,7 @@ test.describe("inside a chat app", () => {
 });
 
 test("typing, changing and printing work with no connection after the first load", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("/visit");
   // Ready once the worker has kept every page and taken over this one.
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state), { timeout: 20_000 }).toBe("activated");
   await context.setOffline(true);
@@ -204,7 +204,7 @@ test("typing, changing and printing work with no connection after the first load
 
 test("finishing a visit clears the page, and the same patient can come back", async ({ page }) => {
   await reader(page, dolo);
-  await page.goto("/");
+  await page.goto("/visit");
   await type(page, "Dolo 650");
   await expect(paper(page).getByText(/Dolo/).first()).toBeVisible();
   await page.getByRole("button", { name: /Change the patient/ }).click();
@@ -224,7 +224,7 @@ test("finishing a visit clears the page, and the same patient can come back", as
 });
 
 test("the browser's own print command prints the sheet and nothing else", async ({ page }) => {
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/visit", { waitUntil: "networkidle" });
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".screen")).toBeHidden();
   await expect(page.locator(".dock")).toBeHidden();
@@ -232,8 +232,8 @@ test("the browser's own print command prints the sheet and nothing else", async 
 });
 
 test("a long prescription breaks between medicines, and every sheet says it is a sample", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Tamil visit" }).click();
+  await page.goto("/visit");
+  await sample(page, /Tamil visit/);
   const names = [
     "Dolo 650",
     "Omez 20",
@@ -274,14 +274,14 @@ test("a long prescription breaks between medicines, and every sheet says it is a
 });
 
 test("a question nobody answered is marked on the paper", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/visit");
   await printButton(page).click();
   await expect(page.locator(".handover .sheets > .sheet").getByText("to confirm").first()).toBeVisible();
   await expect(page.getByText(/still open/)).toBeVisible();
 });
 
 test("someone who has used the pad opens on a page of their own, never the sample", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/visit");
   await page.getByRole("button", { name: "New patient" }).click();
   await page.reload();
   await expect(paper(page)).toBeVisible();
@@ -290,16 +290,16 @@ test("someone who has used the pad opens on a page of their own, never the sampl
 
 test("erasing leaves nothing behind", async ({ page }) => {
   await reader(page, dolo);
-  await page.goto("/");
+  await page.goto("/visit");
   await type(page, "Dolo 650");
   await expect(paper(page).getByText(/Dolo/).first()).toBeVisible();
-  await page.getByRole("link", { name: "My pad" }).click();
+  await goByLink(page, "My pad");
   await page.getByLabel("Doctor", { exact: true }).fill("Dr. Invented Name");
   await page.getByRole("button", { name: "Erase everything" }).click();
   await page.getByRole("button", { name: "Yes, erase it all" }).click();
   await expect(page.getByText("Everything here has been erased.")).toBeVisible();
   await expect(page.getByLabel("Doctor", { exact: true })).toHaveValue("Dr. Nandita Sample");
-  await page.goto("/");
+  await page.goto("/visit");
   await expect(paper(page).getByText("Nitrofurantoin").first()).toBeVisible();
 });
 
@@ -320,7 +320,7 @@ test("a photo of a strip only ever fills what is already taken", async ({ page }
       },
     });
   });
-  await page.goto("/");
+  await page.goto("/visit");
   const png = await page.locator(".paper").screenshot();
   await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "strip.png", mimeType: "image/png", buffer: png });
   await expect(paper(page).getByRole("region", { name: "Already taking" })).toBeVisible();
@@ -332,7 +332,7 @@ test("a photo of a strip only ever fills what is already taken", async ({ page }
 });
 
 test("what was heard and not used is in sight without scrolling", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/visit");
   test.skip((page.viewportSize()?.width ?? 0) < 1020, "A phone shows the orders first");
   await expect(page.locator(".tray-tab")).toHaveCount(1);
   const covered = await page.locator(".tray-tab").evaluate((tab) => {
@@ -346,7 +346,7 @@ test("what was heard and not used is in sight without scrolling", async ({ page 
 
 test("Tamil speech carries a warning, and typed Tamil doesn't", async ({ page }) => {
   await reader(page, dolo);
-  await page.goto("/");
+  await page.goto("/visit");
   await newPatient(page);
   const warning = page.getByText("Tamil speech is still experimental.");
   await expect(warning).toHaveCount(0);

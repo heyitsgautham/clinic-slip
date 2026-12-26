@@ -7,6 +7,7 @@ import { saveSettings, setPatient } from "@/client/visit/store";
 import type { Visit } from "@/client/visit/visit";
 import { isInApp } from "@/client/visit/mic";
 import { toLookAt } from "./doubt";
+import { useClosesOnLeave } from "./bits";
 import { plural } from "./format";
 import { Back, Printer, Tick } from "./icons";
 import { PrintPages } from "./print/PrintPages";
@@ -42,6 +43,7 @@ export function Handover({
   const box = useRef<HTMLDialogElement>(null);
   const printed = Boolean(visit.printedAt);
   const look = toLookAt(pad);
+  useClosesOnLeave(box);
 
   useEffect(() => {
     const dialog = box.current;
@@ -83,7 +85,7 @@ export function Handover({
     <>
       <dialog
         ref={box}
-        className="handover on-desk"
+        className="handover"
         aria-label="Print"
         onCancel={(e) => {
           e.preventDefault();

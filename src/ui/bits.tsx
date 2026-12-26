@@ -183,6 +183,14 @@ export function TrayButton({ pad, onOpen }: { pad: Pad; onOpen: () => void }) {
   );
 }
 
+/** A box that is open on top of everything also blocks the pages behind it, even once its own page is hidden. So it closes when its page is left. */
+export function useClosesOnLeave(box: React.RefObject<HTMLDialogElement | null>) {
+  useEffect(() => {
+    const dialog = box.current;
+    return () => dialog?.close();
+  }, [box]);
+}
+
 /** Tells a screen reader about new lines and stops, without moving focus or making a sound. */
 export function Announcer({ message }: { message: string }) {
   const [said, setSaid] = useState("");

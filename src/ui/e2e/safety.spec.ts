@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { ExtractRequest, Proposal } from "@/domain/types";
-import { fact, finish, name, newPatient, order, paper, printButton, reader, said, sheet, type } from "./helpers";
+import { fact, finish, goByLink, name, newPatient, order, paper, printButton, reader, said, sample, sheet, type } from "./helpers";
 
 // Faults two blind testers found on 25 December 2026. Each one could have hurt somebody, so each one has a test here.
 
@@ -43,7 +43,7 @@ const pickBefore = async (page: Page, who: RegExp) => {
 
 test.beforeEach(async ({ page }) => {
   await reader(page, clinic);
-  await page.goto("/");
+  await page.goto("/visit");
 });
 
 test("a repeat visit brings the allergy, says how old it is, and stops the clash", async ({ page }) => {
@@ -312,7 +312,7 @@ test("a name, age and sex that were said fill the box, the paper and the list of
 });
 
 test("a blank page after a hard case is blank", async ({ page }) => {
-  await page.getByRole("button", { name: /The daughter/ }).click();
+  await sample(page, /The daughter/);
   await expect(paper(page).locator(".patient")).toContainText("66 y");
   await page.locator("dialog.panel").getByRole("button", { name: "Close" }).click();
   await newPatient(page);
@@ -323,7 +323,7 @@ test("a blank page after a hard case is blank", async ({ page }) => {
 });
 
 test("words typed over a hard case that was never run don't take its patient", async ({ page }) => {
-  await page.getByRole("button", { name: /The daughter/ }).click();
+  await sample(page, /The daughter/);
   await page.locator("dialog.panel").getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Type or paste" }).click();
   await page.getByLabel("What was said").fill("Baby Tara. Tab Dolo 650 TDS 3 days");
@@ -436,7 +436,7 @@ test("a medicine changed on purpose teaches the pad nothing", async ({ page }) =
     await paper(page).locator("[data-stop] .choice").first().click();
   }
   await finish(page);
-  await page.getByRole("link", { name: "My pad" }).click();
+  await goByLink(page, "My pad");
   await expect(page.getByText("Nothing yet. When you change")).toBeVisible();
 });
 

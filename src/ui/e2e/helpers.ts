@@ -82,6 +82,20 @@ export const fact = (segmentId: string, quote: string, text: string, more: Parti
 /** Where some words were typed. Undefined when they weren't. */
 export const said = (r: ExtractRequest, words: string) => r.segments.find((s) => s.text.includes(words))?.id;
 
+/** From the visit to one of the other pages, the way a person goes: by the name at the top, then the link. */
+export async function goByLink(page: Page, link: string) {
+  await page.getByRole("link", { name: "Clinic Slip" }).click();
+  await page.getByRole("link", { name: link, exact: true }).click();
+}
+
+/** Opens a sample or a hard case from the samples page. */
+export async function sample(page: Page, title: string | RegExp) {
+  await goByLink(page, "Samples");
+  await page.waitForURL("**/samples");
+  await page.getByRole("button", { name: title }).click();
+  await page.waitForURL("**/visit");
+}
+
 export const newPatient = (page: Page) => page.getByRole("button", { name: "New patient" }).click();
 
 export async function name(page: Page, patient: string) {

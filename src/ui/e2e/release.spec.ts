@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { ExtractRequest, Proposal } from "@/domain/types";
-import { fact, finish, moveHand, name, newPatient, order, paper, printButton, reader, said, sheet, type } from "./helpers";
+import { fact, finish, moveHand, name, newPatient, order, paper, printButton, reader, said, sample, sheet, type } from "./helpers";
 
 // Faults a release tester found on 25 December 2026. The answers are recorded here, so nothing goes to a real reader.
 
@@ -53,7 +53,7 @@ async function visit(page: Page, words: string, medicine: RegExp) {
 
 test.beforeEach(async ({ page }) => {
   await reader(page, clinic);
-  await page.goto("/");
+  await page.goto("/visit");
 });
 
 test.describe("someone who may have been here before", () => {
@@ -339,12 +339,13 @@ test.describe("one visit with two people in it", () => {
   });
 });
 
-test("the top line says that it can be wrong, in no more lines than before", async ({ page }) => {
-  const top = page.locator(".top-note");
-  await expect(top).toContainText("Demo. Invented patients only. It can be wrong without warning, so never use a slip from it.");
-  await expect(top).toContainText("Sound, words and photos go to outside services to be read.");
-  const lines = await top.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
-  expect(lines).toBeLessThanOrEqual(3);
+test("the visit says that it can be wrong, and the first page says it beside the button", async ({ page }) => {
+  const note = page.locator(".demo-note");
+  await expect(note).toContainText("Demo. Invented patients only. It can be wrong without warning, so never use a slip from it.");
+  await expect(note).toContainText("Sound, words and photos go to outside services to be read.");
+  await page.goto("/");
+  await expect(page.locator(".cover-demo")).toBeInViewport();
+  await expect(page.locator(".cover-demo")).toContainText("Use invented patients only");
 });
 
 test("a medicine on hold says Hold, and asks for no dose", async ({ page }) => {
@@ -376,7 +377,7 @@ test.describe("two tabs", () => {
   const second = async (page: Page) => {
     const other = await page.context().newPage();
     await reader(other, clinic);
-    await other.goto("/");
+    await other.goto("/visit");
     await expect(paper(other)).toBeVisible();
     return other;
   };
@@ -674,10 +675,7 @@ test("print waits for one patient's words, and never opens another patient's pap
 });
 
 test("changing the patient keeps the words being typed for them", async ({ page }) => {
-  await page
-    .getByRole("button", { name: /Allergic to Dolo/ })
-    .first()
-    .click();
+  await sample(page, /Allergic to Dolo/);
   await page.getByLabel("What was said").fill("Doctor: Dolo allergy. No Crocin.");
   await page.getByLabel("All of this is the doctor speaking").check();
   await page.getByRole("button", { name: "Change", exact: true }).click();

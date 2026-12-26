@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { Edit, MedicineLine, Pad } from "@/domain/types";
+import { takeArrival } from "@/client/visit/arrive";
 import { play, soundFor, stopPlaying } from "@/client/visit/sound";
 import {
   addPhoto,
@@ -26,7 +27,6 @@ import {
   notThese,
   openBlank,
   now,
-  openSample,
   openWaiting,
   ownVisit,
   retryNow,
@@ -48,13 +48,14 @@ import { countMedicines, openAsks, openStops, whoseElse, type Visit } from "@/cl
 import { pageName, someoneElseAt, whoIs } from "@/client/visit/who";
 import type { HardCase } from "@/samples/cases";
 import { sampleAfter } from "@/samples/visits";
-import { Announcer, TrayButton } from "./bits";
-import { Bar, RepeatHint, TryList, TypePanel, waitingWords, type Typed } from "./Desk";
+import { Announcer, TrayButton, useClosesOnLeave } from "./bits";
+import { Bar, PrintButton, RepeatHint, TypePanel, waitingWords, type Typed } from "./Desk";
 import { Handover } from "./Handover";
 import { Credit } from "./Credit";
 import { Ask, Cross, Play, Plus, Square, Undo } from "./icons";
 import { plural } from "./format";
 import { Paper, titleOf, type View } from "./Paper";
+import { DemoNote, TopBar } from "./TopBar";
 import { AddPanel, FactPanel, LinePanel, PatientPanel, PlaceWords, ReviewPanel, TrayPanel } from "./panels";
 
 /** A browser that is still asking about the microphone after this long needs another way in beside it. */
@@ -187,15 +188,16 @@ export function PadScreen() {
 
   // Back on the browser, or a swipe on a phone, leaves the print view and not the visit.
   const showPrint = () => {
-    window.history.pushState({ ...window.history.state, print: true }, "");
+    window.history.pushState({ ...window.history.state, print: true }, "", "/visit/print");
     setHanding(true);
   };
   const hidePrint = () => {
     if (window.history.state?.print) window.history.back();
+    else if (atPrint()) window.history.replaceState(window.history.state, "", "/visit");
     setHanding(false);
   };
   useEffect(() => {
-    const back = () => setHanding(false);
+    const back = () => setHanding(atPrint());
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
@@ -209,13 +211,6 @@ export function PadScreen() {
     replay.stop();
     setLive(true);
     setNote(null);
-  };
-
-  const onSample = (id: string) => {
-    start();
-    close();
-    openSample(id);
-    window.scrollTo({ top: 0 });
   };
 
   const onCase = (c: HardCase) => {
@@ -335,6 +330,46 @@ export function PadScreen() {
     else setNote("Its last words are still being read. It finishes by itself once they are in.");
   };
 
+  // What was tapped on the first page or the samples page happens here, once this page is up.
+  // This page stays alive behind the others, so a panel left open for one patient closes when another one's visit is opened.
+  const [left, setLeft] = useState<string | null>(null);
+  const leave = useEffectEvent(() => setLeft(visit.id));
+  const arrive = useEffectEvent(() => {
+    const next = takeArrival();
+    setHanding((open) => open && atPrint());
+    if (left !== null && left !== visit.id) {
+      replay.stop();
+      close();
+      setNote(null);
+    }
+    if (!next) return;
+    if (next.kind === "speak") onMic();
+    else if (next.kind === "type") onType();
+    else if (next.kind === "audio") onAudio(next.file);
+    else if (next.kind === "photo") onPhoto(next.file);
+    else onCase(next.one);
+  });
+  useEffect(() => {
+    // Two effects run in development, and the second one must not find this already gone.
+    const id = window.setTimeout(arrive);
+    return () => {
+      window.clearTimeout(id);
+      leave();
+    };
+  }, []);
+
+  // The print page opened by its own address, after a reload.
+  const landOnPrint = useEffectEvent(() => {
+    if (!atPrint()) return;
+    if (empty) window.history.replaceState(window.history.state, "", "/visit");
+    else setHanding(true);
+  });
+  useEffect(() => {
+    if (!ready) return;
+    const id = window.setTimeout(landOnPrint);
+    return () => window.clearTimeout(id);
+  }, [ready]);
+
   const status = useMemo(() => {
     if (replay.caption) return <q className="caption">{replay.caption}</q>;
     if (!online || listening.offline) {
@@ -412,6 +447,9 @@ export function PadScreen() {
     </button>
   );
 
+  const last = visit.edits.at(-1);
+  const printButton = <PrintButton stops={holding} empty={empty || (replay.visit !== null && !stops.length)} onPrint={() => void onPrint()} />;
+
   function panelFor(): { title: string; body: React.ReactNode } | null {
     if (!view) return null;
     const common = { visit: shown, pad, onEdit: change, close };
@@ -463,22 +501,24 @@ export function PadScreen() {
 
   return (
     <>
-      <div className="screen on-desk">
-        <header className="top">
-          <h1>Clinic Slip</h1>
-          <p className="top-note">
-            <b>Demo. Invented patients only. It can be wrong without warning, so never use a slip from it.</b> Sound, words and photos go to
-            outside services to be read.<span className="wide-only"> The sound here is deleted at sign-off.</span>
-          </p>
-          {/* Leaving the page would hide the recording light, so the links wait. They keep their place, so nothing moves. */}
-          <nav className="top-links" aria-label="Pages" style={{ visibility: listening.recording ? "hidden" : undefined }}>
-            <Link href="/my-pad">My pad</Link>
-            <Link href="/tested">How we tested it</Link>
-          </nav>
-        </header>
+      <div className="screen">
+        <TopBar held={listening.recording}>
+          <div className="top-acts">
+            {!phone && pad.tray.length > 0 && <TrayButton pad={pad} onOpen={() => open({ kind: "tray" })} />}
+            {!phone && askChip}
+            {last && !replay.visit && (
+              <button type="button" className="desk-btn" onClick={() => undoEdit(last)} aria-label="Undo the last change">
+                <Undo size={18} /> Undo
+              </button>
+            )}
+            <button type="button" className="desk-btn" onClick={() => void onNew()}>
+              <Plus size={18} /> New patient
+            </button>
+            {!phone && printButton}
+          </div>
+        </TopBar>
 
-        <main className="work">
-          {phone && <TryList visit={visit} busy={listening.recording} onSample={onSample} onCase={onCase} />}
+        <main className={panel && !phone ? "work work-beside" : "work"}>
           <div className="paper-side">
             <SheetHead
               visit={visit}
@@ -486,7 +526,6 @@ export function PadScreen() {
               hard={hard}
               twin={isElsewhere(visit.id)}
               onEditCase={onType}
-              onNew={() => void onNew()}
               onTry={(text) => {
                 start();
                 ownVisit();
@@ -512,19 +551,17 @@ export function PadScreen() {
               onOther={() => notThese(before.map((f) => f.visit.patient.id))}
             />
           </div>
-          {!phone && !panel && (
-            <aside className="rail">
-              <TryList visit={visit} busy={listening.recording} onSample={onSample} onCase={onCase} />
-            </aside>
-          )}
           <PanelBox phone={phone} title={panel?.title ?? null} onClose={close}>
             {panel?.body}
           </PanelBox>
         </main>
-        <Credit />
+        <footer className="under-slip">
+          <DemoNote />
+          <Credit />
+        </footer>
       </div>
 
-      <div className="dock on-desk" ref={dock}>
+      <div className="dock" ref={dock}>
         {listening.trouble ? (
           <Notice title={listening.trouble.title} text={listening.trouble.text} onClose={listening.clear}>
             {listening.trouble.copyLink && <CopyLink />}
@@ -649,18 +686,14 @@ export function PadScreen() {
           starting={listening.starting}
           level={listening.level}
           clock={listening.clock}
-          stops={holding}
-          empty={empty || (replay.visit !== null && !stops.length)}
-          asks={askChip}
-          tray={!phone && <TrayButton pad={pad} onOpen={() => open({ kind: "tray" })} />}
+          print={phone && printButton}
           onMic={onMic}
           onType={onType}
           onAudio={onAudio}
           onPhoto={onPhoto}
-          onPrint={() => void onPrint()}
         >
           <span role="status">{status}</span>
-          {askChip}
+          {phone && askChip}
         </Bar>
       </div>
 
@@ -680,6 +713,8 @@ export function PadScreen() {
     </>
   );
 }
+
+const atPrint = () => window.location.pathname === "/visit/print";
 
 const DOUBLE_MS = 500;
 const SAME_SPOT_PX = 10;
@@ -776,7 +811,6 @@ function SheetHead({
   hard,
   twin,
   onEditCase,
-  onNew,
   onTry,
 }: {
   visit: Visit;
@@ -785,7 +819,6 @@ function SheetHead({
   /** Another tab has this page open too. */
   twin: boolean;
   onEditCase: () => void;
-  onNew: () => void;
   onTry: (text: string) => void;
 }) {
   if (replay.visit) {
@@ -806,8 +839,9 @@ function SheetHead({
     );
   }
   const ran = hard && visit.segments.length > 0 ? hard : null;
-  const last = visit.edits.at(-1);
   const tamil = tamilSpeech(visit) && <span className="tamil"> Tamil speech is still experimental. Please read each line.</span>;
+  const started = visit.segments.length + visit.edits.length > 0;
+  if (!twin && !visit.sampleId && !ran && !visit.grew && !started && !tamil) return null;
   return (
     <div className="sheet-head">
       {twin ? (
@@ -830,22 +864,20 @@ function SheetHead({
         </p>
       ) : (
         <p>
-          {visit.segments.length + visit.edits.length > 0
-            ? "Tap any line for the words behind it, or to change it."
-            : "A blank page. Speak, type, or tap a + to write by hand."}
+          {started && "Tap any line for the words behind it, or to change it."}
           {tamil}
         </p>
       )}
       <div className="sheet-acts">
-        {last && (
-          <button type="button" className="desk-btn" onClick={() => undoEdit(last)} aria-label="Undo the last change">
-            <Undo size={18} /> Undo
-          </button>
-        )}
         {ran && (
           <button type="button" className="desk-btn" onClick={onEditCase}>
             Change the words
           </button>
+        )}
+        {(visit.sampleId || ran) && (
+          <Link href="/samples" className="desk-btn">
+            All samples
+          </Link>
         )}
         {visit.sampleId && (
           <button type="button" className="desk-btn" onClick={replay.start}>
@@ -855,9 +887,6 @@ function SheetHead({
             </span>
           </button>
         )}
-        <button type="button" className="desk-btn desk-new" onClick={onNew}>
-          <Plus size={18} /> New patient
-        </button>
       </div>
     </div>
   );
@@ -896,6 +925,7 @@ function PanelBox({
   const box = useRef<HTMLDialogElement>(null);
   const from = useRef<HTMLElement | null>(null);
   const isOpen = title !== null;
+  useClosesOnLeave(box);
 
   useEffect(() => {
     const dialog = box.current;

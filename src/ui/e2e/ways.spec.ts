@@ -65,7 +65,7 @@ const fits = (page: Page) => page.evaluate(() => document.documentElement.scroll
 
 test.beforeEach(async ({ page }) => {
   await clinic(page);
-  await page.goto("/");
+  await page.goto("/visit");
   await newPatient(page);
 });
 

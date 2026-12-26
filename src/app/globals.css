@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /*
-  A sheet of paper on a doctor's desk.
+  A sheet from a printed prescription pad.
   Press blue is what the printer put there. Ink black is what was heard and checked.
   Highlighter asks. Pencil is what the patient already takes. Red pen stops.
+  Around the sheet there is a quiet table, and the first page is the pad's own cover, in the same press blue.
 */
 :root {
   color-scheme: light;
@@ -22,20 +23,23 @@
   --marker-ink: #6b4300;
   --pen: #b3201a;
   --pen-pale: #fdecea;
-  --desk: #42554f;
-  --desk-deep: #2f3e39;
-  --desk-edge: #5d726b;
-  --desk-ink: #f3f7f5;
-  --desk-soft: #cbd8d2;
+  --desk: #e9edf5;
+  --desk-deep: #ffffff;
+  --desk-edge: #c2cbdf;
+  --desk-ink: #1a2440;
+  --desk-soft: #525d78;
   --light: #ff5a4d;
 
+  /* The slip is set in Anek, as a press would. Everything around it is set in Hanken Grotesk. */
   --face: var(--face-latin), var(--face-deva), var(--face-tamil), "Noto Sans", sans-serif;
+  --face-ui: var(--face-around), var(--face-deva), var(--face-tamil), "Noto Sans", sans-serif;
   --settle: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html {
   background: var(--desk);
   scroll-padding-block: 5rem 9rem;
+  scrollbar-color: var(--desk-edge) transparent;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -44,7 +48,7 @@ body {
   min-height: 100dvh;
   background: var(--desk);
   color: var(--ink);
-  font-family: var(--face);
+  font-family: var(--face-ui);
   font-size: 1rem;
   line-height: 1.45;
   font-variant-numeric: lining-nums;
@@ -84,9 +88,10 @@ button:disabled {
   border-radius: 2px;
 }
 
-.on-desk :focus-visible,
-.on-desk:focus-visible {
-  outline-color: var(--marker);
+.paper,
+.sheets,
+.mini-head {
+  font-family: var(--face);
 }
 
 .sr {
@@ -167,6 +172,10 @@ button:disabled {
   border-color: var(--rule);
   background: var(--paper-shade);
   color: var(--pencil);
+}
+
+a.btn {
+  text-decoration: none;
 }
 
 .btn-small {

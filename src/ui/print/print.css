@@ -419,12 +419,12 @@
 }
 
 .pick-desk input:checked + span {
-  background: var(--desk-ink);
-  color: var(--desk-deep);
+  background: #dfe6f6;
+  color: var(--press);
 }
 
 .pick-desk input:focus-visible + span {
-  outline: 3px solid var(--marker);
+  outline: 3px solid var(--press);
   outline-offset: 2px;
 }
 
@@ -452,7 +452,7 @@
 }
 
 .hand-view .sheet {
-  box-shadow: 0 10px 24px -10px rgb(12 20 17 / 0.7);
+  box-shadow: 0 1px 2px rgb(26 36 64 / 0.16), 0 18px 36px -20px rgb(26 36 64 / 0.4);
 }
 
 .hand-foot {

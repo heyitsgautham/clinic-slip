@@ -1,60 +1,12 @@
 "use client";
 
-// Everything that lies around the paper: the ways in, the samples, the hard cases, and the line that says what is going on.
+// The ways in: typing, speaking, a file or a photo, and the line that says what is going on.
 
 import { useId, useRef, useState } from "react";
 import type { Patient } from "@/domain/types";
-import type { Visit } from "@/client/visit/visit";
-import { CASES, REPEAT_TRY, type HardCase } from "@/samples/cases";
-import { SAMPLES } from "@/samples/visits";
+import { REPEAT_TRY, type HardCase } from "@/samples/cases";
 import { ageSex, plural } from "./format";
 import { Camera, Mic, Pen, Printer, Sound, Square, StopSign } from "./icons";
-
-// ---------- Samples and hard cases ----------
-
-type TryProps = {
-  visit: Visit;
-  /** True while recording. Opening another visit then would cut a patient off mid-sentence. */
-  busy: boolean;
-  onSample: (id: string) => void;
-  onCase: (c: HardCase) => void;
-};
-
-export function TryList({ visit, busy, onSample, onCase }: TryProps) {
-  return (
-    <nav className="try" aria-label="Visits to try" inert={busy}>
-      <h2>Samples</h2>
-      <ul className="try-row">
-        {SAMPLES.map((s) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              className="try-item"
-              aria-current={visit.sampleId === s.id ? "true" : undefined}
-              onClick={() => onSample(s.id)}
-            >
-              <b>{s.title}</b>
-              <small>{s.about}</small>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <h2>
-        Hard cases<span className="wide-only">, run live</span>
-      </h2>
-      <ul className="try-row">
-        {CASES.map((c) => (
-          <li key={c.id}>
-            <button type="button" className="try-item" aria-current={visit.caseId === c.id ? "true" : undefined} onClick={() => onCase(c)}>
-              <b>{c.title}</b>
-              <small>{c.watch}</small>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
 
 // ---------- Type or paste ----------
 
@@ -179,38 +131,30 @@ export type BarProps = {
   /** 0 to 1, how loud the room is now. */
   level: number;
   clock: string;
-  stops: number;
-  empty: boolean;
-  /** The count of open questions. Beside print on a desk, above the buttons on a phone. */
-  asks: React.ReactNode;
-  /** What was heard and not used. Only on a desk, where there is room beside the status. */
-  tray: React.ReactNode;
+  /** The way to the paper. Under the thumb on a phone, and in the page's head on a desk. */
+  print: React.ReactNode;
   onMic: () => void;
   onType: () => void;
   onAudio: (file: File) => void;
   onPhoto: (file: File) => void;
-  onPrint: () => void;
   children: React.ReactNode;
 };
 
 export function Bar(p: BarProps) {
   const on = p.recording && !p.paused;
   return (
-    <div className="bar on-desk">
-      <div className="bar-top">
-        {p.tray}
-        <div className="bar-status">
-          {p.recording ? (
-            <p className="recording">
-              <span className={p.paused ? "rec-light rec-paused" : "rec-light"} aria-hidden="true" />
-              <b>{p.paused ? "Paused" : "Recording"}</b> <span className="rec-clock">{p.clock}</span>
-              <span className="rec-level" aria-hidden="true">
-                <i style={{ transform: `scaleX(${Math.min(1, p.level)})` }} />
-              </span>
-            </p>
-          ) : null}
-          <div className="status-text">{p.children}</div>
-        </div>
+    <div className="bar">
+      <div className="bar-status">
+        {p.recording ? (
+          <p className="recording">
+            <span className={p.paused ? "rec-light rec-paused" : "rec-light"} aria-hidden="true" />
+            <b>{p.paused ? "Paused" : "Recording"}</b> <span className="rec-clock">{p.clock}</span>
+            <span className="rec-level" aria-hidden="true">
+              <i style={{ transform: `scaleX(${Math.min(1, p.level)})` }} />
+            </span>
+          </p>
+        ) : null}
+        <div className="status-text">{p.children}</div>
       </div>
       <div className="bar-row">
         <button type="button" className="way way-type" onClick={p.onType}>
@@ -229,19 +173,13 @@ export function Bar(p: BarProps) {
           <span>{on ? "Finish" : p.starting ? "Starting" : p.paused ? "Carry on" : "Speak"}</span>
         </button>
         <FileWay label="Photo" accept="image/*" onFile={p.onPhoto} className="way-photo" icon={<Camera size={22} />} />
-        <div className="way-out">
-          {p.asks}
-          <button type="button" className={`way-print ${p.stops ? "way-print-stop" : ""}`} onClick={p.onPrint} disabled={p.empty}>
-            {p.stops ? <StopSign size={22} /> : <Printer size={22} />}
-            <span>{p.stops ? `${p.stops} to check` : "Print"}</span>
-          </button>
-        </div>
+        {p.print}
       </div>
     </div>
   );
 }
 
-function FileWay({
+export function FileWay({
   label,
   accept,
   onFile,
@@ -275,6 +213,16 @@ function FileWay({
         }}
       />
     </>
+  );
+}
+
+/** Print, or the number of things that hold it. */
+export function PrintButton({ stops, empty, onPrint }: { stops: number; empty: boolean; onPrint: () => void }) {
+  return (
+    <button type="button" className={`way-print ${stops ? "way-print-stop" : ""}`} onClick={onPrint} disabled={empty}>
+      {stops ? <StopSign size={22} /> : <Printer size={22} />}
+      <span>{stops ? `${stops} to check` : "Print"}</span>
+    </button>
   );
 }
 

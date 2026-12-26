@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "My pad" };
 export default function Page() {
   return (
     <Shell
+      here="my-pad"
       title="My pad"
       intro="Your letterhead, your paper and your usual words. All of it stays in this browser, and nothing here is needed to start."
     >

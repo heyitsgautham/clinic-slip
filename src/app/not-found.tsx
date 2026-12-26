@@ -4,7 +4,7 @@ import "@/ui/pages.css";
 
 export default function NotFound() {
   return (
-    <Shell title="There is no page here" intro="The pad itself is one tap away.">
+    <Shell title="There is no page here" intro="Go to the first page to start a visit.">
       {null}
     </Shell>
   );

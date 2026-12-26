@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "A prescription that writes itself. Demo, invented patients only.",
     start_url: "/",
     display: "standalone",
-    background_color: "#42554f",
-    theme_color: "#2f3e39",
+    background_color: "#e9edf5",
+    theme_color: "#1d3f91",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }
