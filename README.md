@@ -107,4 +107,5 @@ A clone uses the smaller list in `data/medicines/common.json`, and the tests tha
 | `evals/`, `bench/speech/` | Graded visits and the speech comparison, with results |
 | `data/` | Medicine lists and dose limits, with [their sources](data/ATTRIBUTION.md) |
 
+[ASSUMPTIONS.md](ASSUMPTIONS.md) holds what I assumed about doctors, with sources.
 [SPEC.md](SPEC.md) holds the rules the code was built to.
