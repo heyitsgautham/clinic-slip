@@ -212,10 +212,10 @@ test("finishing in one tab waits for the words another tab is still recording", 
   await expect(telma(page)).toBeVisible();
 });
 
-test("the button on the first page starts the microphone on a clean visit", async ({ page }) => {
+test("the button on the new slip page starts the microphone on a clean visit", async ({ page }) => {
   await clinic(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start speaking" }).click();
+  await page.goto("/new");
+  await page.getByRole("button", { name: /Start speaking/ }).click();
   await page.waitForURL("**/visit");
   await expect(light(page)).toBeVisible();
   await expect(line(page)).toBeVisible({ timeout: 20_000 });
@@ -223,7 +223,7 @@ test("the button on the first page starts the microphone on a clean visit", asyn
   await expect(light(page)).toHaveCount(0);
   // Coming back later must not start it again.
   await page.getByRole("link", { name: "Clinic Slip" }).click();
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Write a new slip" })).toBeVisible();
   await page.goBack();
   await expect(line(page)).toBeVisible();
   await expect(light(page)).toHaveCount(0);

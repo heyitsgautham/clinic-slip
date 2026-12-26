@@ -6,7 +6,7 @@ import { SAMPLE_SOUNDS } from "@/samples/sounds";
 
 const WORKER = `
 const KEEP = "pad-v2";
-const PAGES = ["/", "/visit", "/visit/print", "/samples", "/my-pad", "/tested"];
+const PAGES = ["/", "/new", "/visit", "/visit/print", "/samples", "/my-pad", "/tested"];
 const SOUNDS = ${JSON.stringify(SAMPLE_SOUNDS)};
 
 // Everything a page needs to draw itself: its scripts and styles, and the fonts those styles name.

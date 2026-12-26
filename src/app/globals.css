@@ -89,8 +89,7 @@ button:disabled {
 }
 
 .paper,
-.sheets,
-.mini-head {
+.sheets {
   font-family: var(--face);
 }
 

@@ -177,7 +177,7 @@ const SHEET_PX = { A5: (148 / 25.4) * 96, A4: (210 / 25.4) * 96 };
 const LARGEST = 1.2;
 
 /** Shows whole sheets at whatever size fits, without changing what prints. */
-function Fitted({ paper, children }: { paper: Settings["paper"]; children: React.ReactNode }) {
+export function Fitted({ paper, children }: { paper: Settings["paper"]; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;

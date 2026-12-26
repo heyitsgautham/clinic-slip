@@ -1655,7 +1655,7 @@
   }
 
   .top-links {
-    gap: 1rem;
+    gap: 1.25rem;
     font-size: 0.9375rem;
   }
 
@@ -1743,6 +1743,19 @@
 }
 
 @media (max-width: 719px) {
+  /* Four links and the name don't fit on one line of a phone. */
+  .top:has(.top-links) {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    padding-top: 0.35rem;
+  }
+
+  .top-links {
+    flex-basis: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
   /* The printed sheet has the full letterhead. Here it only says whose pad this is. */
   .letterhead {
     align-items: baseline;

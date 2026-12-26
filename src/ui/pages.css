@@ -64,12 +64,13 @@
   align-items: center;
   gap: 0.7rem;
   min-height: 4rem;
-  padding: 0.5rem 1.75rem 0.5rem 1.4rem;
+  padding: 0.5rem 1.75rem;
   border-radius: 12px;
   background: #fff;
   color: var(--press);
   font-size: 1.25rem;
   font-weight: 650;
+  text-decoration: none;
   transition: background-color 150ms;
 }
 
@@ -77,10 +78,11 @@
   background: #e4eafa;
 }
 
-.start-other {
-  display: flex;
-  gap: 0.25rem;
-  margin: 0.75rem 0 0 -0.9rem;
+.quick {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0.25rem 1.5rem;
+  margin: 1rem 0 0 -0.9rem;
 }
 
 .cover .way:hover {
@@ -89,7 +91,7 @@
 
 .cover-words > .cover-demo {
   max-width: none;
-  margin: 2.25rem 0 0;
+  margin: 1.75rem 0 0;
   font-size: 1rem;
 }
 
@@ -102,7 +104,7 @@
   overflow: hidden;
   border-radius: 4px 4px 0 0;
   background: var(--paper);
-  box-shadow: 0 0 60px -10px rgb(8 20 56 / 0.6);
+  box-shadow: 0 12px 48px -8px rgb(8 20 56 / 0.55);
   text-align: left;
 }
 
@@ -220,19 +222,126 @@
   }
 }
 
+@media (max-width: 719px) {
+  .quick {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    margin-left: 0;
+  }
+}
+
 @media (max-width: 480px) {
   .start {
     justify-content: center;
     width: 100%;
   }
+}
 
-  .start-other {
-    justify-content: space-between;
-    margin-left: 0;
+/* ---------- The four ways to start ---------- */
+
+.ways {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 0 3rem;
+  margin: 2.5rem 0 3rem;
+}
+
+.ways .way {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 0.1rem 1rem;
+  min-height: 7rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.ways .way:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+
+.ways .way svg {
+  grid-row: 1 / 3;
+  color: var(--press);
+}
+
+.ways .way span {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.ways .way small {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.ways .way:hover {
+  background: #f1f4fc;
+}
+
+.ways .way-speak {
+  grid-row: 1 / 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 2rem;
+  border: 0;
+  border-radius: 16px;
+  background: var(--press);
+  color: #fff;
+}
+
+.ways .way-speak:hover {
+  background: #163276;
+}
+
+.ways .way-speak svg {
+  margin-bottom: auto;
+  color: #fff;
+}
+
+.ways .way-speak span {
+  font-size: 2.25rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.ways .way-speak small {
+  max-width: 26rem;
+  color: #d5def5;
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 719px) {
+  .ways {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    margin: 1.5rem 0 2.5rem;
   }
 
-  .start-other .way {
-    flex: 1;
+  .ways .way {
+    min-height: 5.5rem;
+    padding-inline: 0.25rem;
+  }
+
+  .ways .way-speak {
+    grid-row: auto;
+    min-height: 13rem;
+    margin-bottom: 0.75rem;
+    padding: 1.5rem;
+  }
+
+  .ways .way-speak span {
+    font-size: 1.875rem;
   }
 }
 
@@ -304,6 +413,13 @@
   text-underline-offset: 0.2em;
 }
 
+/* The slip shown on a page keeps its own measures. */
+.page-sheet .sheets p,
+.page-sheet .sheets li {
+  max-width: none;
+  margin: 0;
+}
+
 /* ---------- My pad ---------- */
 
 .my-pad {
@@ -311,24 +427,6 @@
   padding: 0;
   border: 0;
   min-width: 0;
-}
-
-.mini-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 1.5rem;
-  margin-bottom: 1.25rem;
-  padding: 1rem 1.25rem 0.75rem;
-  border: 1px solid var(--press-line);
-  border-bottom: 3px double var(--press);
-  color: var(--press);
-  font-size: 0.9375rem;
-  line-height: 1.35;
-}
-
-.mini-head p {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .form-grid {
@@ -403,6 +501,80 @@
 .erase {
   max-width: 34rem;
   margin-top: 1rem;
+}
+
+/* The boxes on the left, the slip on the right. The slip stays in view while the boxes scroll. */
+.page-split .page-sheet,
+.page-split .top {
+  max-width: 84rem;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  gap: 4rem;
+  align-items: start;
+}
+
+.split .my-pad > section:first-child h2 {
+  margin-top: 1.75rem;
+}
+
+.pad-preview {
+  position: sticky;
+  top: 1.5rem;
+  margin-top: 1.75rem;
+  border-radius: 16px;
+  background: var(--desk);
+}
+
+.pad-preview .hand-view {
+  max-height: calc(100dvh - 3rem);
+  border-radius: 16px;
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.save-bar .btn {
+  min-height: 3rem;
+  padding-inline: 1.5rem;
+}
+
+.save-bar p {
+  margin: 0;
+}
+
+@media (max-width: 1019px) {
+  .split {
+    display: block;
+  }
+
+  .pad-preview {
+    position: static;
+  }
+
+  .split {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .pad-preview .hand-view {
+    max-height: 24rem;
+    padding: 1rem;
+  }
 }
 
 /* ---------- How we tested it ---------- */
@@ -576,15 +748,6 @@
 
   .form-grid .span-2 {
     grid-column: auto;
-  }
-
-  .mini-head {
-    display: block;
-  }
-
-  .mini-head .clinic {
-    margin-top: 0.75rem;
-    text-align: left;
   }
 
   .case-list summary {

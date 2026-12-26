@@ -185,8 +185,10 @@ export function FileWay({
   onFile,
   icon,
   className,
+  note,
 }: {
   label: string;
+  note?: string;
   accept: string;
   onFile: (file: File) => void;
   icon: React.ReactNode;
@@ -198,6 +200,7 @@ export function FileWay({
       <button type="button" className={`way ${className}`} onClick={() => input.current?.click()}>
         {icon}
         <span>{label}</span>
+        {note && <small>{note}</small>}
       </button>
       <input
         ref={input}

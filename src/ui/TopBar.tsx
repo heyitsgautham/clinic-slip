@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 /** The strip at the head of every page. On the visit page it holds that page's own buttons instead of the links. */
-export function TopBar({ here, held, children }: { here?: "samples" | "my-pad" | "tested"; held?: boolean; children?: React.ReactNode }) {
+export function TopBar({ here, held, children }: { here?: "new" | "samples" | "my-pad" | "tested"; held?: boolean; children?: React.ReactNode }) {
   return (
     <header className="top">
       {/* Leaving the visit would hide the recording light, so the way out waits. */}
@@ -14,11 +14,14 @@ export function TopBar({ here, held, children }: { here?: "samples" | "my-pad" |
       )}
       {children ?? (
         <nav className="top-links" aria-label="Pages">
-          <Link href="/samples" aria-current={here === "samples" ? "page" : undefined}>
-            Samples
-          </Link>
           <Link href="/my-pad" aria-current={here === "my-pad" ? "page" : undefined}>
             My pad
+          </Link>
+          <Link href="/new" aria-current={here === "new" ? "page" : undefined}>
+            New slip
+          </Link>
+          <Link href="/samples" aria-current={here === "samples" ? "page" : undefined}>
+            Samples
           </Link>
           <Link href="/tested" aria-current={here === "tested" ? "page" : undefined}>
             How we tested it

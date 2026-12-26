@@ -4,14 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { arriveWith, type Arrival } from "@/client/visit/arrive";
-import { begin, isListed, openSample, openWaiting, startPage, useStore } from "@/client/visit/store";
+import { begin, isListed, openSample, openWaiting, useStore } from "@/client/visit/store";
 import { pageName } from "@/client/visit/who";
 import { SAMPLES } from "@/samples/visits";
 import slip from "../../public/slip.png";
 import { Credit } from "./Credit";
-import { FileWay } from "./Desk";
-import { Camera, Mic, Pen, Sound } from "./icons";
+import { QuickWays } from "./NewSlip";
 import { DemoNote, TopBar } from "./TopBar";
 
 /** The cover of the pad: start a visit, go back to one, or open a sample. */
@@ -21,11 +19,6 @@ export function Home() {
   useEffect(() => void begin(), []);
   useEffect(() => router.prefetch("/visit"), [router]);
 
-  const start = async (next: Arrival) => {
-    arriveWith(next);
-    await startPage();
-    router.push("/visit");
-  };
   const open = (go: () => void) => {
     go();
     router.push("/visit");
@@ -40,22 +33,10 @@ export function Home() {
           <div className="cover-words">
             <h1>Talk to your patient, and the slip writes itself</h1>
             <p>Speak in Hindi, English or Tamil. Anything it isn’t sure of becomes a question before you print.</p>
-            <button type="button" className="start" onClick={() => void start({ kind: "speak" })}>
-              <Mic size={26} /> Start speaking
-            </button>
-            <div className="start-other">
-              <button type="button" className="way" onClick={() => void start({ kind: "type" })}>
-                <Pen size={22} /> <span>Type or paste</span>
-              </button>
-              <FileWay
-                label="Audio file"
-                accept="audio/*,video/mp4,.m4a,.ogg,.opus"
-                onFile={(file) => void start({ kind: "audio", file })}
-                className=""
-                icon={<Sound size={22} />}
-              />
-              <FileWay label="Photo" accept="image/*" onFile={(file) => void start({ kind: "photo", file })} className="" icon={<Camera size={22} />} />
-            </div>
+            <Link href="/new" className="start">
+              Write a new slip
+            </Link>
+            <QuickWays />
             <p className="cover-demo">A demo that can be wrong. Use invented patients only.</p>
           </div>
           <button type="button" className="cover-slip" onClick={() => open(() => openSample("first"))}>
